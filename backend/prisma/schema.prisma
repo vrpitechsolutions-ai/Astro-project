@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model admins {
+  id         Int       @id @default(autoincrement())
+  user_id    Int       @unique
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model astrologers {
+  id               Int        @id @default(autoincrement())
+  user_id          Int        @unique
+  specialization   String?    @db.VarChar(100)
+  experience_years Int?
+  bio              String?
+  consultation_fee Decimal?   @db.Decimal(10, 2)
+  is_verified      Boolean?   @default(false)
+  created_at       DateTime?  @default(now()) @db.Timestamp(6)
+  users            users      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sessions         sessions[]
+}
+
+model roles {
+  id    Int     @id @default(autoincrement())
+  name  String  @unique @db.VarChar(30)
+  users users[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sessions {
+  id            Int         @id @default(autoincrement())
+  user_id       Int
+  astrologer_id Int
+  session_type  String      @db.VarChar(20)
+  status        String      @default("PENDING") @db.VarChar(20)
+  started_at    DateTime?   @db.Timestamp(6)
+  ended_at      DateTime?   @db.Timestamp(6)
+  created_at    DateTime?   @default(now()) @db.Timestamp(6)
+  astrologers   astrologers @relation(fields: [astrologer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users         users       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model users {
+  id            Int          @id @default(autoincrement())
+  name          String       @db.VarChar(100)
+  email         String       @unique @db.VarChar(150)
+  password_hash String
+  role_id       Int?
+  created_at    DateTime?    @default(now()) @db.Timestamp(6)
+  admins        admins?
+  astrologers   astrologers?
+  sessions      sessions[]
+  roles         roles?       @relation(fields: [role_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  wallets       wallets?
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model wallets {
+  id         Int       @id @default(autoincrement())
+  user_id    Int       @unique
+  balance    Decimal   @default(0.00) @db.Decimal(12, 2)
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  updated_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
