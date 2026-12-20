@@ -1,13 +1,14 @@
+# Client / Blueprint files (do not push)
+AstroConnect_Client_Inputs_Checklist.csv
+Astrology_App_Product_Blueprint.pdf
+
+# Dependencies & Build outputs
 node_modules/
 dist/
-.env
-.env.*
-!.env.example
-/src/generated/prisma
-prisma/schema_backup.prisma
+.expo/
+android/app/build/
+android/.gradle/
 
-# Local AI coding assistant configurations
-.agents/
-.claude/
-.windsurf/
-skills-lock.json
+# Environment variables
+.env
+.env.local

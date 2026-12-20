@@ -1,0 +1,6 @@
+
+> astroconnect-backend@1.0.0 dev
+> tsx watch src/server.ts
+
+Database connected
+AstroConnect Backend running on http://localhost:5000 [development]

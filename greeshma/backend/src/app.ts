@@ -1,0 +1,23 @@
+﻿import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { envConfig } from './config/env.config';
+import routes from './routes';
+import { errorMiddleware } from './middlewares/error.middleware';
+import { apiLimiter } from './middlewares/rate-limit.middleware';
+
+export const app = express();
+
+app.set('trust proxy', 1);
+app.use(helmet());
+app.use(cors({ origin: envConfig.clientOrigin === '*' ? true : envConfig.clientOrigin.split(',').map(s=>s.trim()), credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(apiLimiter);
+
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'astroconnect-backend', env: envConfig.nodeEnv, time: new Date().toISOString() });
+});
+
+app.use('/api', routes);
+app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+app.use(errorMiddleware);
