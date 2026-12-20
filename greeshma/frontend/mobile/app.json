@@ -1,0 +1,19 @@
+﻿{
+  "expo": {
+    "name": "AstroConnect",
+    "slug": "astroconnect-mobile",
+    "version": "1.0.0",
+    "scheme": "astroconnect",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.anonymous.astroconnectmobile"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": false }
+  }
+}

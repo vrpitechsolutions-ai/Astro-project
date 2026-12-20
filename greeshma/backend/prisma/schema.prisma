@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ASTROLOGER
+  ADMIN
+}
+
+enum AstrologerLevel {
+  ASSOCIATE
+  SENIOR
+  EXPERT
+}
+
+enum AstrologerStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  INACTIVE
+}
+
+enum ConsultationMode {
+  AUDIO
+  CHAT
+  VIDEO
+}
+
+enum ConsultationStatus {
+  RINGING
+  ACTIVE
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+enum LedgerType {
+  RECHARGE
+  CONSULTATION_DEBIT
+  ASTROLOGER_CREDIT
+  FIRST_CALL_BONUS
+  REFUND
+}
+
+enum QuotationStatus {
+  PENDING
+  SENT_WHATSAPP
+  PAID
+}
+
+model User {
+  id              String         @id @default(uuid())
+  mobile          String         @unique
+  name            String?
+  dob             String?
+  birthTime       String?
+  birthPlace      String?
+  gender          String?
+  kundaliJson     Json?
+  shaniDetails    Json?
+  walletBalance   Float          @default(0)
+  isNewUserOffer  Boolean        @default(true)
+  isSpecialVideo  Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  consultations   Consultation[]
+  ledgerEntries   WalletLedger[]
+  quotations      RemedyQuotation[]
+}
+
+model Astrologer {
+  id              String           @id @default(uuid())
+  mobile          String           @unique
+  email           String?          @unique
+  name            String
+  experienceYears Int              @default(1)
+  languages       String[]         @default(["English", "Hindi"])
+  specialities    String[]         @default(["Vedic", "Kundali"])
+  level           AstrologerLevel  @default(ASSOCIATE)
+  status          AstrologerStatus @default(PENDING)
+  rating          Float            @default(5.0)
+  totalCalls      Int              @default(0)
+  avgCallMinutes  Float            @default(0)
+  priorityScore   Float            @default(0)
+  isOnline        Boolean          @default(false)
+  audioEnabled    Boolean          @default(true)
+  chatEnabled     Boolean          @default(true)
+  videoEnabled    Boolean          @default(false)
+  isFirstCallDone Boolean          @default(false)
+  bankOrUpi       String?
+  certificates    String[]         @default([])
+  termsAccepted   Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  consultations   Consultation[]
+  quotations      RemedyQuotation[]
+}
+
+model Admin {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  passwordHash     String
+  name             String
+  twoFactorEnabled Boolean  @default(true)
+  createdAt        DateTime @default(now())
+}
+
+model WalletLedger {
+  id             String     @id @default(uuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id])
+  type           LedgerType
+  baseAmount     Float
+  gstAmount      Float      @default(0)
+  totalPaid      Float
+  balanceAfter   Float
+  referenceId    String?
+  description    String?
+  createdAt      DateTime   @default(now())
+}
+
+model Consultation {
+  id                String             @id @default(uuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id])
+  astrologerId      String
+  astrologer        Astrologer         @relation(fields: [astrologerId], references: [id])
+  mode              ConsultationMode   @default(AUDIO)
+  status            ConsultationStatus @default(RINGING)
+  startedAt         DateTime?
+  endedAt           DateTime?
+  durationSeconds   Int                @default(0)
+  baseCharge        Float              @default(0)
+  gstAmount         Float              @default(0)
+  astrologerEarning Float              @default(0)
+  rating            Int?
+  review            String?
+  aiSummary         String?
+  category          String?
+  isSolved          Boolean            @default(false)
+  astrologerNotes   String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  quotations        RemedyQuotation[]
+}
+
+model RemedyQuotation {
+  id             String          @id @default(uuid())
+  quoteCode      String          @unique
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  astrologerId   String
+  astrologer     Astrologer      @relation(fields: [astrologerId], references: [id])
+  consultationId String?
+  consultation   Consultation?   @relation(fields: [consultationId], references: [id])
+  poojaName      String
+  amount         Float
+  remedyType     String          @default("PAID_POOJA")
+  notes          String?
+  status         QuotationStatus @default(PENDING)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model PlatformSettings {
+  id                   String   @id @default("default")
+  baseRatePerMin       Float    @default(10)
+  gstPercent           Float    @default(18)
+  platformSplitPercent Float    @default(50)
+  newUserOfferMinutes  Int      @default(5)
+  newUserOfferPrice    Float    @default(5)
+  firstCallGuarantee   Float    @default(10)
+  associatePayout      Float    @default(4)
+  seniorPayout         Float    @default(5)
+  expertPayout         Float    @default(6)
+  updatedAt            DateTime @updatedAt
+}
