@@ -377,6 +377,10 @@ model PlatformSettings {
   callAcceptTimeoutSec  Int      @default(45)
   lowBalanceWarnMinutes Int     @default(2)
   minRechargeAmount    Float    @default(50)
+  ratingWeight    Float @default(40)
+durationWeight  Float @default(20)
+callsWeight     Float @default(20)
+repeatWeight    Float @default(20)
   updatedAt            DateTime @updatedAt
 }
 

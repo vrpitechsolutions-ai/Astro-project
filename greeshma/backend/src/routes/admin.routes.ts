@@ -20,10 +20,77 @@ router.get('/astrologers', async (_req, res) => {
   res.json(list);
 });
 
-router.patch('/astrologers/:id/status', async (req, res) => {
-  const { status, level } = req.body;
-  const astro = await prisma.astrologer.update({ where: { id: req.params.id }, data: { status, level } });
-  res.json(astro);
+router.get('/applicants/:id', async (req, res, next) => {
+  try {
+    const applicant = await prisma.astrologer.findUnique({
+      where: { id: req.params.id },
+      select: {
+        id: true,
+        name: true,
+        experienceYears: true,
+        languages: true,
+        specialities: true,
+        level: true,
+        status: true,
+        termsAccepted: true,
+        city: true,
+       rejectedReason: true,
+        createdAt: true
+      }
+    });
+
+    if (!applicant) {
+      return res.status(404).json({
+        error: 'Applicant not found'
+      });
+    }
+
+    return res.json(applicant);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/payout-slabs', async (_req, res, next) => {
+  try {
+    const settings = await prisma.platformSettings.findUnique({
+      where: { id: 'default' },
+      select: {
+        associatePayout: true,
+        seniorPayout: true,
+        expertPayout: true
+      }
+    });
+
+    return res.json({
+      ASSOCIATE: settings?.associatePayout ?? 4,
+      SENIOR: settings?.seniorPayout ?? 5,
+      EXPERT: settings?.expertPayout ?? 6
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch('/astrologers/:id/status', async (req, res, next) => {
+  try {
+    const { status, level } = req.body;
+
+    if (status === 'ACTIVE') {
+      return res.status(400).json({
+        error: 'Use the applicant approval endpoint for activation'
+      });
+    }
+
+    const astro = await prisma.astrologer.update({
+      where: { id: req.params.id },
+      data: { status, level }
+    });
+
+    return res.json(astro);
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/consultations', async (_req, res) => {
@@ -43,27 +110,491 @@ router.get('/settings', async (_req, res) => {
   res.json(s);
 });
 
-router.put('/settings', async (req, res) => {
-  const s = await prisma.platformSettings.upsert({ where: { id: 'default' }, update: req.body, create: { id: 'default', ...req.body } });
-  res.json(s);
+router.put('/settings', async (req, res, next) => {
+  try {
+    const weightFields = [
+      'ratingWeight',
+      'durationWeight',
+      'callsWeight',
+      'repeatWeight'
+    ];
+
+    if (weightFields.some(field => field in req.body)) {
+      return res.status(400).json({
+        error: 'Use /api/admin/ranking/weights to update ranking weights'
+      });
+    }
+
+    const s = await prisma.platformSettings.upsert({
+      where: { id: 'default' },
+      update: req.body,
+      create: { id: 'default', ...req.body }
+    });
+
+    return res.json(s);
+  } catch (error) {
+    next(error);
+  }
+});
+router.post('/ranking/recompute', async (_req, res, next) => {
+  try {
+    const settings = await prisma.platformSettings.upsert({
+      where: { id: 'default' },
+      update: {},
+      create: { id: 'default' }
+    });
+
+    const astros = await prisma.astrologer.findMany({
+      where: { status: 'ACTIVE' },
+      include: {
+        consultations: {
+          where: { status: 'COMPLETED' },
+          select: { userId: true }
+        }
+      }
+    });
+
+    const clamp = (value: number) =>
+      Math.max(0, Math.min(value, 1));
+
+    for (const a of astros) {
+      const customers = new Map<string, number>();
+
+      for (const call of a.consultations) {
+        customers.set(
+          call.userId,
+          (customers.get(call.userId) || 0) + 1
+        );
+      }
+
+      const repeatCustomers = [...customers.values()]
+        .filter(count => count > 1).length;
+
+      const repeatRate = customers.size
+        ? repeatCustomers / customers.size
+        : 0;
+
+      const rating =
+        clamp(a.rating / 5) * settings.ratingWeight;
+
+      const duration =
+        clamp(a.avgCallMinutes / 8) * settings.durationWeight;
+
+      const calls =
+        clamp(a.totalCalls / 100) * settings.callsWeight;
+
+      const repeat =
+        repeatRate * settings.repeatWeight;
+
+      const score = Number(
+        (rating + duration + calls + repeat).toFixed(2)
+      );
+
+      await prisma.astrologer.update({
+        where: { id: a.id },
+        data: { priorityScore: score }
+      });
+    }
+
+    return res.json({
+      message: 'Ranking recomputed successfully',
+      count: astros.length
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+router.get('/applicants/:id/documents', async (req, res, next) => {
+  try {
+    const applicant = await prisma.astrologer.findUnique({
+      where: { id: req.params.id },
+      select: { id: true }
+    });
+
+    if (!applicant) {
+      return res.status(404).json({
+        error: 'Applicant not found'
+      });
+    }
+
+    const documents = await prisma.astrologerDocument.findMany({
+      where: { astrologerId: applicant.id },
+      select: {
+        id: true,
+        type: true,
+        url: true,
+
+        status: true,
+       note: true,
+        reviewedAt: true,
+        createdAt: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    return res.json(documents);
+  } catch (error) {
+    next(error);
+  }
+});
+router.patch('/applicants/:id/documents/:documentId', async (req, res, next) => {
+  try {
+    const { status, rejectionReason } = req.body;
+
+    if (!req.user?.id) {
+      return res.status(401).json({
+        error: 'Unauthorized'
+      });
+    }
+
+    if (status !== 'APPROVED' && status !== 'REJECTED') {
+      return res.status(400).json({
+        error: 'Invalid document status'
+      });
+    }
+
+    if (
+      status === 'REJECTED' &&
+      (typeof rejectionReason !== 'string' || !rejectionReason.trim())
+    ) {
+      return res.status(400).json({
+        error: 'Rejection reason is required'
+      });
+    }
+
+       const result = await prisma.astrologerDocument.updateMany({
+      where: {
+        id: req.params.documentId,
+        astrologerId: req.params.id,
+        astrologer: {
+          status: 'PENDING'
+        }
+      },
+      data: {
+        status,
+        note:
+          status === 'REJECTED' ? rejectionReason.trim() : null,
+        reviewedAt: new Date()
+      }
+    });
+
+    if (result.count === 0) {
+      return res.status(404).json({
+        error: 'Document not found'
+      });
+    }
+
+    return res.json({
+      message: 'Document status updated successfully',
+      status
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+router.post('/applicants/:id/reject', async (req, res, next) => {
+  try {
+    const { rejectionReason } = req.body;
+
+    if (
+      typeof rejectionReason !== 'string' ||
+      !rejectionReason.trim()
+    ) {
+      return res.status(400).json({
+        error: 'Rejection reason is required'
+      });
+    }
+
+    const result = await prisma.astrologer.updateMany({
+      where: {
+        id: req.params.id,
+        status: 'PENDING'
+      },
+      data: {
+        status: 'REJECTED',
+        rejectedReason: rejectionReason.trim(),
+        isOnline: false
+      }
+    });
+
+    if (result.count === 0) {
+      return res.status(409).json({
+        error: 'Applicant not found or not pending'
+      });
+    }
+
+    return res.json({
+      message: 'Applicant rejected successfully',
+      status: 'REJECTED'
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+router.get('/ranking', async (req, res, next) => {
+  try {
+    const sort = req.query.sort || 'priority';
+
+    if (
+      sort !== 'priority' &&
+      sort !== 'rating' &&
+      sort !== 'calls'
+    ) {
+      return res.status(400).json({
+        error: 'Invalid ranking sort'
+      });
+    }
+
+    const orderBy =
+      sort === 'rating'
+        ? { rating: 'desc' as const }
+        : sort === 'calls'
+          ? { totalCalls: 'desc' as const }
+          : { priorityScore: 'desc' as const };
+
+    const astrologers = await prisma.astrologer.findMany({
+      where: { status: 'ACTIVE' },
+      orderBy: [orderBy, { id: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        level: true,
+        rating: true,
+        totalCalls: true,
+        avgCallMinutes: true,
+        priorityScore: true,
+        consultations: {
+          where: { status: 'COMPLETED' },
+          select: { userId: true }
+        }
+      }
+    });
+
+    return res.json(
+      astrologers.map((astro, index) => {
+        const { consultations, ...profile } = astro;
+        const customers = new Map<string, number>();
+
+        for (const call of consultations) {
+          customers.set(
+            call.userId,
+            (customers.get(call.userId) || 0) + 1
+          );
+        }
+
+        const repeatCustomers = [...customers.values()]
+          .filter(count => count > 1).length;
+
+        const repeatPercentage = customers.size
+          ? Number(
+              ((repeatCustomers / customers.size) * 100)
+                .toFixed(2)
+            )
+          : 0;
+
+        return {
+          rank: index + 1,
+          ...profile,
+          repeatPercentage
+        };
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+});
+router.get('/ranking/weights', async (_req, res, next) => {
+  try {
+    const settings = await prisma.platformSettings.upsert({
+      where: { id: 'default' },
+      update: {},
+      create: { id: 'default' },
+      select: {
+        ratingWeight: true,
+        durationWeight: true,
+        callsWeight: true,
+        repeatWeight: true
+      }
+    });
+
+    return res.json(settings);
+  } catch (error) {
+    next(error);
+  }
+});
+router.put('/ranking/weights', async (req, res, next) => {
+  try {
+    const {
+      ratingWeight,
+      durationWeight,
+      callsWeight,
+      repeatWeight
+    } = req.body;
+
+    const weights = [
+      ratingWeight,
+      durationWeight,
+      callsWeight,
+      repeatWeight
+    ];
+
+    if (weights.some(w =>
+      typeof w !== 'number' ||
+      !Number.isFinite(w) ||
+      w < 0 ||
+      w > 100
+    )) {
+      return res.status(400).json({
+        error: 'Each weight must be between 0 and 100'
+      });
+    }
+
+    const total = weights.reduce((sum, w) => sum + w, 0);
+
+    if (Math.abs(total - 100) > 0.000001) {
+      return res.status(400).json({
+        error: 'Total weights must equal 100%'
+      });
+    }
+
+    const data = {
+      ratingWeight,
+      durationWeight,
+      callsWeight,
+      repeatWeight
+    };
+
+    const settings = await prisma.platformSettings.upsert({
+      where: { id: 'default' },
+      update: data,
+      create: { id: 'default', ...data },
+      select: {
+        ratingWeight: true,
+        durationWeight: true,
+        callsWeight: true,
+        repeatWeight: true
+      }
+    });
+
+    return res.json({
+      message: 'Ranking weights updated successfully',
+      weights: settings
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+router.get('/ranking/alerts', async (_req, res, next) => {
+  try {
+    const astrologers = await prisma.astrologer.findMany({
+      where: { status: 'ACTIVE' },
+      select: {
+        id: true,
+        name: true,
+        rating: true,
+        avgCallMinutes: true,
+        totalCalls: true
+      }
+    });
+
+    const alerts = astrologers.flatMap(a => {
+      const result = [];
+
+      if (a.rating < 4 && a.totalCalls > 0) {
+        result.push({
+          astrologerId: a.id,
+          name: a.name,
+          type: 'LOW_RATING',
+          message: 'Rating is below 4 stars',
+          value: a.rating
+        });
+      }
+
+      if (a.avgCallMinutes < 3 && a.totalCalls > 0) {
+        result.push({
+          astrologerId: a.id,
+          name: a.name,
+          type: 'SHORT_CALLS',
+          message: 'Average call duration is below 3 minutes',
+          value: a.avgCallMinutes
+        });
+      }
+
+      return result;
+    });
+
+    return res.json(alerts);
+  } catch (error) {
+    next(error);
+  }
+});
+router.post('/applicants/:id/approve', async (req, res, next) => {
+  try {
+    const { level } = req.body;
+
+    if (
+      level !== 'ASSOCIATE' &&
+      level !== 'SENIOR' &&
+      level !== 'EXPERT'
+    ) {
+      return res.status(400).json({
+        error: 'Invalid astrologer level'
+      });
+    }
+
+    const applicant = await prisma.astrologer.findUnique({
+      where: { id: req.params.id },
+      include: { documents: true }
+    });
+
+    if (!applicant) {
+      return res.status(404).json({
+        error: 'Applicant not found'
+      });
+    }
+
+    if (applicant.status !== 'PENDING') {
+      return res.status(409).json({
+        error: 'Applicant is not pending'
+      });
+    }
+
+    if (!applicant.termsAccepted) {
+      return res.status(400).json({
+        error: 'Terms must be accepted'
+      });
+    }
+
+    const result = await prisma.astrologer.updateMany({
+      where: {
+        id: applicant.id,
+        status: 'PENDING',
+        termsAccepted: true,
+        documents: {
+          some: {},
+          every: { status:'APPROVED' }
+        }
+      },
+      data: {
+        status: 'ACTIVE',
+        level,
+       rejectedReason: null
+      }
+    });
+
+    if (result.count === 0) {
+      return res.status(409).json({
+        error: 'Applicant must have verified documents and remain pending'
+      });
+    }
+
+    return res.json({
+      message: 'Applicant approved successfully',
+      status: 'ACTIVE',
+      level
+    });
+     } catch (error) {
+    next(error);
+  }
 });
 
-router.post('/ranking/recompute', async (_req, res) => {
-  // 40% engagement + 20% rating + 20% onboarding(profile completeness) + 20% recency
-  const astros = await prisma.astrologer.findMany();
-  for (const a of astros) {
-    const engagement = Math.min(a.totalCalls / 100, 1) * 40;
-    const rating = (a.rating / 5) * 20;
-    const onboarding = (a.name && a.email ? 20 : 10);
-    const days = (Date.now() - a.updatedAt.getTime()) / (1000 * 60 * 60 * 24);
-    const recency = Math.max(0, 20 - days);
-    const score = +(engagement + rating + onboarding + recency).toFixed(2);
-    let level = a.level;
-    if (score >= 80 && a.rating >= 4.5) level = 'EXPERT';
-    else if (score >= 50) level = 'SENIOR';
-    else level = 'ASSOCIATE';
-    await prisma.astrologer.update({ where: { id: a.id }, data: { priorityScore: score, level } });
-  }
-  res.json({ message: 'Ranking recomputed', count: astros.length });
-});
 export default router;
