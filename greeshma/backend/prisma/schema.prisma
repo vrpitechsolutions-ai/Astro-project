@@ -13,6 +13,117 @@ enum Role {
   ADMIN
 }
 
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum OtpPurpose {
+  LOGIN
+  SIGNUP
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+enum DocumentType {
+  ID_PROOF
+  CERTIFICATE
+  DEGREE
+  PHOTO
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentProvider {
+  MOCK
+  RAZORPAY
+  CASHFREE
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentPurpose {
+  WALLET_RECHARGE
+  REMEDY_PAYMENT
+}
+
+enum NotificationType {
+  CONSULTATION_INCOMING
+  CONSULTATION_ACCEPTED
+  CONSULTATION_REJECTED
+  CONSULTATION_ENDED
+  MESSAGE
+  WALLET_UPDATED
+  QUOTATION
+  PAYOUT
+  SYSTEM
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  SYSTEM
+}
+
+enum RemedyType {
+  FREE
+  PAID_POOJA
+  GEMSTONE
+  YANTRA
+  RITUAL
+  OTHER
+}
+
+enum CallEndReason {
+  USER_ENDED
+  ASTROLOGER_ENDED
+  TIMEOUT
+  SYSTEM
+}
+
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum LedgerStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
 enum AstrologerLevel {
   ASSOCIATE
   SENIOR
@@ -34,6 +145,7 @@ enum ConsultationMode {
 
 enum ConsultationStatus {
   RINGING
+  REJECTED
   ACTIVE
   COMPLETED
   MISSED
@@ -55,51 +167,92 @@ enum QuotationStatus {
 }
 
 model User {
-  id              String         @id @default(uuid())
-  mobile          String         @unique
+  id              String             @id @default(uuid())
+  mobile          String             @unique
   name            String?
+  email           String?            @unique
+  avatarUrl       String?
+  status          UserStatus         @default(ACTIVE)
+  timezone        String             @default("Asia/Kolkata")
   dob             String?
   birthTime       String?
   birthPlace      String?
+  birthLat        Float?
+  birthLng        Float?
+  placeId         String?
   gender          String?
+  profileCompleted Boolean            @default(false)
+  language        String             @default("en")
+  notificationTime String            @default("09:00")
+  dailyHoroscope  Boolean            @default(true)
   kundaliJson     Json?
   shaniDetails    Json?
-  walletBalance   Float          @default(0)
-  isNewUserOffer  Boolean        @default(true)
-  isSpecialVideo  Boolean        @default(false)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  walletBalance   Float              @default(0)
+  isNewUserOffer  Boolean            @default(true)
+  isSpecialVideo  Boolean            @default(false)
+  lastLoginAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
   consultations   Consultation[]
   ledgerEntries   WalletLedger[]
   quotations      RemedyQuotation[]
+  refreshSessions RefreshSession[]
+  favorites       FavoriteAstrologer[]
+  kundali         KundaliRecord?
+  paymentOrders   PaymentOrder[]
+
+  @@index([status, createdAt])
 }
 
 model Astrologer {
-  id              String           @id @default(uuid())
-  mobile          String           @unique
-  email           String?          @unique
-  name            String
-  experienceYears Int              @default(1)
-  languages       String[]         @default(["English", "Hindi"])
-  specialities    String[]         @default(["Vedic", "Kundali"])
-  level           AstrologerLevel  @default(ASSOCIATE)
-  status          AstrologerStatus @default(PENDING)
-  rating          Float            @default(5.0)
-  totalCalls      Int              @default(0)
-  avgCallMinutes  Float            @default(0)
-  priorityScore   Float            @default(0)
-  isOnline        Boolean          @default(false)
-  audioEnabled    Boolean          @default(true)
-  chatEnabled     Boolean          @default(true)
-  videoEnabled    Boolean          @default(false)
-  isFirstCallDone Boolean          @default(false)
-  bankOrUpi       String?
-  certificates    String[]         @default([])
-  termsAccepted   Boolean          @default(false)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  consultations   Consultation[]
-  quotations      RemedyQuotation[]
+  id                    String                     @id @default(uuid())
+  expertId              String?                    @unique
+  mobile                String                     @unique
+  email                 String?                    @unique
+  name                  String
+  avatarUrl             String?
+  bio                   String?
+  city                  String?
+  state                 String?
+  country               String?                    @default("India")
+  experienceYears       Int                        @default(1)
+  languages             String[]                   @default(["English", "Hindi"])
+  specialities          String[]                   @default(["Vedic", "Kundali"])
+  level                 AstrologerLevel            @default(ASSOCIATE)
+  status                AstrologerStatus           @default(PENDING)
+  rating                Float                      @default(5.0)
+  totalCalls            Int                        @default(0)
+  avgCallMinutes        Float                      @default(0)
+  priorityScore         Float                      @default(0)
+  isOnline              Boolean                    @default(false)
+  audioEnabled          Boolean                    @default(true)
+  chatEnabled           Boolean                    @default(true)
+  videoEnabled          Boolean                    @default(false)
+  isFirstCallDone       Boolean                    @default(false)
+  isBusy                Boolean                    @default(false)
+  breakUntil            DateTime?
+  lastOnlineAt          DateTime?
+  verificationNote      String?
+  approvedAt            DateTime?
+  rejectedReason        String?
+  bankOrUpi             String?
+  consultationRatePerMin Float                     @default(10)
+  chatRatePerMin        Float                      @default(6)
+  videoRatePerMin       Float                      @default(12)
+  certificates          String[]                   @default([])
+  termsAccepted         Boolean                    @default(false)
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  consultations         Consultation[]
+  quotations            RemedyQuotation[]
+  documents             AstrologerDocument[]
+  availabilitySlots     AstrologerAvailabilitySlot[]
+  favorites             FavoriteAstrologer[]
+  refreshSessions       RefreshSession[]
+  payouts               Payout[]
+
+  @@index([status, isOnline, priorityScore])
 }
 
 model Admin {
@@ -112,17 +265,27 @@ model Admin {
 }
 
 model WalletLedger {
-  id             String     @id @default(uuid())
+  id             String          @id @default(uuid())
   userId         String
-  user           User       @relation(fields: [userId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
   type           LedgerType
+  direction      LedgerDirection @default(CREDIT)
+  currency       String          @default("INR")
+  status         LedgerStatus    @default(COMPLETED)
+  sourceType     String?
+  sourceId       String?
+  idempotencyKey String?         @unique
   baseAmount     Float
-  gstAmount      Float      @default(0)
+  gstAmount      Float           @default(0)
   totalPaid      Float
   balanceAfter   Float
   referenceId    String?
   description    String?
-  createdAt      DateTime   @default(now())
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+
+  @@index([userId, createdAt])
+  @@index([sourceType, sourceId])
 }
 
 model Consultation {
@@ -133,6 +296,18 @@ model Consultation {
   astrologer        Astrologer         @relation(fields: [astrologerId], references: [id])
   mode              ConsultationMode   @default(AUDIO)
   status            ConsultationStatus @default(RINGING)
+  topic             String?
+  requestedAt       DateTime           @default(now())
+  acceptedAt        DateTime?
+  rejectedAt        DateTime?
+  cancelReason      String?
+  endReason         String?
+  ratePerMin        Float              @default(0)
+  offerApplied      Boolean            @default(false)
+  holdAmount        Float              @default(0)
+  billingSeconds    Int                @default(0)
+  lastBilledAt      DateTime?
+  chatRoomId        String?
   startedAt         DateTime?
   endedAt           DateTime?
   durationSeconds   Int                @default(0)
@@ -148,24 +323,39 @@ model Consultation {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   quotations        RemedyQuotation[]
+  events            ConsultationEvent[]
+  messages          ChatMessage[]
+  callSessions      CallSession[]
+
+  @@index([userId, createdAt])
+  @@index([astrologerId, status, createdAt])
+  @@index([status, requestedAt])
 }
 
 model RemedyQuotation {
-  id             String          @id @default(uuid())
-  quoteCode      String          @unique
-  userId         String
-  user           User            @relation(fields: [userId], references: [id])
-  astrologerId   String
-  astrologer     Astrologer      @relation(fields: [astrologerId], references: [id])
-  consultationId String?
-  consultation   Consultation?   @relation(fields: [consultationId], references: [id])
-  poojaName      String
-  amount         Float
-  remedyType     String          @default("PAID_POOJA")
-  notes          String?
-  status         QuotationStatus @default(PENDING)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id               String          @id @default(uuid())
+  quoteCode        String          @unique
+  userId           String
+  user             User            @relation(fields: [userId], references: [id])
+  astrologerId     String
+  astrologer       Astrologer      @relation(fields: [astrologerId], references: [id])
+  consultationId   String?
+  consultation     Consultation?   @relation(fields: [consultationId], references: [id])
+  poojaName        String
+  amount           Float
+  currency         String          @default("INR")
+  remedyType       String          @default("PAID_POOJA")
+  notes            String?
+  status           QuotationStatus @default(PENDING)
+  expiresAt        DateTime?
+  whatsappMessageId String?
+  paidAt           DateTime?
+  cancelledAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([astrologerId, createdAt])
 }
 
 model PlatformSettings {
@@ -179,5 +369,267 @@ model PlatformSettings {
   associatePayout      Float    @default(4)
   seniorPayout         Float    @default(5)
   expertPayout         Float    @default(6)
+  currency             String   @default("INR")
+  supportEmail         String   @default("support@astroconnect.in")
+  supportPhone         String   @default("+91 80000 00000")
+  responseSlaHours     Int      @default(24)
+  faqUrl               String   @default("https://astroconnect.in/faq")
+  callAcceptTimeoutSec  Int      @default(45)
+  lowBalanceWarnMinutes Int     @default(2)
+  minRechargeAmount    Float    @default(50)
   updatedAt            DateTime @updatedAt
+}
+
+model OtpVerification {
+  id          String     @id @default(uuid())
+  requestId   String     @unique @default(uuid())
+  mobile      String
+  role        Role
+  purpose     OtpPurpose @default(LOGIN)
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int        @default(0)
+  consumedAt  DateTime?
+  verifiedAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([mobile, role, purpose, createdAt])
+  @@index([expiresAt])
+}
+
+model RefreshSession {
+  id           String      @id @default(uuid())
+  tokenHash    String      @unique
+  principalId  String
+  role         Role
+  userId       String?
+  astrologerId String?
+  user         User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  astrologer   Astrologer? @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime    @default(now())
+
+  @@index([principalId, role])
+  @@index([expiresAt])
+}
+
+model DeviceToken {
+  id          String        @id @default(uuid())
+  token       String        @unique
+  principalId String
+  role        Role
+  platform    DevicePlatform
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([principalId, role])
+}
+
+model AstrologerDocument {
+  id           String         @id @default(uuid())
+  astrologerId String
+  astrologer   Astrologer     @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  type         DocumentType
+  url          String
+  status       DocumentStatus @default(PENDING)
+  note         String?
+  createdAt    DateTime       @default(now())
+  reviewedAt   DateTime?
+
+  @@index([astrologerId, status])
+}
+
+model AstrologerAvailabilitySlot {
+  id           String     @id @default(uuid())
+  astrologerId String
+  astrologer   Astrologer @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  day          Int
+  startTime    String
+  endTime      String
+  enabled      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  @@index([astrologerId, day])
+}
+
+model FavoriteAstrologer {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  astrologerId String
+  astrologer   Astrologer @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([userId, astrologerId])
+}
+
+model ConsultationEvent {
+  id             String       @id @default(uuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  type           String
+  payload        Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId, createdAt])
+}
+
+model ChatMessage {
+  id             String       @id @default(uuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  senderId       String
+  senderRole     Role
+  body           String
+  type           MessageType  @default(TEXT)
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId, createdAt])
+}
+
+model CallSession {
+  id               String         @id @default(uuid())
+  consultationId   String
+  consultation     Consultation   @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  provider         String         @default("mock")
+  providerCallId   String?
+  startedAt        DateTime       @default(now())
+  endedAt          DateTime?
+  endReason        CallEndReason?
+  createdAt        DateTime       @default(now())
+
+  @@index([consultationId, startedAt])
+}
+
+model PaymentOrder {
+  id               String          @id @default(uuid())
+  userId           String?
+  user             User?           @relation(fields: [userId], references: [id])
+  principalId      String
+  role             Role            @default(USER)
+  purpose          PaymentPurpose
+  provider         PaymentProvider @default(MOCK)
+  amount           Float
+  gstAmount        Float           @default(0)
+  total            Float
+  currency         String          @default("INR")
+  status           PaymentStatus   @default(CREATED)
+  providerOrderId  String?         @unique
+  providerReference String?
+  idempotencyKey   String?         @unique
+  referenceId      String?
+  metadata         Json?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  confirmedAt      DateTime?
+
+  @@index([principalId, createdAt])
+  @@index([purpose, status, createdAt])
+}
+
+model PaymentWebhookEvent {
+  id             String   @id @default(uuid())
+  provider       String
+  eventId        String   @unique
+  payload        Json
+  signatureValid Boolean  @default(false)
+  processedAt    DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([provider, createdAt])
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  principalId String
+  role        Role
+  type        NotificationType @default(SYSTEM)
+  title       String
+  body        String
+  data        Json?
+  read        Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  @@index([principalId, role, read, createdAt])
+}
+
+model SupportTicket {
+  id          String        @id @default(uuid())
+  principalId String
+  role        Role
+  subject     String
+  description String
+  category    String?
+  status      TicketStatus  @default(OPEN)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  messages    SupportMessage[]
+
+  @@index([principalId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SupportMessage {
+  id        String       @id @default(uuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId  String
+  senderRole Role
+  body      String
+  createdAt DateTime     @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model Remedy {
+  id          String     @id @default(uuid())
+  title       String
+  description String
+  type        RemedyType @default(FREE)
+  isFree      Boolean    @default(true)
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+
+  @@index([type, active])
+}
+
+model Payout {
+  id           String      @id @default(uuid())
+  astrologerId String
+  astrologer   Astrologer  @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  amount       Float
+  currency     String      @default("INR")
+  status       PayoutStatus @default(PENDING)
+  method       String?
+  reference    String?
+  periodFrom   DateTime
+  periodTo     DateTime
+  createdAt    DateTime    @default(now())
+  paidAt       DateTime?
+
+  @@index([astrologerId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actorRole  Role?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+}
+
+model KundaliRecord {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  generatedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

@@ -1,25 +1,39 @@
 ﻿import { Router } from 'express';
-import { prisma } from '../config/database.config';
+import { z } from 'zod';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
+import { asyncRoute, parseBody } from '../lib/http';
+import { prisma } from '../config/database.config';
+import { userService } from '../services/user.service';
 
 const router = Router();
 
-router.get('/me', authenticate, requireRole('USER'), async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { ledgerEntries: { take: 10, orderBy: { createdAt: 'desc' } } } });
-  res.json(user);
+const patchMeSchema = z.object({ name: z.string().min(1).optional() });
+const birthSchema = z.object({
+  name: z.string().min(1).optional(),
+  dob: z.string().min(1),
+  birthTime: z.string().min(1),
+  birthPlace: z.string().min(1),
+  gender: z.string().min(1),
+  timeUnknown: z.boolean().optional(),
+});
+const preferencesSchema = z.object({
+  language: z.string().min(1).optional(),
+  notificationTime: z.string().min(1).optional(),
+  dailyHoroscope: z.boolean().optional(),
 });
 
-router.put('/me/birth-details', authenticate, requireRole('USER'), async (req, res) => {
-  const { name, dob, birthTime, birthPlace, gender } = req.body;
-  // Simple deterministic placeholder kundali/shani (real calc via Swiss Ephemeris can be plugged in)
-  const kundaliJson = { lagna: 'Leo', moonSign: 'Cancer', sunSign: 'Aries', generatedAt: new Date().toISOString() };
-  const shaniDetails = { status: 'Sade Sati - 2nd phase', note: 'Calculated placeholder; integrate Swiss Ephemeris for production.' };
-  const user = await prisma.user.update({ where: { id: req.user!.id }, data: { name, dob, birthTime, birthPlace, gender, kundaliJson, shaniDetails } });
-  res.json(user);
-});
-
-router.get('/me/history', authenticate, requireRole('USER'), async (req, res) => {
-  const items = await prisma.consultation.findMany({ where: { userId: req.user!.id }, include: { astrologer: { select: { name: true, level: true } } }, orderBy: { createdAt: 'desc' } });
+router.get('/me', authenticate, requireRole('USER'), asyncRoute(async (req, res) => res.json(await userService.getMe(req.user!.id))));
+router.patch('/me', authenticate, requireRole('USER'), asyncRoute(async (req, res) => res.json(await userService.patchMe(req.user!.id, parseBody(patchMeSchema, req.body)))));
+router.put('/me/birth-details', authenticate, requireRole('USER'), asyncRoute(async (req, res) => res.json(await userService.saveBirthDetails(req.user!.id, parseBody(birthSchema, req.body)))));
+router.patch('/me/preferences', authenticate, requireRole('USER'), asyncRoute(async (req, res) => res.json(await userService.patchPreferences(req.user!.id, parseBody(preferencesSchema, req.body)))));
+router.get('/me/kundali', authenticate, requireRole('USER'), asyncRoute(async (req, res) => res.json(await userService.getKundali(req.user!.id))));
+router.get('/me/history', authenticate, requireRole('USER'), asyncRoute(async (req, res) => {
+  const items = await prisma.consultation.findMany({
+    where: { userId: req.user!.id },
+    include: { astrologer: { select: { name: true, level: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
   res.json(items);
-});
+}));
+
 export default router;
