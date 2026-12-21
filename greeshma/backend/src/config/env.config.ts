@@ -4,33 +4,117 @@ import { z } from 'zod';
 const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 chars'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
-  CLIENT_ORIGIN: z.string().default('*'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  RAZORPAY_KEY_ID: z.string().optional(),
-  RAZORPAY_KEY_SECRET: z.string().optional(),
-  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
-  WHATSAPP_TOKEN: z.string().optional(),
-  WHATSAPP_PHONE_ID: z.string().optional(),
+  JWT_SECRET: z.string().min(1).default('dev-access-secret-change-me-0123456789'),
+  JWT_EXPIRES_IN: z.string().default('7d'),
+  JWT_REFRESH_SECRET: z.string().min(1).default('dev-refresh-secret-change-me-0123456789'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('30d'),
+  REALTIME_TICKET_SECRET: z.string().min(1).default('dev-realtime-secret-change-me-0123456789'),
+  REALTIME_TICKET_TTL_SECONDS: z.coerce.number().default(60),
+  BILLING_TICK_SECONDS: z.coerce.number().default(60),
+  CLIENT_ORIGIN: z.string().default('*'),
+  APP_URL: z.string().default('http://localhost:5000'),
+  WEB_URL: z.string().default('http://localhost:3000'),
+  MOBILE_DEEP_LINK: z.string().default('astroconnect://'),
+  OTP_PROVIDER: z.enum(['mock', 'msg91', 'twilio']).default('mock'),
+  OTP_API_KEY: z.string().default(''),
+  OTP_API_URL: z.string().default(''),
+  OTP_SENDER_ID: z.string().default('ASTRO'),
+  OTP_TEMPLATE_ID: z.string().default(''),
+  OTP_EXPIRES_IN_SECONDS: z.coerce.number().default(300),
+  OTP_RESEND_AFTER_SECONDS: z.coerce.number().default(30),
+  OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
+  OTP_DEV_CODE: z.string().regex(/^\d{4,8}$/).default('123456'),
+  PAYMENT_PROVIDER: z.enum(['mock', 'razorpay', 'cashfree']).default('mock'),
+  RAZORPAY_KEY_ID: z.string().default(''),
+  RAZORPAY_KEY_SECRET: z.string().default(''),
+  RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
+  WHATSAPP_PROVIDER: z.enum(['mock', 'cloud']).default('mock'),
+  WHATSAPP_TOKEN: z.string().default(''),
+  WHATSAPP_PHONE_ID: z.string().default(''),
+  WHATSAPP_API_VERSION: z.string().default('v19.0'),
+  SUPPORT_EMAIL: z.string().default('support@astroconnect.in'),
+  SUPPORT_PHONE: z.string().default('+91 80000 00000'),
+  SUPPORT_RESPONSE_SLA_HOURS: z.coerce.number().default(24),
+  SUPPORT_FAQ_URL: z.string().default('https://astroconnect.in/faq'),
+  ADMIN_SEED_EMAIL: z.string().default('admin@astroconnect.in'),
+  ADMIN_SEED_PASSWORD: z.string().default('ChangeMe123!'),
+  ADMIN_2FA_CODE: z.string().default('123456'),
+  GST_PERCENT: z.coerce.number().default(18),
 });
 
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
-  console.error('Invalid environment variables:', parsed.error.flatten().fieldErrors);
+  console.error('Invalid environment variables:', parsed.error.issues);
   process.exit(1);
 }
+
 const e = parsed.data;
+
+if (e.NODE_ENV === 'production') {
+  const missing: string[] = [];
+  if (!e.DATABASE_URL) missing.push('DATABASE_URL');
+  if (e.JWT_SECRET.length < 32 || e.JWT_SECRET.startsWith('dev-')) missing.push('JWT_SECRET');
+  if (e.JWT_REFRESH_SECRET.length < 32 || e.JWT_REFRESH_SECRET.startsWith('dev-')) missing.push('JWT_REFRESH_SECRET');
+  if (e.REALTIME_TICKET_SECRET.length < 32 || e.REALTIME_TICKET_SECRET.startsWith('dev-')) missing.push('REALTIME_TICKET_SECRET');
+  if (e.CLIENT_ORIGIN === '*') missing.push('CLIENT_ORIGIN');
+  if (e.OTP_PROVIDER !== 'mock' && !e.OTP_API_KEY) missing.push('OTP_API_KEY');
+  if (e.PAYMENT_PROVIDER !== 'mock') {
+    if (!e.RAZORPAY_KEY_ID) missing.push('RAZORPAY_KEY_ID');
+    if (!e.RAZORPAY_KEY_SECRET) missing.push('RAZORPAY_KEY_SECRET');
+    if (!e.RAZORPAY_WEBHOOK_SECRET) missing.push('RAZORPAY_WEBHOOK_SECRET');
+  }
+  if (e.WHATSAPP_PROVIDER !== 'mock') {
+    if (!e.WHATSAPP_TOKEN) missing.push('WHATSAPP_TOKEN');
+    if (!e.WHATSAPP_PHONE_ID) missing.push('WHATSAPP_PHONE_ID');
+  }
+  if (missing.length > 0) {
+    console.error('Production configuration is incomplete:', missing.join(', '));
+    process.exit(1);
+  }
+}
+
 export const envConfig = {
   port: e.PORT,
   databaseUrl: e.DATABASE_URL,
+  nodeEnv: e.NODE_ENV,
   jwtSecret: e.JWT_SECRET,
   jwtExpiresIn: e.JWT_EXPIRES_IN,
+  jwtRefreshSecret: e.JWT_REFRESH_SECRET,
+  jwtRefreshExpiresIn: e.JWT_REFRESH_EXPIRES_IN,
+  realtimeTicketSecret: e.REALTIME_TICKET_SECRET,
+  realtimeTicketTtlSeconds: e.REALTIME_TICKET_TTL_SECONDS,
+  billingTickSeconds: e.BILLING_TICK_SECONDS,
   clientOrigin: e.CLIENT_ORIGIN,
-  nodeEnv: e.NODE_ENV,
+  appUrl: e.APP_URL,
+  webUrl: e.WEB_URL,
+  mobileDeepLink: e.MOBILE_DEEP_LINK,
+  otpProvider: e.OTP_PROVIDER,
+  otpApiKey: e.OTP_API_KEY,
+  otpApiUrl: e.OTP_API_URL,
+  otpSenderId: e.OTP_SENDER_ID,
+  otpTemplateId: e.OTP_TEMPLATE_ID,
+  otpExpiresInSeconds: e.OTP_EXPIRES_IN_SECONDS,
+  otpResendAfterSeconds: e.OTP_RESEND_AFTER_SECONDS,
+  otpMaxAttempts: e.OTP_MAX_ATTEMPTS,
+  otpDevCode: e.OTP_DEV_CODE,
+  paymentProvider: e.PAYMENT_PROVIDER,
   razorpayKeyId: e.RAZORPAY_KEY_ID,
   razorpayKeySecret: e.RAZORPAY_KEY_SECRET,
   razorpayWebhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
+  whatsappProvider: e.WHATSAPP_PROVIDER,
   whatsappToken: e.WHATSAPP_TOKEN,
   whatsappPhoneId: e.WHATSAPP_PHONE_ID,
+  whatsappApiVersion: e.WHATSAPP_API_VERSION,
+  supportEmail: e.SUPPORT_EMAIL,
+  supportPhone: e.SUPPORT_PHONE,
+  supportResponseSlaHours: e.SUPPORT_RESPONSE_SLA_HOURS,
+  supportFaqUrl: e.SUPPORT_FAQ_URL,
+  adminSeedEmail: e.ADMIN_SEED_EMAIL,
+  adminSeedPassword: e.ADMIN_SEED_PASSWORD,
+  admin2faCode: e.ADMIN_2FA_CODE,
+  gstPercent: e.GST_PERCENT,
+  isDev: e.NODE_ENV !== 'production',
 };
+
+export type EnvConfig = typeof envConfig;
