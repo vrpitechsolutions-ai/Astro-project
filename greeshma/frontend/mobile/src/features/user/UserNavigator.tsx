@@ -1,16 +1,82 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, BackHandler } from 'react-native';
-import { COLORS } from '../../theme/colors';
-import { TopBar, Card, BottomNav } from '../../components/common/UI';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Image, TextInput, TouchableOpacity, StyleSheet, ScrollView, BackHandler, Animated, Easing, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS, RADIUS, SHADOWS } from '../../theme/colors';
+import { TopBar, Card, BottomNav, IconBadge } from '../../components/common/UI';
 
 type UserTab = 'Home' | 'Consult' | 'Kundali' | 'History' | 'Profile';
 type UserScreen = 'main' | 'birth' | 'calculating' | 'astrologerProfile' | 'connecting' | 'call' | 'chat' | 'callEnded' | 'wallet' | 'remedies';
 
 const ASTROLOGERS = [
-  { name: 'Pandit Raghav Acharya', level: 'Expert', lang: 'Hindi, English', rate: 10, rating: '4.9', calls: '1,420', exp: '14 yrs', online: true, about: "Trained in Varanasi's Parashari Jyotish tradition, combines birth-chart precision with practical, calm guidance on career transitions, marriage timing, and Shani Sade Sati remedies.", skills: ['Vedic Astrology', 'Shani & Sade Sati', 'Career Guidance', 'Kundali Matching'] },
-  { name: 'Acharya Meera Vedic', level: 'Expert', lang: 'English, Malayalam', rate: 12, rating: '4.8', calls: '980', exp: '11 yrs', online: true, about: 'Specialist in marriage timing and practical remedies with clear communication.', skills: ['Marriage', 'Vedic Astrology', 'Remedies'] },
-  { name: 'Jyotishi Vikram', level: 'Senior', lang: 'Hindi, English', rate: 15, rating: '4.7', calls: '640', exp: '8 yrs', online: false, about: 'Focused on finance and health guidance rooted in classical Jyotish.', skills: ['Finance', 'Health', 'Shani'] },
+  { name: 'Pandit Raghav Acharya', initials: 'PR', level: 'Expert', lang: 'Hindi, English', rate: 10, rating: '4.9', calls: '1,420', exp: '14 yrs', online: true, about: "Trained in Varanasi's Parashari Jyotish tradition, combines birth-chart precision with practical, calm guidance on career transitions, marriage timing, and Shani Sade Sati remedies.", skills: ['Vedic Astrology', 'Shani & Sade Sati', 'Career Guidance', 'Kundali Matching'] },
+  { name: 'Acharya Meera Vedic', initials: 'AM', level: 'Expert', lang: 'English, Malayalam', rate: 12, rating: '4.8', calls: '980', exp: '11 yrs', online: true, about: 'Specialist in marriage timing and practical remedies with clear communication.', skills: ['Marriage', 'Vedic Astrology', 'Remedies'] },
+  { name: 'Jyotishi Vikram', initials: 'JV', level: 'Senior', lang: 'Hindi, English', rate: 15, rating: '4.7', calls: '640', exp: '8 yrs', online: false, about: 'Focused on finance and health guidance rooted in classical Jyotish.', skills: ['Finance', 'Health', 'Shani'] },
 ];
+
+function PulseHalo({ children, size = 122 }: { children: React.ReactNode; size?: number }) {
+  const pulse1 = useRef(new Animated.Value(0)).current;
+  const pulse2 = useRef(new Animated.Value(0)).current;
+  const pulse3 = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const createLoop = (val: Animated.Value, delay: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(val, {
+            toValue: 1,
+            duration: 2400,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: false,
+          }),
+          Animated.timing(val, {
+            toValue: 0,
+            duration: 0,
+            useNativeDriver: false,
+          }),
+        ]),
+      );
+
+    const a1 = createLoop(pulse1, 0);
+    const a2 = createLoop(pulse2, 800);
+    const a3 = createLoop(pulse3, 1600);
+    a1.start();
+    a2.start();
+    a3.start();
+    return () => {
+      a1.stop();
+      a2.stop();
+      a3.stop();
+    };
+  }, [pulse1, pulse2, pulse3]);
+
+  const renderRing = (anim: Animated.Value, key: string) => (
+    <Animated.View
+      key={key}
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: 'rgba(245, 158, 11, 0.22)',
+        borderWidth: 1.5,
+        borderColor: 'rgba(234, 88, 12, 0.45)',
+        opacity: anim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.85, 0.28, 0] }),
+        transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.95] }) }],
+      }}
+    />
+  );
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', marginBottom: 18 }}>
+      {renderRing(pulse1, 'p1')}
+      {renderRing(pulse2, 'p2')}
+      {renderRing(pulse3, 'p3')}
+      {children}
+    </View>
+  );
+}
 
 export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<UserTab>('Home');
@@ -30,7 +96,28 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   const [consultFilter, setConsultFilter] = useState('All');
   const [consultSearch, setConsultSearch] = useState('');
   const [remedyTab, setRemedyTab] = useState<'Free remedies' | 'Pooja quotations'>('Pooja quotations');
+  const [calcProgress, setCalcProgress] = useState(0);
   const astro = ASTROLOGERS[selectedAstro];
+
+  useEffect(() => {
+    if (screen !== 'calculating') {
+      setCalcProgress(0);
+      return;
+    }
+    const totalMs = 10000;
+    const start = Date.now();
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - start;
+      const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
+      setCalcProgress(pct);
+      if (elapsed >= totalMs) {
+        clearInterval(interval);
+        setScreen('main');
+        setTab('Home');
+      }
+    }, 100);
+    return () => clearInterval(interval);
+  }, [screen]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -51,48 +138,180 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
   if (screen === 'birth') {
     return (
-      <ScrollView contentContainerStyle={styles.formContainer}>
-        <Text style={styles.pageTitle}>Your Birth Details</Text>
-        <Text style={styles.mutedText}>Needed to generate your Kundali & Shani chart</Text>
-        <Text style={styles.label}>Full name</Text>
-        <TextInput value={fullName} onChangeText={setFullName} placeholder="Enter your full name" style={styles.input} />
-        <Text style={styles.label}>Date of birth</Text>
-        <TextInput value={dob} onChangeText={setDob} placeholder="DD/MM/YYYY" style={styles.input} />
-        <Text style={styles.label}>Time of birth</Text>
-        <TextInput value={tob} onChangeText={setTob} placeholder="HH:MM AM / PM" style={styles.input} />
-        <Text style={styles.mutedText}>I don't know my exact time</Text>
-        <Text style={styles.label}>Place of birth</Text>
-        <TextInput value={pob} onChangeText={setPob} placeholder="Search city or town" style={styles.input} />
-        <View style={styles.chipRow}>
-          {['Mumbai, Maharashtra, India', 'New Delhi, Delhi, India', 'Bengaluru, Karnataka, India'].map((c) => (
-            <TouchableOpacity key={c} onPress={() => setPob(c)} style={styles.chip}><Text style={styles.chipText}>{c.split(',')[0]}</Text></TouchableOpacity>
-          ))}
+      <ScrollView contentContainerStyle={[styles.formContainer, { padding: 14, paddingTop: 18, paddingBottom: 18 }]} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+          <TouchableOpacity
+            onPress={() => setScreen('main')}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: COLORS.card,
+              borderWidth: 1,
+              borderColor: COLORS.borderStrong,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="chevron-back" size={18} color="#7C2D12" />
+          </TouchableOpacity>
+          <View style={styles.formHeaderBadge}>
+            <Image
+              source={require('../../../assets/icon.png')}
+              style={{ width: 46, height: 46 }}
+              resizeMode="cover"
+              accessibilityLabel="AstroConnect logo"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.pageTitle, { fontSize: 19, marginBottom: 0 }]}>Your Birth Details</Text>
+            <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Needed for your Kundali & Shani chart</Text>
+          </View>
         </View>
-        <Text style={styles.label}>Gender</Text>
-        <View style={styles.chipRow}>
-          {['Female', 'Male', 'Other'].map((g) => (
-            <TouchableOpacity key={g} onPress={() => setGender(g)} style={[styles.chip, gender === g && styles.chipActive]}>
-              <Text style={[styles.chipText, gender === g && styles.chipTextActive]}>{g}</Text>
-            </TouchableOpacity>
-          ))}
+
+        <Card style={{ padding: 12, marginBottom: 8 }}>
+          <Text style={[styles.label, { marginTop: 2, marginBottom: 3 }]}>Full name</Text>
+          <View style={[styles.inputWrap, { minHeight: 38 }]}>
+            <Ionicons name="person-outline" size={15} color={COLORS.muted} style={styles.inputIcon} />
+            <TextInput value={fullName} onChangeText={setFullName} placeholder="Enter your full name" style={[styles.inputInner, { paddingVertical: 6, fontSize: 13 }]} placeholderTextColor={COLORS.muted} />
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.label, { marginTop: 0, marginBottom: 3 }]}>Date of birth</Text>
+              <View style={[styles.inputWrap, { minHeight: 38 }]}>
+                <Ionicons name="calendar-outline" size={15} color={COLORS.muted} style={styles.inputIcon} />
+                <TextInput value={dob} onChangeText={setDob} placeholder="DD/MM/YYYY" style={[styles.inputInner, { paddingVertical: 6, fontSize: 13 }]} placeholderTextColor={COLORS.muted} />
+              </View>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.label, { marginTop: 0, marginBottom: 3 }]}>Time of birth</Text>
+              <View style={[styles.inputWrap, { minHeight: 38 }]}>
+                <Ionicons name="time-outline" size={15} color={COLORS.muted} style={styles.inputIcon} />
+                <TextInput value={tob} onChangeText={setTob} placeholder="HH:MM AM" style={[styles.inputInner, { paddingVertical: 6, fontSize: 13 }]} placeholderTextColor={COLORS.muted} />
+              </View>
+            </View>
+          </View>
+          <Text style={[styles.helperText, { fontSize: 11, marginTop: 3, marginBottom: 0 }]}>I don't know my exact time</Text>
+
+          <Text style={[styles.label, { marginTop: 8, marginBottom: 3 }]}>Place of birth</Text>
+          <View style={[styles.inputWrap, { minHeight: 38 }]}>
+            <Ionicons name="location-outline" size={15} color={COLORS.muted} style={styles.inputIcon} />
+            <TextInput value={pob} onChangeText={setPob} placeholder="Search city or town" style={[styles.inputInner, { paddingVertical: 6, fontSize: 13 }]} placeholderTextColor={COLORS.muted} />
+          </View>
+          <View style={[styles.chipRow, { marginTop: 10, marginBottom: 6, gap: 8 }]}>
+            {['Mumbai, Maharashtra, India', 'New Delhi, Delhi, India', 'Bengaluru, Karnataka, India'].map((c) => (
+              <TouchableOpacity key={c} onPress={() => setPob(c)} style={[styles.chip, { paddingHorizontal: 12, paddingVertical: 6 }]} activeOpacity={0.75}>
+                <Text style={[styles.chipText, { fontSize: 11 }]}>{c.split(',')[0]}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={[styles.label, { marginTop: 6, marginBottom: 3 }]}>Gender</Text>
+          <View style={[styles.chipRow, { marginVertical: 2, gap: 6 }]}>
+            {['Female', 'Male', 'Other'].map((g) => (
+              <TouchableOpacity key={g} onPress={() => setGender(g)} style={[styles.chip, { flex: 1, alignItems: 'center', paddingVertical: 6 }, gender === g && styles.chipActive]} activeOpacity={0.75}>
+                <Text style={[styles.chipText, { fontSize: 12 }, gender === g && styles.chipTextActive]}>{g}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </Card>
+
+        <View style={[styles.privacyRow, { marginTop: 2 }]}>
+          <Ionicons name="lock-closed" size={13} color={COLORS.green} />
+          <Text style={[styles.privacyText, { fontSize: 11 }]}>Your details are private and encrypted</Text>
         </View>
-        <Text style={styles.mutedText}>Your details are private and encrypted</Text>
-        <TouchableOpacity onPress={() => setScreen('calculating')} style={styles.goldBtn}>
-          <Text style={styles.goldBtnText}>Generate my Kundali</Text>
+
+        <TouchableOpacity onPress={() => setScreen('calculating')} style={[styles.primaryBtn, { marginTop: 8, paddingVertical: 11, minHeight: 44 }]} activeOpacity={0.85}>
+          <Ionicons name="sparkles" size={16} color={COLORS.white} />
+          <Text style={[styles.primaryBtnText, { fontSize: 14 }]}>Generate my Kundali</Text>
         </TouchableOpacity>
       </ScrollView>
     );
   }
 
   if (screen === 'calculating') {
+    const secondsLeft = Math.max(0, Math.ceil((100 - calcProgress) / 10));
+    const steps = [
+      { label: 'Calculating planetary degrees (Navagraha)', threshold: 25 },
+      { label: 'Computing Lagna & Moon sign', threshold: 50 },
+      { label: 'Analyzing Shani & Sade Sati position', threshold: 75 },
+      { label: 'Finalizing your personalized Kundali', threshold: 100 },
+    ];
+    const activeStep = steps.find((s) => calcProgress < s.threshold)?.label || 'Your Kundali is ready!';
+
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.pageTitle}>Calculating your planets</Text>
-        <Text style={styles.pageTitle}>and Shani position...</Text>
-        <Text style={[styles.mutedText, { marginTop: 12, textAlign: 'center' }]}>Generating your Kundali based on birth details</Text>
-        <TouchableOpacity onPress={() => { setScreen('main'); setTab('Home'); }} style={[styles.goldBtn, { marginTop: 24, width: 220 }]}>
-          <Text style={styles.goldBtnText}>Continue</Text>
-        </TouchableOpacity>
+      <View style={styles.centerContainerDark}>
+        <PulseHalo size={118}>
+          <View style={[styles.orbitRing, { marginBottom: 0 }]}>
+            <View style={styles.orbitInner}>
+              <Image
+                source={require('../../../assets/icon.png')}
+                style={{ width: 108, height: 108 }}
+                resizeMode="cover"
+                accessibilityLabel="AstroConnect logo"
+              />
+            </View>
+          </View>
+        </PulseHalo>
+
+        <View style={styles.calcStatusCard}>
+          <View style={styles.calcBadge}>
+            <Ionicons name="sparkles" size={12} color="#D97706" />
+            <Text style={styles.calcBadgeText}>VEDIC KUNDALI ENGINE</Text>
+          </View>
+
+          <Text style={styles.calcTitle}>Calculating your planets & Shani position</Text>
+          <Text style={styles.calcSub}>{activeStep}</Text>
+
+          {/* Animated Progress Bar */}
+          <View style={styles.calcTrack}>
+            <View style={[styles.calcFill, { width: `${calcProgress}%` }]} />
+          </View>
+          <View style={styles.calcMetaRow}>
+            <Text style={styles.calcPctText}>{calcProgress}% complete</Text>
+            <Text style={styles.calcTimeText}>{secondsLeft > 0 ? `Redirecting in ${secondsLeft}s` : 'Opening Home...'}</Text>
+          </View>
+
+          {/* Live Step Checklist */}
+          <View style={styles.calcChecklist}>
+            {steps.map((s) => {
+              const done = calcProgress >= s.threshold;
+              const current = !done && activeStep === s.label;
+              return (
+                <View key={s.label} style={styles.calcStepRow}>
+                  <Ionicons
+                    name={done ? 'checkmark-circle' : current ? 'radio-button-on' : 'ellipse-outline'}
+                    size={15}
+                    color={done ? COLORS.green : current ? COLORS.primary : COLORS.borderStrong}
+                  />
+                  <Text
+                    style={[
+                      styles.calcStepText,
+                      done && { color: COLORS.green, fontWeight: '700' },
+                      current && { color: '#7C2D12', fontWeight: '700' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {s.label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity
+            onPress={() => { setScreen('main'); setTab('Home'); }}
+            style={styles.calcSkipBtn}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.calcSkipText}>Skip to Home →</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -100,35 +319,92 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   if (screen === 'astrologerProfile') {
     return (
       <View style={styles.root}>
-        <TopBar title="AstroConnect" badge={`Rs ${balance}`} />
+        <TopBar title="AstroConnect" badge={`Rs ${balance}`} rightText="Wallet" onRightPress={() => setScreen('wallet')} onBackPress={() => setScreen('main')} />
         <ScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.pageTitle}>{astro.name}</Text>
-          <Text style={styles.mutedText}>{astro.lang}  |  {astro.exp} experience</Text>
-          <View style={[styles.badgePill, { alignSelf: 'flex-start', marginTop: 8 }]}><Text style={styles.badgePillText}>{astro.level}</Text></View>
+          <Card style={styles.heroAstroCard}>
+            <View style={styles.astroHeaderRow}>
+              <View style={styles.astroAvatarLg}>
+                <Text style={styles.astroAvatarLgText}>{astro.initials}</Text>
+                {astro.online ? <View style={styles.onlineDotLg} /> : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroAstroName}>{astro.name}</Text>
+                <Text style={styles.heroAstroMeta}>{astro.lang}  •  {astro.exp} exp</Text>
+                <View style={styles.levelBadgeDark}>
+                  <Ionicons name="shield-checkmark" size={12} color={COLORS.goldBright} />
+                  <Text style={styles.levelBadgeDarkText}>{astro.level}</Text>
+                </View>
+              </View>
+            </View>
+          </Card>
+
           <View style={styles.statGrid}>
-            <Card style={styles.statCard}><Text style={styles.mutedText}>Rating</Text><Text style={styles.statVal}>{astro.rating}</Text></Card>
-            <Card style={styles.statCard}><Text style={styles.mutedText}>Calls</Text><Text style={styles.statVal}>{astro.calls}</Text></Card>
-            <Card style={styles.statCard}><Text style={styles.mutedText}>Avg call</Text><Text style={styles.statVal}>8 min</Text></Card>
+            <Card style={styles.statCard}>
+              <Ionicons name="star" size={18} color={COLORS.goldBright} />
+              <Text style={styles.statVal}>{astro.rating}</Text>
+              <Text style={styles.statLabel}>Rating</Text>
+            </Card>
+            <Card style={styles.statCard}>
+              <Ionicons name="call" size={18} color={COLORS.green} />
+              <Text style={styles.statVal}>{astro.calls}</Text>
+              <Text style={styles.statLabel}>Calls</Text>
+            </Card>
+            <Card style={styles.statCard}>
+              <Ionicons name="time" size={18} color={COLORS.primary} />
+              <Text style={styles.statVal}>8 min</Text>
+              <Text style={styles.statLabel}>Avg call</Text>
+            </Card>
           </View>
+
           <Card>
             <Text style={styles.cardTitle}>About</Text>
             <Text style={styles.bodyText}>{astro.about}</Text>
           </Card>
+
           <Card>
             <Text style={styles.cardTitle}>Specialisations</Text>
-            <View style={styles.chipRow}>{astro.skills.map((s) => <View key={s} style={styles.chip}><Text style={styles.chipText}>{s}</Text></View>)}</View>
+            <View style={styles.chipRow}>
+              {astro.skills.map((s) => (
+                <View key={s} style={styles.skillPill}>
+                  <Ionicons name="checkmark-circle" size={13} color={COLORS.primary} />
+                  <Text style={styles.skillPillText}>{s}</Text>
+                </View>
+              ))}
+            </View>
           </Card>
+
           <Card>
             <Text style={styles.cardTitle}>Reviews (312 verified)</Text>
-            <Text style={styles.bodyText}>Ananya S.  -  18 Dec 2026</Text>
-            <Text style={styles.mutedText}>Clear and reassuring reading on my Sade Sati phase. The simple Saturday remedy felt practical and grounded.</Text>
-            <Text style={[styles.bodyText, { marginTop: 8 }]}>Rohit K.  -  14 Dec 2026</Text>
-            <Text style={styles.mutedText}>Pinpointed my job change timeline accurately without rushing the call. Highly recommend for career questions.</Text>
+            <View style={styles.reviewBlock}>
+              <View style={styles.reviewTop}>
+                <Text style={styles.reviewAuthor}>Ananya S.</Text>
+                <Text style={styles.reviewDate}>18 Dec 2026</Text>
+              </View>
+              <Text style={styles.mutedText}>Clear and reassuring reading on my Sade Sati phase. The simple Saturday remedy felt practical and grounded.</Text>
+            </View>
+            <View style={[styles.reviewBlock, { borderBottomWidth: 0, paddingBottom: 0 }]}>
+              <View style={styles.reviewTop}>
+                <Text style={styles.reviewAuthor}>Rohit K.</Text>
+                <Text style={styles.reviewDate}>14 Dec 2026</Text>
+              </View>
+              <Text style={styles.mutedText}>Pinpointed my job change timeline accurately without rushing the call. Highly recommend for career questions.</Text>
+            </View>
           </Card>
-          <Text style={styles.mutedText}>First 5 min Rs 5 for new users</Text>
+
+          <View style={styles.offerPill}>
+            <Ionicons name="pricetag" size={14} color={COLORS.primaryDark} />
+            <Text style={styles.offerPillText}>First 5 min Rs 5 for new users</Text>
+          </View>
+
           <View style={styles.btnRow}>
-            <TouchableOpacity onPress={() => { setScreen('chat'); }} style={[styles.halfBtn, { backgroundColor: COLORS.goldSoft }]}><Text style={styles.btnWhiteText}>Chat  Rs {astro.rate}/min</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => { setScreen('connecting'); }} style={[styles.halfBtn, { backgroundColor: COLORS.gold }]}><Text style={styles.goldBtnText}>Call  Rs {astro.rate}/min</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setScreen('chat')} style={[styles.halfBtn, styles.chatActionBtn]} activeOpacity={0.8}>
+              <Ionicons name="chatbubble-ellipses-outline" size={17} color={COLORS.obsidian} />
+              <Text style={styles.chatActionText}>Chat  Rs {astro.rate}/min</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setScreen('connecting')} style={[styles.halfBtn, styles.callActionBtn]} activeOpacity={0.85}>
+              <Ionicons name="call" size={17} color={COLORS.white} />
+              <Text style={styles.callActionText}>Call  Rs {astro.rate}/min</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </View>
@@ -138,11 +414,31 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   if (screen === 'connecting') {
     return (
       <View style={styles.centerContainerDark}>
-        <Text style={styles.darkMuted}>Connecting to</Text>
-        <Text style={styles.darkTitle}>{astro.name}...</Text>
-        <Text style={styles.darkMuted}>Balance Rs {balance}.00 - OK</Text>
-        <TouchableOpacity onPress={() => setScreen('call')} style={[styles.goldBtn, { width: 220, marginTop: 24 }]}><Text style={styles.goldBtnText}>Connected (demo)</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => { setScreen('main'); setTab('Consult'); }} style={{ marginTop: 16 }}><Text style={{ color: COLORS.muted, fontWeight: '600' }}>Cancel</Text></TouchableOpacity>
+        <View style={styles.connectingCard}>
+          <View style={styles.connectingBadge}>
+            <Ionicons name="radio-outline" size={13} color={COLORS.primary} />
+            <Text style={styles.connectingBadgeText}>CONNECTING SECURE CALL</Text>
+          </View>
+          <View style={styles.orbitRing}>
+            <View style={styles.orbitAvatar}>
+              <Text style={styles.orbitInitials}>{astro.initials}</Text>
+            </View>
+          </View>
+          <Text style={styles.darkMuted}>Calling</Text>
+          <Text style={styles.darkHeroTitle}>{astro.name}</Text>
+          <View style={styles.balanceOkPill}>
+            <Ionicons name="checkmark-circle" size={15} color={COLORS.green} />
+            <Text style={styles.balanceOkText}>Balance ₹{balance}.00 • Ready</Text>
+          </View>
+          <TouchableOpacity onPress={() => setScreen('call')} style={[styles.primaryBtn, { width: '100%', marginTop: 22 }]} activeOpacity={0.85}>
+            <Ionicons name="call" size={17} color={COLORS.white} />
+            <Text style={styles.primaryBtnText}>Connected (demo)</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => { setScreen('main'); setTab('Consult'); }} style={styles.cancelCallPill} activeOpacity={0.75}>
+            <Ionicons name="close" size={16} color="#92400E" />
+            <Text style={styles.cancelCallText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -150,17 +446,56 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   if (screen === 'call') {
     return (
       <View style={styles.callContainer}>
+        {/* Top Low-Balance Banner (normal flow — never overlaps avatar) */}
         <View style={styles.lowBalBanner}>
-          <Text style={styles.lowBalText}>Low balance - Recharge now to continue without interruption</Text>
-          <TouchableOpacity onPress={() => setScreen('wallet')} style={styles.goldSmallBtn}><Text style={styles.goldBtnText}>Recharge now</Text></TouchableOpacity>
+          <Ionicons name="warning" size={16} color={COLORS.primaryDark} style={{ marginRight: 8 }} />
+          <Text style={styles.lowBalText}>Low balance - Recharge now to continue</Text>
+          <TouchableOpacity onPress={() => setScreen('wallet')} style={styles.goldSmallBtn} activeOpacity={0.85}>
+            <Text style={styles.goldSmallBtnText}>Recharge</Text>
+          </TouchableOpacity>
         </View>
-        <Text style={styles.callName}>{astro.name}</Text>
-        <View style={[styles.badgePill, { marginTop: 8, backgroundColor: COLORS.card }]}><Text style={{ color: COLORS.navy, fontWeight: '700', fontSize: 12 }}>{astro.level}</Text></View>
-        <Text style={styles.callTimer}>04:00</Text>
-        <Text style={styles.callOffer}>Rs 5 offer - ends at 05:00</Text>
-        <Text style={styles.darkMuted}>Mute   Speaker   Chat</Text>
-        <TouchableOpacity onPress={() => setScreen('callEnded')} style={[styles.redBtn, { width: 220, marginTop: 28 }]}><Text style={styles.btnWhiteText}>End call</Text></TouchableOpacity>
-        <Text style={[styles.darkMuted, { marginTop: 16 }]}>warning Low balance (Rs 4.50) - Recharge</Text>
+
+        {/* Center Call Card */}
+        <View style={styles.connectingCard}>
+          <View style={styles.orbitRing}>
+            <View style={styles.orbitAvatar}>
+              <Text style={styles.orbitInitials}>{astro.initials}</Text>
+            </View>
+          </View>
+          <Text style={styles.callName}>{astro.name}</Text>
+          <View style={[styles.levelBadgeDark, { alignSelf: 'center', marginTop: 6 }]}>
+            <Ionicons name="shield-checkmark" size={12} color={COLORS.goldBright} />
+            <Text style={styles.levelBadgeDarkText}>{astro.level}</Text>
+          </View>
+          <Text style={styles.callTimer}>04:00</Text>
+          <Text style={styles.callOffer}>₹5 offer • ends at 05:00</Text>
+
+          <View style={styles.callControlsRow}>
+            {[
+              { icon: 'mic-off-outline' as const, label: 'Mute' },
+              { icon: 'volume-high-outline' as const, label: 'Speaker' },
+              { icon: 'chatbubble-outline' as const, label: 'Chat' },
+            ].map((c) => (
+              <View key={c.label} style={styles.callCtrlItem}>
+                <View style={styles.callCtrlCircle}>
+                  <Ionicons name={c.icon} size={21} color="#7C2D12" />
+                </View>
+                <Text style={styles.callCtrlLabel}>{c.label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <TouchableOpacity onPress={() => setScreen('callEnded')} style={styles.endCallBtn} activeOpacity={0.85}>
+            <Ionicons name="call" size={19} color={COLORS.white} style={{ transform: [{ rotate: '135deg' }] }} />
+            <Text style={styles.endCallText}>End call</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Bottom Balance Hint */}
+        <View style={styles.callWarningRow}>
+          <Ionicons name="alert-circle-outline" size={14} color="#C2410C" />
+          <Text style={styles.callWarningText}>Low balance (₹4.50) - Recharge</Text>
+        </View>
       </View>
     );
   }
@@ -169,38 +504,64 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
     return (
       <View style={styles.root}>
         <View style={styles.chatHeader}>
-          <TouchableOpacity onPress={() => setScreen('main')} style={{ marginRight: 10 }}>
-            <Text style={{ color: COLORS.gold, fontWeight: '700', fontSize: 18 }}>←</Text>
+          <TouchableOpacity onPress={() => setScreen('main')} style={styles.chatBackBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Ionicons name="chevron-back" size={20} color={COLORS.white} />
           </TouchableOpacity>
+          <View style={styles.chatAvatar}>
+            <Text style={styles.chatAvatarText}>{astro.initials}</Text>
+          </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.liveTitle}>{astro.name}</Text>
-            <Text style={styles.liveSubText}>Online  -  04:12</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
+              <View style={styles.onlineDotSm} />
+              <Text style={styles.liveSubText}>Online  •  04:12</Text>
+            </View>
           </View>
-          <TouchableOpacity onPress={() => setScreen('callEnded')}><Text style={{ color: COLORS.gold, fontWeight: '700' }}>End</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setScreen('callEnded')} style={styles.endPillBtn}>
+            <Text style={styles.endPillText}>End</Text>
+          </TouchableOpacity>
         </View>
-        <View style={{ backgroundColor: COLORS.redSoft, borderBottomWidth: 1, borderBottomColor: COLORS.red, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: COLORS.red, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>
+        <View style={styles.safetyBanner}>
+          <Ionicons name="shield-outline" size={14} color={COLORS.red} style={{ marginRight: 6 }} />
+          <Text style={styles.safetyBannerText}>
             Personal information should not be transferred to astrologer in any moment, strictly avoided
           </Text>
         </View>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.msgBubbleUser}><Text style={styles.msgText}>Namaste Acharya ji, I am worried about my career stability during Sade Sati.</Text><Text style={styles.msgTime}>09:14 PM</Text></View>
-          <View style={styles.msgBubbleAstro}><Text style={styles.msgTextDark}>Namaste Priya. Your Leo Lagna has a strong tenth house, so this phase tests patience before rewarding steady effort after March.</Text><Text style={styles.msgTimeDark}>09:15 PM</Text></View>
-          <Card style={{ backgroundColor: COLORS.goldSoft, borderColor: COLORS.gold }}>
-            <Text style={styles.cardTitle}>Remedy</Text>
-            <Text style={styles.bodyText}>Saturday Sesame Diya & Shani Mantra</Text>
+          <View style={styles.msgBubbleUser}>
+            <Text style={styles.msgText}>Namaste Acharya ji, I am worried about my career stability during Sade Sati.</Text>
+            <Text style={styles.msgTime}>09:14 PM</Text>
+          </View>
+          <View style={styles.msgBubbleAstro}>
+            <Text style={styles.msgTextDark}>Namaste Priya. Your Leo Lagna has a strong tenth house, so this phase tests patience before rewarding steady effort after March.</Text>
+            <Text style={styles.msgTimeDark}>09:15 PM</Text>
+          </View>
+          <Card style={{ backgroundColor: COLORS.goldSoft, borderColor: COLORS.goldBorder }}>
+            <View style={styles.cardHeaderInline}>
+              <Ionicons name="flame" size={17} color={COLORS.primary} />
+              <Text style={styles.cardTitle}>Remedy</Text>
+            </View>
+            <Text style={styles.bodyTextStrong}>Saturday Sesame Diya & Shani Mantra</Text>
             <Text style={styles.mutedText}>Simple weekly evening ritual to calm Saturn transit stress.</Text>
           </Card>
-          <Card style={{ backgroundColor: COLORS.greenSoft, borderColor: '#86EFAC' }}>
-            <Text style={styles.cardTitle}>Pooja Quotation</Text>
-            <Text style={styles.bodyText}>Shani Shanti Pooja - Rs 2,100</Text>
+          <Card style={{ backgroundColor: COLORS.greenSoft, borderColor: COLORS.greenBorder }}>
+            <View style={styles.cardHeaderInline}>
+              <Ionicons name="receipt" size={17} color={COLORS.green} />
+              <Text style={[styles.cardTitle, { color: COLORS.green }]}>Pooja Quotation</Text>
+            </View>
+            <Text style={styles.bodyTextStrong}>Shani Shanti Pooja - Rs 2,100</Text>
             <Text style={styles.mutedText}>Performed in your name with live video sankalp and prasad courier.</Text>
-            <Text style={{ color: COLORS.green, fontWeight: '700', marginTop: 6 }}>View on WhatsApp</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8 }}>
+              <Ionicons name="logo-whatsapp" size={15} color={COLORS.green} />
+              <Text style={{ color: COLORS.green, fontWeight: '800', fontSize: 13 }}>View on WhatsApp</Text>
+            </View>
           </Card>
         </ScrollView>
         <View style={styles.chatInputRow}>
           <TextInput placeholder="Type your message..." style={styles.chatInput} placeholderTextColor={COLORS.muted} />
-          <View style={styles.sendBtn}><Text style={styles.btnWhiteText}>Send</Text></View>
+          <TouchableOpacity style={styles.sendBtn} activeOpacity={0.85}>
+            <Ionicons name="send" size={17} color={COLORS.white} />
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -208,24 +569,53 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
   if (screen === 'callEnded') {
     return (
-      <ScrollView contentContainerStyle={styles.formContainer}>
-        <Text style={styles.pageTitle}>{astro.name}</Text>
-        <Text style={styles.mutedText}>Call ended - 04:12</Text>
-        <Text style={[styles.cardTitle, { marginTop: 20, fontSize: 18 }]}>How was your consultation?</Text>
-        <View style={styles.starRow}>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <TouchableOpacity key={s} onPress={() => setRating(s)}><Text style={[styles.star, rating >= s && styles.starActive]}>*</Text></TouchableOpacity>
-          ))}
+      <ScrollView contentContainerStyle={[styles.formContainer, { padding: 14, paddingTop: 20, paddingBottom: 18, justifyContent: 'center' }]}>
+        <View style={[styles.successCircle, { width: 48, height: 48, borderRadius: 24, marginBottom: 8 }]}>
+          <Ionicons name="checkmark" size={24} color={COLORS.green} />
         </View>
-        <View style={styles.chipRow}>
-          {['Accurate', 'Clear', 'Helpful', 'Too short'].map((c) => <View key={c} style={styles.chip}><Text style={styles.chipText}>{c}</Text></View>)}
-        </View>
-        <TextInput value={reviewNote} onChangeText={setReviewNote} placeholder="Share a quick note (optional)" style={[styles.input, { height: 80, textAlignVertical: 'top' }]} multiline />
-        <TouchableOpacity onPress={() => { setScreen('main'); setTab('History'); }} style={styles.goldBtn}><Text style={styles.goldBtnText}>Submit</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => { setScreen('main'); setTab('History'); }} style={{ marginTop: 12, alignItems: 'center' }}><Text style={{ color: COLORS.muted, fontWeight: '600' }}>Skip</Text></TouchableOpacity>
-        <Card style={{ marginTop: 16, backgroundColor: COLORS.indigoSoft }}>
-          <Text style={styles.cardTitle}>AI summary is being prepared</Text>
-          <Text style={styles.mutedText}>Key takeaways and remedies will appear in your history shortly.</Text>
+        <Text style={[styles.pageTitle, { fontSize: 19, textAlign: 'center', marginBottom: 1 }]}>{astro.name}</Text>
+        <Text style={[styles.mutedText, { fontSize: 12, textAlign: 'center', marginTop: 0 }]}>Call ended • 04:12</Text>
+
+        <Card style={{ marginTop: 12, padding: 13, marginBottom: 10 }}>
+          <Text style={[styles.cardTitle, { fontSize: 15, textAlign: 'center' }]}>How was your consultation?</Text>
+          <View style={[styles.starRow, { marginVertical: 10, gap: 8 }]}>
+            {[1, 2, 3, 4, 5].map((s) => (
+              <TouchableOpacity key={s} onPress={() => setRating(s)} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
+                <Ionicons
+                  name={rating >= s ? 'star' : 'star-outline'}
+                  size={30}
+                  color={rating >= s ? COLORS.goldBright : COLORS.borderStrong}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={[styles.chipRow, { justifyContent: 'center', gap: 6, marginVertical: 4 }]}>
+            {['Accurate', 'Clear', 'Helpful', 'Too short'].map((c) => (
+              <View key={c} style={[styles.chip, { paddingHorizontal: 10, paddingVertical: 4 }]}><Text style={[styles.chipText, { fontSize: 11 }]}>{c}</Text></View>
+            ))}
+          </View>
+          <TextInput
+            value={reviewNote}
+            onChangeText={setReviewNote}
+            placeholder="Share a quick note (optional)"
+            style={[styles.textArea, { height: 58, padding: 10, marginTop: 8, fontSize: 13 }]}
+            multiline
+            placeholderTextColor={COLORS.muted}
+          />
+          <TouchableOpacity onPress={() => { setScreen('main'); setTab('History'); }} style={[styles.primaryBtn, { marginTop: 10, minHeight: 42, paddingVertical: 10 }]} activeOpacity={0.85}>
+            <Text style={[styles.primaryBtnText, { fontSize: 14 }]}>Submit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => { setScreen('main'); setTab('History'); }} style={{ marginTop: 6, alignItems: 'center', padding: 4 }}>
+            <Text style={{ color: COLORS.muted, fontWeight: '700', fontSize: 12 }}>Skip</Text>
+          </TouchableOpacity>
+        </Card>
+
+        <Card style={{ backgroundColor: COLORS.goldSoft, borderColor: COLORS.goldBorder, padding: 10, marginBottom: 0 }}>
+          <View style={[styles.cardHeaderInline, { marginBottom: 2 }]}>
+            <Ionicons name="sparkles" size={14} color={COLORS.primary} />
+            <Text style={[styles.cardTitle, { fontSize: 13 }]}>AI summary is being prepared</Text>
+          </View>
+          <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Key takeaways and remedies will appear in your history shortly.</Text>
         </Card>
       </ScrollView>
     );
@@ -236,33 +626,96 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
     const total = rechargeAmt + gst;
     return (
       <View style={styles.root}>
-        <TopBar title="Wallet" badge={`Rs ${balance}`} />
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <Card style={{ backgroundColor: COLORS.goldSoft }}>
-            <Text style={{ color: COLORS.muted, fontSize: 12 }}>AVAILABLE BALANCE</Text>
-            <Text style={{ color: COLORS.gold, fontSize: 32, fontWeight: '700', marginTop: 4 }}>Rs {balance}.00</Text>
-          </Card>
-          <Text style={styles.cardTitle}>Quick Recharge</Text>
-          <View style={styles.chipRow}>
+        <TopBar title="Wallet" onBackPress={() => setScreen('main')} />
+        <ScrollView contentContainerStyle={[styles.scroll, { padding: 12, paddingBottom: 24 }]}>
+          <View style={styles.walletHero}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <Text style={styles.walletLabel}>AVAILABLE BALANCE</Text>
+                <Text style={styles.walletAmount}>₹{balance}.00</Text>
+              </View>
+              <View style={styles.walletHeroIcon}>
+                <Ionicons name="wallet" size={20} color={COLORS.primary} />
+              </View>
+            </View>
+          </View>
+
+          <Text style={[styles.sectionTitle, { fontSize: 14, marginBottom: 4 }]}>Quick Recharge</Text>
+          <View style={[styles.chipRow, { marginVertical: 4 }]}>
             {[100, 200, 500, 1000].map((amt) => (
-              <TouchableOpacity key={amt} onPress={() => setRechargeAmt(amt)} style={[styles.chip, rechargeAmt === amt && styles.chipActive]}>
-                <Text style={[styles.chipText, rechargeAmt === amt && styles.chipTextActive]}>Rs {amt}{amt === 200 ? ' Popular' : ''}</Text>
+              <TouchableOpacity
+                key={amt}
+                onPress={() => setRechargeAmt(amt)}
+                style={[styles.amtChip, rechargeAmt === amt && styles.amtChipActive]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.amtChipText, rechargeAmt === amt && styles.amtChipTextActive]}>₹{amt}</Text>
+                {amt === 200 ? <Text style={[styles.popularTag, rechargeAmt === amt && { color: COLORS.primarySoft }]}>Popular</Text> : null}
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={styles.label}>Custom amount</Text>
-          <TextInput value={String(rechargeAmt)} onChangeText={(v) => setRechargeAmt(Number(v) || 0)} keyboardType="number-pad" style={styles.input} />
-          <Card>
-            <Text style={styles.bodyText}>Recharge Rs {rechargeAmt}.00</Text>
-            <Text style={styles.bodyText}>GST 18%  Rs {gst}.00</Text>
-            <Text style={styles.cardTitle}>You pay  Rs {total}.00</Text>
+
+          <Text style={[styles.label, { marginTop: 6, marginBottom: 4 }]}>Custom amount</Text>
+          <View style={[styles.inputWrap, { minHeight: 38 }]}>
+            <Text style={[styles.inputIcon, { fontWeight: '800', color: COLORS.muted, fontSize: 14 }]}>₹</Text>
+            <TextInput
+              value={String(rechargeAmt)}
+              onChangeText={(v) => setRechargeAmt(Number(v) || 0)}
+              keyboardType="number-pad"
+              style={[styles.inputInner, { paddingVertical: 6, fontSize: 14 }]}
+            />
+          </View>
+
+          <Card style={{ marginTop: 8, padding: 10, marginBottom: 6 }}>
+            <View style={styles.summaryRow}><Text style={styles.mutedText}>Recharge</Text><Text style={styles.bodyTextStrong}>₹{rechargeAmt}.00</Text></View>
+            <View style={styles.summaryRow}><Text style={styles.mutedText}>GST (18%)</Text><Text style={styles.bodyTextStrong}>₹{gst}.00</Text></View>
+            <View style={[styles.divider, { marginVertical: 6 }]} />
+            <View style={styles.summaryRow}><Text style={styles.cardTitle}>Total payable</Text><Text style={[styles.cardTitle, { color: COLORS.primary }]}>₹{total}.00</Text></View>
           </Card>
-          <View style={styles.chipRow}>{['UPI', 'Card', 'Netbanking'].map((m) => <View key={m} style={styles.chip}><Text style={styles.chipText}>{m}</Text></View>)}</View>
-          <TouchableOpacity onPress={() => { setBalance((b) => b + rechargeAmt); setScreen('main'); }} style={styles.goldBtn}><Text style={styles.goldBtnText}>Pay & recharge</Text></TouchableOpacity>
-          <Text style={[styles.cardTitle, { marginTop: 16 }]}>Transactions</Text>
-          <Card><Text style={styles.bodyText}>Wallet Recharge (UPI)  20 Dec 2026</Text><Text style={{ color: COLORS.green, fontWeight: '700' }}>+Rs 100.00  Success</Text></Card>
-          <Card><Text style={styles.bodyText}>Call with Acharya Ravi  19 Dec 2026</Text><Text style={{ color: COLORS.red, fontWeight: '700' }}>-Rs 80.00  Completed</Text></Card>
-          <Card><Text style={styles.bodyText}>Call with Acharya Meera  16 Dec 2026</Text><Text style={{ color: COLORS.red, fontWeight: '700' }}>-Rs 60.00  Completed</Text></Card>
+
+          <View style={[styles.chipRow, { marginVertical: 4 }]}>
+            {['UPI', 'Card', 'Netbanking'].map((m) => (
+              <View key={m} style={styles.payChip}>
+                <Ionicons name={m === 'UPI' ? 'flash-outline' : m === 'Card' ? 'card-outline' : 'business-outline'} size={13} color={COLORS.obsidian} />
+                <Text style={[styles.chipText, { fontSize: 11 }]}>{m}</Text>
+              </View>
+            ))}
+          </View>
+
+          <TouchableOpacity onPress={() => { setBalance((b) => b + rechargeAmt); setScreen('main'); }} style={[styles.primaryBtn, { marginTop: 6, paddingVertical: 11, minHeight: 42 }]} activeOpacity={0.85}>
+            <Ionicons name="lock-closed" size={15} color={COLORS.white} />
+            <Text style={[styles.primaryBtnText, { fontSize: 14 }]}>Pay & recharge  ₹{total}</Text>
+          </TouchableOpacity>
+
+          <Text style={[styles.sectionTitle, { fontSize: 13, marginTop: 10, marginBottom: 4 }]}>Recent Transactions</Text>
+          <Card style={{ paddingVertical: 2, paddingHorizontal: 10, marginBottom: 8 }}>
+            {[
+              { title: 'Wallet Recharge (UPI)', date: '20 Dec', amount: '+₹100', status: 'Success', positive: true },
+              { title: 'Call with Acharya Ravi', date: '19 Dec', amount: '-₹80', status: 'Completed', positive: false },
+              { title: 'Call with Acharya Meera', date: '16 Dec', amount: '-₹60', status: 'Completed', positive: false },
+            ].map((tx, idx, arr) => (
+              <View
+                key={tx.title + tx.date}
+                style={[
+                  { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
+                  idx < arr.length - 1 && { borderBottomWidth: 1, borderBottomColor: COLORS.border },
+                ]}
+              >
+                <IconBadge
+                  name={tx.positive ? 'arrow-down' : 'arrow-up'}
+                  color={tx.positive ? COLORS.green : COLORS.red}
+                  bg={tx.positive ? COLORS.greenSoft : COLORS.redSoft}
+                  size={28}
+                  iconSize={13}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.bodyTextStrong, { fontSize: 12, marginTop: 0 }]}>{tx.title}</Text>
+                  <Text style={[styles.mutedText, { fontSize: 10, marginTop: 0 }]}>{tx.date} • {tx.status}</Text>
+                </View>
+                <Text style={{ color: tx.positive ? COLORS.green : COLORS.red, fontWeight: '800', fontSize: 12 }}>{tx.amount}</Text>
+              </View>
+            ))}
+          </Card>
         </ScrollView>
       </View>
     );
@@ -271,50 +724,66 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   if (screen === 'remedies') {
     return (
       <View style={styles.root}>
-        <TopBar title="Remedies & Pooja" badge={`Rs ${balance}`} />
+        <TopBar title="Remedies & Pooja" badge={`Rs ${balance}`} rightText="Wallet" onRightPress={() => setScreen('wallet')} onBackPress={() => setScreen('main')} />
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.segmentRow}>
+          <View style={[styles.segmentRow, { padding: 3 }]}>
             {(['Free remedies', 'Pooja quotations'] as const).map((t) => (
               <TouchableOpacity
                 key={t}
                 onPress={() => setRemedyTab(t)}
-                style={[styles.segmentBtn, remedyTab === t && styles.segmentBtnActive]}
+                style={[styles.segmentBtn, { paddingVertical: 7 }, remedyTab === t && styles.segmentBtnActive]}
+                activeOpacity={0.8}
               >
                 <Text style={[styles.segmentText, remedyTab === t && styles.segmentTextActive]}>{t}</Text>
               </TouchableOpacity>
             ))}
           </View>
+
           {remedyTab === 'Pooja quotations' ? (
-            <Card style={{ marginTop: 12 }}>
-              <Text style={styles.mutedText}>Suggested by Acharya Ravi</Text>
-              <Text style={styles.cardTitle}>Shani Shanti Pooja</Text>
-              <View style={[styles.badgePill, { alignSelf: 'flex-start', marginVertical: 6 }]}><Text style={styles.badgePillText}>Quote Ready</Text></View>
-              <Text style={styles.bodyText}>Quotation  Rs 2,100</Text>
-              <Text style={styles.bodyText}>Quote ID  Q-1042</Text>
-              <Text style={styles.mutedText}>Includes sankalpam in your name, 19,000 Shani mantra japa, til oil abhishekam, and prasad dispatch within 5 days.</Text>
-              <View style={styles.btnRow}>
-                <TouchableOpacity style={[styles.smallBtn, { backgroundColor: COLORS.gold }]}><Text style={styles.goldBtnText}>Pay & confirm</Text></TouchableOpacity>
-                <TouchableOpacity style={[styles.smallBtn, { backgroundColor: COLORS.green }]}><Text style={styles.btnWhiteText}>Open WhatsApp</Text></TouchableOpacity>
+            <Card style={{ marginTop: 10, padding: 12 }}>
+              <View style={styles.quoteTopRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Suggested by Acharya Ravi</Text>
+                  <Text style={[styles.cardTitle, { fontSize: 15, marginTop: 1 }]}>Shani Shanti Pooja</Text>
+                </View>
+                <View style={[styles.statusBadgeGold, { paddingHorizontal: 8, paddingVertical: 3 }]}>
+                  <Text style={[styles.statusBadgeGoldText, { fontSize: 10 }]}>Quote Ready</Text>
+                </View>
+              </View>
+              <View style={[styles.quoteMetaBox, { padding: 8, marginTop: 8 }]}>
+                <View style={styles.summaryRow}><Text style={styles.mutedText}>Quotation</Text><Text style={[styles.bodyTextStrong, { color: COLORS.primary }]}>₹2,100</Text></View>
+                <View style={[styles.summaryRow, { marginTop: 2 }]}><Text style={styles.mutedText}>Quote ID</Text><Text style={styles.bodyTextStrong}>Q-1042</Text></View>
+              </View>
+              <Text style={[styles.mutedText, { fontSize: 11, marginTop: 6, lineHeight: 15 }]}>Sankalpam, 19,000 Shani mantra japa, til oil abhishekam & prasad dispatch (5 days).</Text>
+              <View style={[styles.btnRow, { marginTop: 8 }]}>
+                <TouchableOpacity style={[styles.halfBtn, styles.callActionBtn, { minHeight: 36, paddingVertical: 7 }]} activeOpacity={0.85}>
+                  <Text style={[styles.callActionText, { fontSize: 12 }]}>Pay & confirm</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.halfBtn, styles.whatsappBtn, { minHeight: 36, paddingVertical: 7 }]} activeOpacity={0.85}>
+                  <Ionicons name="logo-whatsapp" size={14} color={COLORS.white} />
+                  <Text style={[styles.callActionText, { fontSize: 12 }]}>WhatsApp</Text>
+                </TouchableOpacity>
               </View>
             </Card>
           ) : (
-            <>
-              <Card style={{ marginTop: 12 }}>
-                <Text style={styles.mutedText}>Mantra · Suggested by Acharya Ravi</Text>
-                <Text style={styles.cardTitle}>Hanuman Chalisa & Shani Beej Mantra</Text>
-                <Text style={styles.bodyText}>Chant 108 times every Saturday evening facing west.</Text>
-              </Card>
-              <Card>
-                <Text style={styles.mutedText}>Fasting & Ritual · Suggested by Acharya Meera</Text>
-                <Text style={styles.cardTitle}>Saturday Sesame Oil Diya</Text>
-                <Text style={styles.bodyText}>Light a sesame oil diya at sunset under a Peepal tree.</Text>
-              </Card>
-              <Card>
-                <Text style={styles.mutedText}>Gemstone Guidance</Text>
-                <Text style={styles.cardTitle}>Blue Sapphire (Neelam) Consultation</Text>
-                <Text style={styles.bodyText}>Wear only after 7-day trial and astrologer confirmation.</Text>
-              </Card>
-            </>
+            <View style={{ marginTop: 10 }}>
+              {[
+                { tag: 'Mantra • Acharya Ravi', title: 'Hanuman Chalisa & Shani Mantra', desc: 'Chant 108 times Saturday evening facing west.', icon: 'musical-notes-outline' as const },
+                { tag: 'Ritual • Acharya Meera', title: 'Saturday Sesame Oil Diya', desc: 'Light at sunset under a Peepal tree.', icon: 'flame-outline' as const },
+                { tag: 'Gemstone Guidance', title: 'Blue Sapphire (Neelam)', desc: 'Wear only after 7-day trial & approval.', icon: 'diamond-outline' as const },
+              ].map((r) => (
+                <Card key={r.title} style={{ padding: 10, marginBottom: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <IconBadge name={r.icon} size={32} iconSize={15} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.mutedText, { fontSize: 10, marginTop: 0 }]}>{r.tag}</Text>
+                      <Text style={[styles.cardTitle, { fontSize: 13 }]}>{r.title}</Text>
+                      <Text style={[styles.mutedText, { fontSize: 11, marginTop: 1, lineHeight: 15 }]}>{r.desc}</Text>
+                    </View>
+                  </View>
+                </Card>
+              ))}
+            </View>
           )}
         </ScrollView>
       </View>
@@ -325,33 +794,94 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
   return (
     <View style={styles.root}>
-      <TopBar title="AstroConnect" badge={`Rs ${balance}`} rightText={tab === 'Home' ? 'Wallet' : undefined} onRightPress={tab === 'Home' ? () => setScreen('wallet') : undefined} />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <TopBar
+        title="AstroConnect"
+        badge={`Rs ${balance}`}
+        rightText="Wallet"
+        onRightPress={() => setScreen('wallet')}
+      />
+      <ScrollView contentContainerStyle={styles.scrollWithNav}>
         {tab === 'Home' && (
           <>
-            <Text style={styles.pageTitle}>Namaste, {fullName.split(' ')[0]}</Text>
-            <Text style={styles.mutedText}>Sun, 20 Dec  -  Shukla Dashami, Margashirsha</Text>
-            <Card style={{ backgroundColor: COLORS.goldSoft, borderColor: COLORS.gold, marginTop: 10 }}>
-              <Text style={styles.cardTitle}>NEW USER OFFER</Text>
-              <Text style={styles.bodyText}>First 5 min only Rs 5</Text>
-              <TouchableOpacity onPress={() => setTab('Consult')} style={[styles.goldSmallBtn, { alignSelf: 'flex-start', marginTop: 8 }]}><Text style={styles.goldBtnText}>Claim now</Text></TouchableOpacity>
-            </Card>
+            <View style={styles.greetingBlock}>
+              <Text style={styles.pageTitle}>Namaste, {fullName.split(' ')[0]}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Ionicons name="sunny-outline" size={14} color={COLORS.primary} />
+                <Text style={styles.mutedText}>Sun, 20 Dec  •  Shukla Dashami, Margashirsha</Text>
+              </View>
+            </View>
+
+            {/* Luxury Dark Obsidian Offer Banner */}
+            <View style={styles.offerHero}>
+              <View style={styles.offerHeroTop}>
+                <View style={styles.offerTag}>
+                  <Ionicons name="sparkles" size={11} color={COLORS.obsidian} />
+                  <Text style={styles.offerTagText}>NEW USER OFFER</Text>
+                </View>
+              </View>
+              <Text style={styles.offerHeroTitle}>First 5 min only Rs 5</Text>
+              <Text style={styles.offerHeroSub}>Connect instantly with verified Vedic astrologers</Text>
+              <TouchableOpacity onPress={() => setTab('Consult')} style={styles.offerHeroBtn} activeOpacity={0.85}>
+                <Text style={styles.offerHeroBtnText}>Claim now</Text>
+                <Ionicons name="arrow-forward" size={15} color={COLORS.white} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Quick Action Tiles with Vector Icons */}
             <View style={styles.quickRow}>
-              {[['Call', 'Consult'], ['Chat', 'Consult'], ['Kundali', 'Kundali'], ['Remedies', 'Remedies']].map(([label, action]) => (
-                <TouchableOpacity key={label} onPress={() => action === 'Consult' ? setTab('Consult') : action === 'Kundali' ? setTab('Kundali') : setScreen('remedies')} style={styles.quickBtn}>
-                  <Text style={styles.quickBtnText}>{label}</Text>
+              {[
+                { label: 'Call', action: 'Consult', icon: 'call' as const, color: COLORS.green, bg: COLORS.greenSoft },
+                { label: 'Chat', action: 'Consult', icon: 'chatbubbles' as const, color: COLORS.primary, bg: COLORS.primarySoft },
+                { label: 'Kundali', action: 'Kundali', icon: 'planet' as const, color: '#7C3AED', bg: '#F3E8FF' },
+                { label: 'Remedies', action: 'Remedies', icon: 'flame' as const, color: '#C2410C', bg: '#FFEDD5' },
+              ].map((q) => (
+                <TouchableOpacity
+                  key={q.label}
+                  onPress={() => q.action === 'Consult' ? setTab('Consult') : q.action === 'Kundali' ? setTab('Kundali') : setScreen('remedies')}
+                  style={styles.quickBtn}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.quickIconCircle, { backgroundColor: q.bg }]}>
+                    <Ionicons name={q.icon} size={20} color={q.color} />
+                  </View>
+                  <Text style={styles.quickBtnText}>{q.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <Text style={[styles.cardTitle, { marginTop: 8 }]}>Top Astrologers</Text>
+
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Top Astrologers</Text>
+              <TouchableOpacity onPress={() => setTab('Consult')}>
+                <Text style={styles.seeAllText}>See all</Text>
+              </TouchableOpacity>
+            </View>
+
             {ASTROLOGERS.slice(0, 2).map((a, idx) => (
-              <Card key={a.name}>
-                <Text style={styles.cardTitle}>{a.name}</Text>
-                <Text style={styles.mutedText}>{a.lang}</Text>
-                <Text style={styles.mutedText}>{a.rating}  {a.calls} calls  Rs {a.rate}/min</Text>
-                <View style={styles.btnRow}>
-                  <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('connecting'); }} style={[styles.smallBtn, { backgroundColor: COLORS.green }]}><Text style={styles.btnWhiteText}>Call</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('chat'); }} style={[styles.smallBtn, { backgroundColor: COLORS.goldSoft }]}><Text style={styles.btnWhiteText}>Chat</Text></TouchableOpacity>
+              <Card key={a.name} style={{ padding: 10, marginBottom: 8 }}>
+                <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('astrologerProfile'); }} activeOpacity={0.8}>
+                  <View style={styles.astroRow}>
+                    <View style={[styles.astroAvatar, { width: 38, height: 38, borderRadius: 19 }]}>
+                      <Text style={[styles.astroAvatarText, { fontSize: 13 }]}>{a.initials}</Text>
+                      {a.online ? <View style={styles.onlineDot} /> : null}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cardTitle, { fontSize: 14 }]} numberOfLines={1}>{a.name}</Text>
+                      <Text style={[styles.mutedText, { fontSize: 11, marginTop: 1 }]} numberOfLines={1}>
+                        {a.lang} • {a.exp} • ★ {a.rating}
+                      </Text>
+                    </View>
+                    <Text style={styles.rateText}>₹{a.rate}/m</Text>
+                  </View>
+                </TouchableOpacity>
+                <View style={styles.astroMiniActionRow}>
+                  <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('connecting'); }} style={styles.astroPillCall} activeOpacity={0.85}>
+                    <Ionicons name="call" size={12} color={COLORS.white} />
+                    <Text style={styles.astroPillCallText}>Call</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('chat'); }} style={styles.astroPillChat} activeOpacity={0.8}>
+                    <Ionicons name="chatbubble-ellipses-outline" size={12} color={COLORS.obsidian} />
+                    <Text style={styles.astroPillChatText}>Chat</Text>
+                  </TouchableOpacity>
                 </View>
               </Card>
             ))}
@@ -361,21 +891,29 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
         {tab === 'Consult' && (
           <>
             <Text style={styles.pageTitle}>Consult</Text>
-            <TextInput
-              value={consultSearch}
-              onChangeText={setConsultSearch}
-              placeholder="Search astrologer, skill, or language"
-              style={styles.input}
-              placeholderTextColor={COLORS.muted}
-            />
-            <View style={styles.chipRow}>
+            <View style={[styles.inputWrap, { marginBottom: 6, backgroundColor: COLORS.card, minHeight: 38 }]}>
+              <Ionicons name="search-outline" size={16} color={COLORS.muted} style={styles.inputIcon} />
+              <TextInput
+                value={consultSearch}
+                onChangeText={setConsultSearch}
+                placeholder="Search astrologer, skill, or language"
+                style={[styles.inputInner, { paddingVertical: 6, fontSize: 13 }]}
+                placeholderTextColor={COLORS.muted}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>
               {['All', 'Online now', 'Career', 'Marriage', 'Health', 'Finance', 'Shani'].map((f) => (
                 <TouchableOpacity
                   key={f}
                   onPress={() => setConsultFilter(f)}
-                  style={[styles.chip, consultFilter === f && styles.chipActive]}
+                  style={[
+                    styles.chip,
+                    { paddingHorizontal: 9, paddingVertical: 4 },
+                    consultFilter === f && styles.chipActive,
+                  ]}
+                  activeOpacity={0.75}
                 >
-                  <Text style={[styles.chipText, consultFilter === f && styles.chipTextActive]}>{f}</Text>
+                  <Text style={[styles.chipText, { fontSize: 11 }, consultFilter === f && styles.chipTextActive]}>{f}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -392,16 +930,38 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
             }).map((a) => {
               const idx = ASTROLOGERS.indexOf(a);
               return (
-                <Card key={a.name}>
-                  <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('astrologerProfile'); }}>
-                    <Text style={styles.cardTitle}>#{idx + 1} {a.name}  <Text style={{ color: COLORS.gold }}>{a.level}</Text></Text>
-                    <Text style={styles.mutedText}>{a.lang}  |  {a.online ? 'Online' : 'Offline'}</Text>
-                    <Text style={styles.mutedText}>{a.rating}  {a.calls} calls  {a.exp} exp</Text>
-                    <Text style={styles.bodyText}>Rs {a.rate}/min</Text>
+                <Card key={a.name} style={{ padding: 10, marginBottom: 8 }}>
+                  <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('astrologerProfile'); }} activeOpacity={0.8}>
+                    <View style={styles.astroRow}>
+                      <View style={[styles.astroAvatar, { width: 38, height: 38, borderRadius: 19 }]}>
+                        <Text style={[styles.astroAvatarText, { fontSize: 13 }]}>{a.initials}</Text>
+                        {a.online ? <View style={styles.onlineDot} /> : null}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                          <Text style={[styles.cardTitle, { flex: 1, fontSize: 14 }]} numberOfLines={1}>#{idx + 1} {a.name}</Text>
+                          <View style={[styles.statusBadgeGold, { paddingHorizontal: 7, paddingVertical: 2 }]}>
+                            <Text style={[styles.statusBadgeGoldText, { fontSize: 10 }]}>{a.level}</Text>
+                          </View>
+                        </View>
+                        <Text style={[styles.mutedText, { fontSize: 11, marginTop: 1 }]} numberOfLines={1}>
+                          {a.lang} • {a.exp} • ★ {a.rating} • {a.calls}
+                        </Text>
+                      </View>
+                    </View>
                   </TouchableOpacity>
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('connecting'); }} style={[styles.smallBtn, { backgroundColor: COLORS.green }]}><Text style={styles.btnWhiteText}>Call</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('chat'); }} style={[styles.smallBtn, { backgroundColor: COLORS.goldSoft }]}><Text style={styles.btnWhiteText}>Chat</Text></TouchableOpacity>
+                  <View style={styles.astroMiniActionRow}>
+                    <Text style={styles.rateInline}>₹{a.rate}/min</Text>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('connecting'); }} style={styles.astroPillCall} activeOpacity={0.85}>
+                        <Ionicons name="call" size={12} color={COLORS.white} />
+                        <Text style={styles.astroPillCallText}>Call</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => { setSelectedAstro(idx); setScreen('chat'); }} style={styles.astroPillChat} activeOpacity={0.8}>
+                        <Ionicons name="chatbubble-ellipses-outline" size={12} color={COLORS.obsidian} />
+                        <Text style={styles.astroPillChatText}>Chat</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </Card>
               );
@@ -411,19 +971,90 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'Kundali' && (
           <>
-            <Text style={styles.pageTitle}>My Kundali</Text>
-            <Card style={{ backgroundColor: COLORS.indigoSoft, borderColor: COLORS.indigo }}>
-              <Text style={styles.cardTitle}>Kundali & charts are available during consultation</Text>
-              <Text style={styles.bodyText}>For privacy, your Kundali diagram and Shani details are shown only during a live call/chat with an astrologer.</Text>
+            <Text style={[styles.pageTitle, { marginBottom: 6 }]}>My Kundali</Text>
+
+            {/* Compact Privacy Shield Banner */}
+            <View style={styles.kundaliLockCard}>
+              <View style={styles.kundaliLockIcon}>
+                <Ionicons name="lock-closed" size={16} color={COLORS.white} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.kundaliLockTitle}>Kundali & charts available during consultation</Text>
+                <Text style={styles.kundaliLockSub}>
+                  Shown only during a live call/chat for privacy.
+                </Text>
+              </View>
+            </View>
+
+            {/* Structured Birth Details Card */}
+            <Card style={{ padding: 11, marginBottom: 8 }}>
+              <View style={[styles.sectionHeaderRow, { marginBottom: 6, marginTop: 0 }]}>
+                <Text style={styles.cardTitle}>Your birth details</Text>
+                <TouchableOpacity onPress={() => setScreen('birth')} style={styles.editPill}>
+                  <Ionicons name="create-outline" size={12} color={COLORS.primaryDark} />
+                  <Text style={styles.editPillText}>Edit</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.detailRow}>
+                <IconBadge name="person-outline" size={28} iconSize={13} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.detailLabel}>Full Name</Text>
+                  <Text style={styles.detailValue}>{fullName}</Text>
+                </View>
+              </View>
+
+              <View style={styles.detailGridRow}>
+                <View style={[styles.detailRow, { flex: 1, marginTop: 6 }]}>
+                  <IconBadge name="calendar-outline" size={28} iconSize={13} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.detailLabel}>DOB</Text>
+                    <Text style={styles.detailValue}>{dob}</Text>
+                  </View>
+                </View>
+                <View style={[styles.detailRow, { flex: 1, marginTop: 6 }]}>
+                  <IconBadge name="time-outline" size={28} iconSize={13} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.detailLabel}>TOB</Text>
+                    <Text style={styles.detailValue}>{tob}</Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={[styles.detailRow, { marginTop: 6 }]}>
+                <IconBadge name="location-outline" size={28} iconSize={13} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.detailLabel}>Place of Birth</Text>
+                  <Text style={styles.detailValue} numberOfLines={1}>{pob}</Text>
+                </View>
+              </View>
+
+              <View style={[styles.divider, { marginVertical: 8 }]} />
+
+              <Text style={[styles.detailLabel, { marginBottom: 5 }]}>CHART SUMMARY (Preview)</Text>
+              <View style={styles.kundaliPillRow}>
+                <View style={styles.kundaliPill}>
+                  <Ionicons name="sunny-outline" size={12} color={COLORS.primary} />
+                  <Text style={styles.kundaliPillLabel}>Lagna</Text>
+                  <Text style={styles.kundaliPillVal}>Leo</Text>
+                </View>
+                <View style={styles.kundaliPill}>
+                  <Ionicons name="moon-outline" size={12} color={COLORS.primary} />
+                  <Text style={styles.kundaliPillLabel}>Moon</Text>
+                  <Text style={styles.kundaliPillVal}>Cancer</Text>
+                </View>
+                <View style={styles.kundaliPill}>
+                  <Ionicons name="planet-outline" size={12} color={COLORS.primary} />
+                  <Text style={styles.kundaliPillLabel}>Dasha</Text>
+                  <Text style={styles.kundaliPillVal}>Sat-Mer</Text>
+                </View>
+              </View>
             </Card>
-            <Card>
-              <Text style={styles.cardTitle}>Your birth details</Text>
-              <Text style={styles.bodyText}>Name: {fullName}</Text>
-              <Text style={styles.bodyText}>DOB: {dob}  |  TOB: {tob}</Text>
-              <Text style={styles.bodyText}>Place: {pob}</Text>
-              <Text style={styles.mutedText}>Lagna: Leo  |  Moon: Cancer  |  Dasha: Saturn-Mercury (shown in detail during call)</Text>
-            </Card>
-            <TouchableOpacity onPress={() => setTab('Consult')} style={styles.goldBtn}><Text style={styles.goldBtnText}>Consult astrologer to view Kundali</Text></TouchableOpacity>
+
+            <TouchableOpacity onPress={() => setTab('Consult')} style={[styles.primaryBtn, { marginTop: 4, paddingVertical: 11, minHeight: 42 }]} activeOpacity={0.85}>
+              <Ionicons name="call" size={15} color={COLORS.white} />
+              <Text style={[styles.primaryBtnText, { fontSize: 13 }]}>Consult astrologer to view Kundali</Text>
+            </TouchableOpacity>
           </>
         )}
 
@@ -432,34 +1063,73 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
             <Text style={styles.pageTitle}>My Consultations</Text>
             <View style={styles.chipRow}>
               {(['All', 'Calls', 'Chat'] as const).map((f) => (
-                <TouchableOpacity key={f} onPress={() => setHistoryFilter(f)} style={[styles.chip, historyFilter === f && styles.chipActive]}><Text style={[styles.chipText, historyFilter === f && styles.chipTextActive]}>{f}</Text></TouchableOpacity>
+                <TouchableOpacity key={f} onPress={() => setHistoryFilter(f)} style={[styles.chip, historyFilter === f && styles.chipActive]} activeOpacity={0.75}>
+                  <Text style={[styles.chipText, historyFilter === f && styles.chipTextActive]}>{f}</Text>
+                </TouchableOpacity>
               ))}
             </View>
             {filteredHistory.includes('call') && (
-              <Card>
-                <Text style={styles.cardTitle}>Acharya Ravi  -  call  20 Dec - 12 min</Text>
-                <View style={[styles.badgePill, { alignSelf: 'flex-start', marginVertical: 6, backgroundColor: COLORS.greenSoft }]}><Text style={[styles.badgePillText, { color: COLORS.green }]}>Solved</Text></View>
-                <Text style={styles.mutedText}>Career</Text>
-                <Text style={styles.bodyText}>AI SUMMARY: Saturn's transit in your 10th house indicates steady career growth after February. Avoid job switches during peak Sade Sati and focus on skill consolidation.</Text>
-                <Text style={styles.bodyText}>Remedy given: Chant Shani Beej Mantra 108 times every Saturday</Text>
-                <Text style={styles.bodyText}>Quotation received: Shani Shanti Pooja Rs 2,100</Text>
-                <View style={styles.btnRow}>
-                  <TouchableOpacity onPress={() => setScreen('remedies')} style={[styles.smallBtn, { backgroundColor: COLORS.goldSoft }]}><Text style={styles.btnWhiteText}>View on WhatsApp</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => setTab('Consult')} style={[styles.smallBtn, { backgroundColor: COLORS.gold }]}><Text style={styles.goldBtnText}>Consult again</Text></TouchableOpacity>
+              <Card style={{ padding: 10, marginBottom: 8 }}>
+                <View style={styles.quoteTopRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>Acharya Ravi</Text>
+                    <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Call • 20 Dec • 12 min • Career</Text>
+                  </View>
+                  <View style={[styles.statusBadgeGreen, { paddingVertical: 2, paddingHorizontal: 8 }]}>
+                    <Ionicons name="checkmark-circle" size={11} color={COLORS.green} />
+                    <Text style={[styles.statusBadgeGreenText, { fontSize: 10 }]}>Solved</Text>
+                  </View>
+                </View>
+                <View style={styles.aiSummaryBox}>
+                  <View style={[styles.cardHeaderInline, { marginBottom: 2 }]}>
+                    <Ionicons name="sparkles" size={12} color={COLORS.primary} />
+                    <Text style={styles.aiSummaryLabel}>AI SUMMARY</Text>
+                  </View>
+                  <Text style={styles.aiSummaryText} numberOfLines={2}>Saturn's transit in your 10th house indicates steady career growth after February. Focus on skill consolidation.</Text>
+                </View>
+                <Text style={styles.historyMeta} numberOfLines={1}><Text style={styles.historyMetaBold}>Remedy: </Text>Chant Shani Beej Mantra 108 times (Sat)</Text>
+                <Text style={styles.historyMeta} numberOfLines={1}><Text style={styles.historyMetaBold}>Quotation: </Text>Shani Shanti Pooja Rs 2,100</Text>
+                <View style={[styles.btnRow, { marginTop: 6 }]}>
+                  <TouchableOpacity onPress={() => setScreen('remedies')} style={[styles.halfBtn, styles.chatMiniBtn, { minHeight: 32, paddingVertical: 5 }]} activeOpacity={0.8}>
+                    <Ionicons name="logo-whatsapp" size={13} color={COLORS.green} />
+                    <Text style={[styles.chatActionText, { fontSize: 12 }]}>WhatsApp</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => setTab('Consult')} style={[styles.halfBtn, styles.callMiniBtn, { backgroundColor: COLORS.primary, minHeight: 32, paddingVertical: 5 }]} activeOpacity={0.85}>
+                    <Ionicons name="refresh" size={13} color={COLORS.white} />
+                    <Text style={[styles.callActionText, { fontSize: 12 }]}>Consult again</Text>
+                  </TouchableOpacity>
                 </View>
               </Card>
             )}
             {filteredHistory.includes('chat') && (
-              <Card>
-                <Text style={styles.cardTitle}>Acharya Meera  -  chat  15 Dec - 18 min</Text>
-                <View style={[styles.badgePill, { alignSelf: 'flex-start', marginVertical: 6 }]}><Text style={styles.badgePillText}>Open</Text></View>
-                <Text style={styles.mutedText}>Marriage</Text>
-                <Text style={styles.bodyText}>AI SUMMARY: Venus mahadasha brings auspicious alignment in your 7th house from March onward. Share partner birth details in follow-up for full Ashtakoot matching.</Text>
-                <Text style={styles.bodyText}>Remedy given: Offer white flowers on Friday morning</Text>
-                <Text style={styles.bodyText}>Quotation received: Navagraha Havan Rs 1,500</Text>
-                <View style={styles.btnRow}>
-                  <TouchableOpacity onPress={() => setScreen('remedies')} style={[styles.smallBtn, { backgroundColor: COLORS.goldSoft }]}><Text style={styles.btnWhiteText}>View on WhatsApp</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => setTab('Consult')} style={[styles.smallBtn, { backgroundColor: COLORS.gold }]}><Text style={styles.goldBtnText}>Consult again</Text></TouchableOpacity>
+              <Card style={{ padding: 10, marginBottom: 8 }}>
+                <View style={styles.quoteTopRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>Acharya Meera</Text>
+                    <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Chat • 15 Dec • 18 min • Marriage</Text>
+                  </View>
+                  <View style={[styles.statusBadgeGold, { paddingVertical: 2, paddingHorizontal: 8 }]}>
+                    <Text style={[styles.statusBadgeGoldText, { fontSize: 10 }]}>Open</Text>
+                  </View>
+                </View>
+                <View style={styles.aiSummaryBox}>
+                  <View style={[styles.cardHeaderInline, { marginBottom: 2 }]}>
+                    <Ionicons name="sparkles" size={12} color={COLORS.primary} />
+                    <Text style={styles.aiSummaryLabel}>AI SUMMARY</Text>
+                  </View>
+                  <Text style={styles.aiSummaryText} numberOfLines={2}>Venus mahadasha brings auspicious alignment in your 7th house from March onward. Share partner details in follow-up.</Text>
+                </View>
+                <Text style={styles.historyMeta} numberOfLines={1}><Text style={styles.historyMetaBold}>Remedy: </Text>Offer white flowers on Friday morning</Text>
+                <Text style={styles.historyMeta} numberOfLines={1}><Text style={styles.historyMetaBold}>Quotation: </Text>Navagraha Havan Rs 1,500</Text>
+                <View style={[styles.btnRow, { marginTop: 6 }]}>
+                  <TouchableOpacity onPress={() => setScreen('remedies')} style={[styles.halfBtn, styles.chatMiniBtn, { minHeight: 32, paddingVertical: 5 }]} activeOpacity={0.8}>
+                    <Ionicons name="logo-whatsapp" size={13} color={COLORS.green} />
+                    <Text style={[styles.chatActionText, { fontSize: 12 }]}>WhatsApp</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => setTab('Consult')} style={[styles.halfBtn, styles.callMiniBtn, { backgroundColor: COLORS.primary, minHeight: 32, paddingVertical: 5 }]} activeOpacity={0.85}>
+                    <Ionicons name="refresh" size={13} color={COLORS.white} />
+                    <Text style={[styles.callActionText, { fontSize: 12 }]}>Consult again</Text>
+                  </TouchableOpacity>
                 </View>
               </Card>
             )}
@@ -468,94 +1138,919 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'Profile' && (
           <>
-            <Text style={styles.pageTitle}>Profile</Text>
-            <Card>
-              <Text style={styles.cardTitle}>{fullName}</Text>
-              <Text style={styles.mutedText}>+91 98765 43210</Text>
-              <Text style={styles.bodyText}>Birth details: Leo - Cancer</Text>
-              <Text style={styles.bodyText}>{dob}  {tob}  {pob}</Text>
-              <TouchableOpacity onPress={() => setScreen('birth')} style={{ marginTop: 8 }}><Text style={styles.linkText}>Edit Birth Details</Text></TouchableOpacity>
+            <Text style={[styles.pageTitle, { marginBottom: 6 }]}>Profile</Text>
+            <Card style={[styles.heroAstroCard, { padding: 11, marginBottom: 8 }]}>
+              <View style={styles.astroHeaderRow}>
+                <View style={[styles.astroAvatarLg, { width: 46, height: 46, borderRadius: 23 }]}>
+                  <Text style={[styles.astroAvatarLgText, { fontSize: 16 }]}>{fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.heroAstroName, { fontSize: 16 }]}>{fullName}</Text>
+                  <Text style={[styles.heroAstroMeta, { fontSize: 11, marginTop: 1 }]}>+91 98765 43210</Text>
+                  <Text style={[styles.heroAstroMeta, { fontSize: 11, marginTop: 1 }]}>Leo • Cancer • {dob}</Text>
+                </View>
+                <TouchableOpacity onPress={() => setScreen('birth')} style={styles.profileEditPill} activeOpacity={0.8}>
+                  <Ionicons name="create-outline" size={13} color="#78350F" />
+                  <Text style={styles.profileEditPillText}>Edit</Text>
+                </TouchableOpacity>
+              </View>
             </Card>
-            <Card>
-              <TouchableOpacity onPress={() => setScreen('wallet')}><Text style={styles.menuItem}>Wallet  Rs {balance}</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => setScreen('wallet')}><Text style={styles.menuItem}>Transactions</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => setTab('History')}><Text style={styles.menuItem}>Consultation History</Text></TouchableOpacity>
-              <Text style={styles.menuItem}>Language  English</Text>
-              <Text style={styles.menuItem}>Help & Support</Text>
-              <Text style={styles.menuItem}>Terms & Privacy</Text>
+
+            <Card style={{ paddingVertical: 2, paddingHorizontal: 11, marginBottom: 8 }}>
+              {[
+                { label: 'Wallet', value: `Rs ${balance}`, icon: 'wallet-outline' as const, onPress: () => setScreen('wallet') },
+                { label: 'Transactions', icon: 'receipt-outline' as const, onPress: () => setScreen('wallet') },
+                { label: 'Consultation History', icon: 'time-outline' as const, onPress: () => setTab('History') },
+                { label: 'Language', value: 'English', icon: 'globe-outline' as const },
+                { label: 'Help & Support', icon: 'help-circle-outline' as const },
+                { label: 'Terms & Privacy', icon: 'document-text-outline' as const },
+              ].map((m, idx, arr) => (
+                <TouchableOpacity
+                  key={m.label}
+                  onPress={m.onPress}
+                  disabled={!m.onPress}
+                  style={[styles.menuRow, idx === arr.length - 1 && { borderBottomWidth: 0 }]}
+                  activeOpacity={0.7}
+                >
+                  <IconBadge name={m.icon} size={28} iconSize={13} />
+                  <Text style={[styles.menuLabel, { flex: 1 }]}>{m.label}</Text>
+                  {m.value ? <Text style={styles.menuValue}>{m.value}</Text> : null}
+                  <Ionicons name="chevron-forward" size={14} color={COLORS.muted} />
+                </TouchableOpacity>
+              ))}
             </Card>
-            <TouchableOpacity onPress={onLogout} style={styles.redBtn}><Text style={styles.btnWhiteText}>Logout</Text></TouchableOpacity>
+
+            <TouchableOpacity onPress={onLogout} style={styles.logoutBtn} activeOpacity={0.85}>
+              <Ionicons name="log-out-outline" size={16} color={COLORS.red} />
+              <Text style={styles.logoutBtnText}>Logout</Text>
+            </TouchableOpacity>
           </>
         )}
       </ScrollView>
-      <BottomNav tabs={['Home', 'Consult', 'Kundali', 'History', 'Profile']} active={tab} onSelect={(t) => { setTab(t); }} />
+      <BottomNav tabs={['Home', 'Consult', 'Kundali', 'History', 'Profile']} active={tab} onSelect={(t) => setTab(t)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.bg },
-  scroll: { padding: 16, paddingBottom: 24 },
-  formContainer: { flexGrow: 1, backgroundColor: COLORS.bg, padding: 24, paddingTop: 48 },
-  centerContainer: { flex: 1, backgroundColor: COLORS.bg, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  centerContainerDark: { flex: 1, backgroundColor: COLORS.goldSoft, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  pageTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, marginBottom: 6 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  bodyText: { fontSize: 13, color: COLORS.text, marginTop: 4, lineHeight: 19 },
+  scroll: { padding: 16, paddingBottom: 32 },
+  scrollWithNav: { padding: 14, paddingBottom: 20 },
+  formContainer: { flexGrow: 1, backgroundColor: COLORS.bg, padding: 20, paddingTop: 28, paddingBottom: 28 },
+  formHeaderBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFE8C2',
+    borderWidth: 1.5,
+    borderColor: '#F59E0B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    shadowColor: '#D97706',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.22,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  centerContainerDark: { flex: 1, backgroundColor: '#FFF6E5', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  greetingBlock: { marginBottom: 8 },
+  pageTitle: { fontSize: 20, fontWeight: '800', color: COLORS.text, marginBottom: 2, letterSpacing: -0.3 },
+  sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text },
+  seeAllText: { fontSize: 13, fontWeight: '700', color: COLORS.primary },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  bodyText: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, lineHeight: 19 },
+  bodyTextStrong: { fontSize: 13, color: COLORS.text, fontWeight: '700', marginTop: 2 },
   mutedText: { fontSize: 12, color: COLORS.muted, marginTop: 2, lineHeight: 18 },
-  label: { fontSize: 12, fontWeight: '600', color: COLORS.text, marginTop: 10, marginBottom: 4 },
-  input: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 12, color: COLORS.text, marginBottom: 6 },
-  goldBtn: { backgroundColor: COLORS.gold, padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 12 },
-  goldBtnText: { color: COLORS.navy, fontWeight: '700', fontSize: 14 },
-  goldSmallBtn: { backgroundColor: COLORS.gold, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
-  redBtn: { backgroundColor: COLORS.red, padding: 14, borderRadius: 8, alignItems: 'center' },
-  btnWhiteText: { color: COLORS.text, fontWeight: '700', fontSize: 13 },
-  btnRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  smallBtn: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8 },
-  halfBtn: { flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
-  chip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  chipActive: { backgroundColor: COLORS.goldSoft, borderColor: COLORS.gold },
-  chipText: { fontSize: 12, color: COLORS.text, fontWeight: '600' },
-  chipTextActive: { color: COLORS.text },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
-  statCard: { width: '31%', marginBottom: 0 },
-  statVal: { fontSize: 17, fontWeight: '700', color: COLORS.navy, marginTop: 4 },
-  quickRow: { flexDirection: 'row', gap: 8, marginVertical: 10 },
-  quickBtn: { flex: 1, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
-  quickBtnText: { color: COLORS.navy, fontWeight: '700', fontSize: 12 },
-  segmentRow: { flexDirection: 'row', backgroundColor: COLORS.card, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
-  segmentBtn: { flex: 1, paddingVertical: 10, alignItems: 'center' },
-  segmentBtnActive: { backgroundColor: COLORS.goldSoft },
-  segmentText: { fontSize: 12, fontWeight: '600', color: COLORS.muted },
-  segmentTextActive: { color: COLORS.text },
-  kundaliBox: { backgroundColor: COLORS.bg, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border, marginTop: 8 },
-  kundaliText: { fontSize: 13, color: COLORS.navy, fontWeight: '600', marginVertical: 2 },
-  callContainer: { flex: 1, backgroundColor: COLORS.goldSoft, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  lowBalBanner: { position: 'absolute', top: 50, left: 16, right: 16, backgroundColor: COLORS.goldSoft, padding: 12, borderRadius: 8, flexDirection: 'row', alignItems: 'center' },
-  lowBalText: { color: COLORS.navy, fontWeight: '700', fontSize: 12, flex: 1, marginRight: 8 },
-  callName: { color: COLORS.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  callTimer: { color: COLORS.gold, fontSize: 40, fontWeight: '700', marginVertical: 12 },
-  callOffer: { color: COLORS.muted, fontSize: 13, marginBottom: 18 },
-  darkTitle: { color: COLORS.text, fontSize: 24, fontWeight: '700', marginTop: 6, textAlign: 'center' },
-  darkMuted: { color: COLORS.muted, fontSize: 13, marginTop: 8, textAlign: 'center' },
-  badgePill: { backgroundColor: COLORS.indigoSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  badgePillText: { color: COLORS.indigo, fontSize: 11, fontWeight: '700' },
-  linkText: { color: COLORS.indigo, fontWeight: '700', fontSize: 13, marginTop: 8 },
-  menuItem: { fontSize: 14, color: COLORS.text, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  chatHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 44, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: COLORS.goldSoft },
-  liveTitle: { color: COLORS.text, fontWeight: '700', fontSize: 15 },
-  liveSubText: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
-  msgBubbleUser: { alignSelf: 'flex-end', backgroundColor: COLORS.goldSoft, padding: 10, borderRadius: 10, marginBottom: 10, maxWidth: '85%' },
-  msgBubbleAstro: { alignSelf: 'flex-start', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: 10, borderRadius: 10, marginBottom: 10, maxWidth: '85%' },
-  msgText: { color: COLORS.text, fontSize: 13 },
-  msgTime: { color: COLORS.muted, fontSize: 10, marginTop: 4, textAlign: 'right' },
-  msgTextDark: { color: COLORS.text, fontSize: 13 },
-  msgTimeDark: { color: COLORS.muted, fontSize: 10, marginTop: 4 },
-  chatInputRow: { flexDirection: 'row', padding: 10, borderTopWidth: 1, borderTopColor: COLORS.border, backgroundColor: COLORS.card, gap: 8 },
-  chatInput: { flex: 1, backgroundColor: COLORS.bg, borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text },
-  sendBtn: { backgroundColor: COLORS.gold, paddingHorizontal: 16, borderRadius: 8, justifyContent: 'center' },
-  starRow: { flexDirection: 'row', marginVertical: 10 },
-  star: { fontSize: 34, color: '#D1D5DB', marginRight: 4 },
-  starActive: { color: COLORS.gold },
+  helperText: { fontSize: 12, color: COLORS.primary, fontWeight: '600', marginTop: 4, marginBottom: 4 },
+  label: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary, marginTop: 12, marginBottom: 6 },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    minHeight: 46,
+  },
+  inputIcon: { marginRight: 8 },
+  inputInner: { flex: 1, minWidth: 0, fontSize: 14, color: COLORS.text, paddingVertical: 10 },
+  textArea: {
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.md,
+    padding: 12,
+    height: 88,
+    textAlignVertical: 'top',
+    color: COLORS.text,
+    marginTop: 8,
+  },
+  primaryBtn: {
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 14,
+    minHeight: 52,
+    ...SHADOWS.button,
+  },
+  primaryBtnText: { color: COLORS.white, fontWeight: '800', fontSize: 15, letterSpacing: 0.2 },
+  goldSmallBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.sm },
+  goldSmallBtnText: { color: COLORS.white, fontWeight: '800', fontSize: 12 },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4 },
+  privacyText: { fontSize: 12, color: COLORS.muted, fontWeight: '600' },
+
+  // Hero Offer Card
+  offerHero: {
+    backgroundColor: '#FFE8C2',
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 10,
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    ...SHADOWS.card,
+  },
+  offerHeroTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  offerTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF08A',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+  },
+  offerTagText: { fontSize: 9, fontWeight: '800', color: '#78350F', letterSpacing: 0.4 },
+  offerHeroTitle: { fontSize: 18, fontWeight: '800', color: '#7C2D12', letterSpacing: -0.2 },
+  offerHeroSub: { fontSize: 12, color: '#92400E', marginTop: 2, marginBottom: 9 },
+  offerHeroBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    backgroundColor: '#EA580C',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+  },
+  offerHeroBtnText: { color: COLORS.white, fontWeight: '800', fontSize: 12 },
+
+  // Quick Tiles
+  quickRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  quickBtn: {
+    flex: 1,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingVertical: 9,
+    alignItems: 'center',
+    ...SHADOWS.card,
+  },
+  quickIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  quickBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 11 },
+
+  // Astrologer Cards
+  astroRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  astroAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: COLORS.obsidian,
+    borderWidth: 1.5,
+    borderColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  astroAvatarText: { color: COLORS.primarySoft, fontWeight: '800', fontSize: 14 },
+  onlineDot: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: COLORS.green,
+    borderWidth: 1.5,
+    borderColor: COLORS.card,
+  },
+  onlineDotSm: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4ADE80' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' },
+  ratingChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.goldSoft,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+  },
+  ratingChipText: { fontSize: 10, fontWeight: '800', color: COLORS.primaryDark },
+  rateText: { fontSize: 12, fontWeight: '800', color: COLORS.obsidian, marginLeft: 'auto' },
+  rateInline: { fontSize: 12, fontWeight: '800', color: COLORS.obsidian },
+  astroMiniActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 7,
+    paddingTop: 7,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  astroPillCall: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.green,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  astroPillCallText: { color: COLORS.white, fontWeight: '800', fontSize: 11 },
+  astroPillChat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  astroPillChatText: { color: COLORS.obsidian, fontWeight: '800', fontSize: 11 },
+  btnRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  halfBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    borderRadius: RADIUS.sm,
+    minHeight: 36,
+  },
+  callMiniBtn: { backgroundColor: COLORS.green },
+  chatMiniBtn: { backgroundColor: COLORS.bgElevated, borderWidth: 1, borderColor: COLORS.borderStrong },
+  callActionBtn: { backgroundColor: COLORS.primary, ...SHADOWS.button },
+  chatActionBtn: { backgroundColor: COLORS.card, borderWidth: 1.5, borderColor: COLORS.borderStrong },
+  whatsappBtn: { backgroundColor: COLORS.whatsapp },
+  callActionText: { color: COLORS.white, fontWeight: '800', fontSize: 13 },
+  chatActionText: { color: COLORS.obsidian, fontWeight: '800', fontSize: 13 },
+
+  // Astrologer Profile Hero
+  heroAstroCard: { backgroundColor: '#FFE8C2', borderColor: '#F5C478', borderWidth: 1.5, ...SHADOWS.card },
+  astroHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  astroAvatarLg: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 2,
+    borderColor: '#F59E0B',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  astroAvatarLgText: { color: '#7C2D12', fontWeight: '800', fontSize: 22 },
+  onlineDotLg: {
+    position: 'absolute',
+    bottom: 2,
+    right: 2,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: COLORS.green,
+    borderWidth: 2,
+    borderColor: '#FFE8C2',
+  },
+  heroAstroName: { color: '#7C2D12', fontSize: 19, fontWeight: '800' },
+  heroAstroMeta: { color: '#92400E', fontSize: 12, marginTop: 3 },
+  levelBadgeDark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    backgroundColor: '#FEF08A',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    marginTop: 8,
+  },
+  levelBadgeDarkText: { color: '#78350F', fontSize: 11, fontWeight: '700' },
+  statGrid: { flexDirection: 'row', gap: 10, marginBottom: 4 },
+  statCard: { flex: 1, alignItems: 'center', paddingVertical: 14 },
+  statVal: { fontSize: 17, fontWeight: '800', color: COLORS.obsidian, marginTop: 4 },
+  statLabel: { fontSize: 11, color: COLORS.muted, fontWeight: '600', marginTop: 1 },
+  skillPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+  },
+  skillPillText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryDark },
+  reviewBlock: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  reviewTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 },
+  reviewAuthor: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  reviewDate: { fontSize: 11, color: COLORS.muted },
+  offerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    paddingVertical: 9,
+    borderRadius: RADIUS.pill,
+    marginBottom: 4,
+  },
+  offerPillText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryDark },
+
+  // Chips
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 4 },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+  },
+  chipActive: { backgroundColor: '#EA580C', borderColor: '#EA580C' },
+  chipText: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '700' },
+  chipTextActive: { color: COLORS.white },
+
+  // Kundali Screen
+  kundaliLockCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFE8C2',
+    borderRadius: RADIUS.md,
+    padding: 10,
+    marginBottom: 8,
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    ...SHADOWS.card,
+  },
+  kundaliLockIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#F59E0B',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kundaliLockTitle: { fontSize: 13, fontWeight: '800', color: '#7C2D12', lineHeight: 17 },
+  kundaliLockSub: { fontSize: 11, color: '#92400E', marginTop: 2, lineHeight: 15 },
+  editPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  editPillText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryDark },
+  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  detailGridRow: { flexDirection: 'row', gap: 8 },
+  detailLabel: { fontSize: 10, fontWeight: '700', color: COLORS.muted, letterSpacing: 0.3 },
+  detailValue: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 1 },
+  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 10 },
+  kundaliPillRow: { flexDirection: 'row', gap: 6 },
+  kundaliPill: {
+    flex: 1,
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    borderRadius: RADIUS.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 1,
+  },
+  kundaliPillLabel: { fontSize: 10, fontWeight: '700', color: COLORS.muted },
+  kundaliPillVal: { fontSize: 12, fontWeight: '800', color: COLORS.obsidian },
+
+  // Call & Connecting (Luxury Light Orange & Golden Yellow)
+  calcStatusCard: {
+    width: '100%',
+    maxWidth: 348,
+    backgroundColor: '#FFFFFF',
+    borderRadius: RADIUS.xl,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    marginTop: 28,
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    alignItems: 'center',
+    shadowColor: '#D97706',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  calcBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F5C478',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    marginBottom: 10,
+  },
+  calcBadgeText: { fontSize: 10, fontWeight: '800', color: '#9A3412', letterSpacing: 0.6 },
+  calcTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    color: '#451A03',
+    textAlign: 'center',
+    lineHeight: 24,
+    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', web: 'Georgia, "Times New Roman", serif' }),
+  },
+  calcSub: { fontSize: 12, color: '#EA580C', fontWeight: '700', textAlign: 'center', marginTop: 6, marginBottom: 12 },
+  calcTrack: {
+    width: '100%',
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FEF3C7',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#F5C478',
+  },
+  calcFill: {
+    height: '100%',
+    backgroundColor: '#EA580C',
+    borderRadius: 4,
+  },
+  calcMetaRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    marginBottom: 12,
+  },
+  calcPctText: { fontSize: 11, fontWeight: '800', color: '#7C2D12' },
+  calcTimeText: { fontSize: 11, fontWeight: '600', color: '#92400E' },
+  calcChecklist: {
+    width: '100%',
+    backgroundColor: '#FFF9EC',
+    borderWidth: 1,
+    borderColor: '#F5D8A8',
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 6,
+  },
+  calcStepRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  calcStepText: { fontSize: 11, color: '#92400E', flex: 1 },
+  calcSkipBtn: { marginTop: 12, paddingVertical: 4, paddingHorizontal: 10 },
+  calcSkipText: { fontSize: 12, fontWeight: '700', color: '#C2410C' },
+  connectingCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#FFFFFF',
+    borderRadius: RADIUS.xl,
+    paddingHorizontal: 22,
+    paddingVertical: 26,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    shadowColor: '#D97706',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    elevation: 6,
+  },
+  connectingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F5C478',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    marginBottom: 20,
+  },
+  connectingBadgeText: { fontSize: 10, fontWeight: '800', color: '#9A3412', letterSpacing: 0.7 },
+  orbitRing: {
+    width: 122,
+    height: 122,
+    borderRadius: 61,
+    borderWidth: 2,
+    borderColor: '#F59E0B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFE8C2',
+    marginBottom: 16,
+  },
+  orbitInner: {
+    width: 94,
+    height: 94,
+    borderRadius: 47,
+    backgroundColor: '#FFE8C2',
+    borderWidth: 2,
+    borderColor: '#EA580C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  orbitAvatar: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: '#FFFDF7',
+    borderWidth: 2.5,
+    borderColor: '#EA580C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#D97706',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  orbitInitials: { fontSize: 30, fontWeight: '800', color: '#7C2D12' },
+  darkHeroTitle: { color: '#451A03', fontSize: 22, fontWeight: '800', textAlign: 'center', letterSpacing: -0.3 },
+  darkMuted: { color: '#92400E', fontSize: 12, fontWeight: '600', textAlign: 'center', marginBottom: 3 },
+  balanceOkPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    marginTop: 14,
+  },
+  balanceOkText: { color: '#15803D', fontSize: 12, fontWeight: '800' },
+  cancelCallPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: RADIUS.pill,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F5C478',
+  },
+  cancelCallText: { color: '#92400E', fontWeight: '700', fontSize: 13 },
+  callContainer: {
+    flex: 1,
+    backgroundColor: '#FFF6E5',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 22,
+  },
+  lowBalBanner: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    padding: 10,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    ...SHADOWS.card,
+  },
+  lowBalText: { color: '#9A3412', fontWeight: '700', fontSize: 11, flex: 1, marginRight: 8 },
+  callName: { color: '#451A03', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  callTimer: { color: '#EA580C', fontSize: 40, fontWeight: '800', marginTop: 10, marginBottom: 2, letterSpacing: 1 },
+  callOffer: { color: '#92400E', fontSize: 12, fontWeight: '600', marginBottom: 18 },
+  callControlsRow: { flexDirection: 'row', gap: 24, marginBottom: 22 },
+  callCtrlItem: { alignItems: 'center', gap: 6 },
+  callCtrlCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#FFFDF7',
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.card,
+  },
+  callCtrlLabel: { color: '#78350F', fontSize: 11, fontWeight: '700' },
+  endCallBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: COLORS.red,
+    paddingVertical: 13,
+    borderRadius: RADIUS.pill,
+    width: '100%',
+    ...SHADOWS.elevated,
+  },
+  endCallText: { color: COLORS.white, fontWeight: '800', fontSize: 15 },
+  callWarningRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  callWarningText: { color: '#C2410C', fontSize: 12, fontWeight: '700' },
+
+  // Chat
+  chatHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 42,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
+    backgroundColor: COLORS.obsidian,
+  },
+  chatBackBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.obsidianSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#2B241E',
+    borderWidth: 1.5,
+    borderColor: COLORS.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatAvatarText: { color: COLORS.primarySoft, fontWeight: '800', fontSize: 13 },
+  liveTitle: { color: COLORS.white, fontWeight: '800', fontSize: 15 },
+  liveSubText: { color: '#C7BDB3', fontSize: 12 },
+  endPillBtn: {
+    backgroundColor: COLORS.red,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+  },
+  endPillText: { color: COLORS.white, fontWeight: '800', fontSize: 12 },
+  safetyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.redSoft,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.redBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  safetyBannerText: { color: COLORS.red, fontSize: 11, fontWeight: '700', flex: 1 },
+  msgBubbleUser: {
+    alignSelf: 'flex-end',
+    backgroundColor: COLORS.obsidian,
+    padding: 12,
+    borderRadius: RADIUS.lg,
+    borderBottomRightRadius: 4,
+    marginBottom: 12,
+    maxWidth: '85%',
+  },
+  msgBubbleAstro: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 12,
+    borderRadius: RADIUS.lg,
+    borderBottomLeftRadius: 4,
+    marginBottom: 12,
+    maxWidth: '85%',
+    ...SHADOWS.card,
+  },
+  msgText: { color: COLORS.white, fontSize: 13, lineHeight: 19 },
+  msgTime: { color: '#C7BDB3', fontSize: 10, marginTop: 5, textAlign: 'right' },
+  msgTextDark: { color: COLORS.text, fontSize: 13, lineHeight: 19 },
+  msgTimeDark: { color: COLORS.muted, fontSize: 10, marginTop: 5 },
+  cardHeaderInline: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 },
+  chatInputRow: {
+    flexDirection: 'row',
+    padding: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    backgroundColor: COLORS.card,
+    gap: 8,
+    alignItems: 'center',
+  },
+  chatInput: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    color: COLORS.text,
+  },
+  sendBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.button,
+  },
+
+  // Call Ended
+  successCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: COLORS.greenSoft,
+    borderWidth: 2,
+    borderColor: COLORS.greenBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  starRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginVertical: 16 },
+
+  // Wallet
+  walletHero: {
+    backgroundColor: '#FFE8C2',
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 10,
+    borderWidth: 1.5,
+    borderColor: '#F5C478',
+    ...SHADOWS.card,
+  },
+  walletHeroIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#F5C478',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  walletLabel: { color: '#92400E', fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  walletAmount: { color: '#7C2D12', fontSize: 26, fontWeight: '800', marginTop: 2, letterSpacing: -0.4 },
+  walletSub: { color: '#C2410C', fontSize: 11, fontWeight: '600', marginTop: 2 },
+  amtChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    alignItems: 'center',
+    minWidth: 66,
+    flex: 1,
+  },
+  amtChipActive: { backgroundColor: '#EA580C', borderColor: '#EA580C' },
+  amtChipText: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  amtChipTextActive: { color: COLORS.white },
+  popularTag: { fontSize: 9, fontWeight: '700', color: COLORS.primary, marginTop: 1 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 1 },
+  payChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+  },
+  txCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
+
+  // Segments & Remedies
+  segmentRow: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.bgElevated,
+    borderRadius: RADIUS.md,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  segmentBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: RADIUS.sm },
+  segmentBtnActive: { backgroundColor: '#EA580C', ...SHADOWS.card },
+  segmentText: { fontSize: 12, fontWeight: '700', color: COLORS.muted },
+  segmentTextActive: { color: COLORS.white },
+  quoteTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  quoteMetaBox: {
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginTop: 10,
+  },
+  statusBadgeGold: {
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  statusBadgeGoldText: { color: COLORS.primaryDark, fontSize: 11, fontWeight: '800' },
+  statusBadgeGreen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.greenSoft,
+    borderWidth: 1,
+    borderColor: COLORS.greenBorder,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  statusBadgeGreenText: { color: COLORS.green, fontSize: 11, fontWeight: '800' },
+
+  // History AI Summary
+  aiSummaryBox: {
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    borderRadius: RADIUS.sm,
+    padding: 8,
+    marginVertical: 6,
+  },
+  aiSummaryLabel: { fontSize: 10, fontWeight: '800', color: COLORS.primaryDark, letterSpacing: 0.4 },
+  aiSummaryText: { fontSize: 11, color: COLORS.textSecondary, lineHeight: 15, marginTop: 1 },
+  historyMeta: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  historyMetaBold: { fontWeight: '700', color: COLORS.text },
+
+  // Profile Menu
+  profileEditPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF08A',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+  },
+  profileEditPillText: { color: '#78350F', fontWeight: '700', fontSize: 11 },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  menuLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  menuValue: { fontSize: 12, fontWeight: '700', color: COLORS.primary, marginRight: 2 },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.redSoft,
+    borderWidth: 1,
+    borderColor: COLORS.redBorder,
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+    marginTop: 2,
+  },
+  logoutBtnText: { color: COLORS.red, fontWeight: '800', fontSize: 13 },
 });
