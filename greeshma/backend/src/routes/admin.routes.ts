@@ -59,6 +59,13 @@ router.get('/users/low-balance', adminUserController.getLowBalanceUsers);
 // POST - Create a new user
 router.post('/users', adminUserController.createUser);
 
+router.get('/users/:id/consultations', adminUserController.getUserConsultations);
+router.get('/users/:id/transactions', adminUserController.getUserTransactions);
+router.get('/users/:id/summaries', adminUserController.getUserSummaries);
+router.patch('/users/:id/video-access', adminUserController.updateVideoAccess);
+router.patch('/users/:id/status', adminUserController.updateUserStatus);
+router.post('/users/:id/wallet-credits', adminUserController.addWalletCredit);
+
 // GET - Individual user details
 router.get('/users/:id', adminUserController.getUserById);
 // PUT - Update user profile

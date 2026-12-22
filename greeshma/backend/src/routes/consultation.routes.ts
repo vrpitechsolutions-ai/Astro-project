@@ -1,4 +1,5 @@
 ﻿import { Router } from 'express';
+import { ConsultationMode } from '@prisma/client';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 import { getLevels } from '../services/platform-settings.service';
@@ -20,15 +21,25 @@ const activeInclude = {
 
 router.post('/start', authenticate, requireRole('USER'), async (req, res) => {
   const { astrologerId, mode } = req.body;
+  const requestedMode = mode ?? ConsultationMode.AUDIO;
+  if (!Object.values(ConsultationMode).includes(requestedMode)) {
+    return res.status(400).json({ error: 'Invalid consultation mode' });
+  }
   const astro = await prisma.astrologer.findUnique({ where: { id: astrologerId } });
   if (!astro || astro.status !== 'ACTIVE') return res.status(400).json({ error: 'Astrologer not available' });
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
   if (!user) return res.status(404).json({ error: 'User not found' });
+  if (requestedMode === ConsultationMode.VIDEO && !user.isSpecialVideo) {
+    return res.status(403).json({ error: 'Video access is not enabled for this user' });
+  }
+  if (requestedMode === ConsultationMode.VIDEO && !astro.videoEnabled) {
+    return res.status(400).json({ error: 'Video consultation is not available for this astrologer' });
+  }
   const minRequired = user.isNewUserOffer ? 0 : 10; // first 5 min offer handled by pricing rule
   if (user.walletBalance < minRequired) return res.status(402).json({ error: 'Insufficient balance. Please recharge.' });
 
   const consultation = await prisma.consultation.create({
-    data: { userId: user.id, astrologerId, mode: mode || 'AUDIO', status: 'ACTIVE', startedAt: new Date() },
+    data: { userId: user.id, astrologerId, mode: requestedMode, status: 'ACTIVE', startedAt: new Date() },
   });
   res.status(201).json({ consultation, message: 'Consultation started. Billing runs per-minute; kundali/summary visible only while ACTIVE.' });
 });

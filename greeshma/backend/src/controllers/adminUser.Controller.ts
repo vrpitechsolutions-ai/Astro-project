@@ -1,5 +1,6 @@
 
 import { Request, Response } from 'express';
+import { asyncRoute } from '../lib/http';
 import { adminUserService } from '../services/adminUserService';
 
 export const adminUserController = {
@@ -201,24 +202,77 @@ export const adminUserController = {
   },
 
   // GET - Individual user details
-  getUserById: async (req: Request, res: Response) => {
-    try {
-      const { id } = req.params;
+  getUserById: asyncRoute(async (req: Request, res: Response) => {
+    const user = await adminUserService.getUserById(req.params.id);
+    res.status(200).json({
+      success: true,
+      message: 'User details fetched successfully',
+      data: user,
+    });
+  }),
 
-      const user = await adminUserService.getUserById(id);
+  getUserConsultations: asyncRoute(async (req: Request, res: Response) => {
+    const result = await adminUserService.getUserConsultations(req.params.id, req.query);
+    res.status(200).json({
+      success: true,
+      message: 'User consultations fetched successfully',
+      data: result.items,
+      pagination: result.pagination,
+    });
+  }),
 
-      return res.status(200).json({
-        success: true,
-        message: 'User details fetched successfully',
-        data: user,
-      });
+  getUserTransactions: asyncRoute(async (req: Request, res: Response) => {
+    const result = await adminUserService.getUserTransactions(req.params.id, req.query);
+    res.status(200).json({
+      success: true,
+      message: 'User transactions fetched successfully',
+      data: result.items,
+      pagination: result.pagination,
+    });
+  }),
 
-    } catch (err: any) {
-      return res.status(404).json({
-        success: false,
-        error: err.message,
-      });
-    }
-  },
+  getUserSummaries: asyncRoute(async (req: Request, res: Response) => {
+    const result = await adminUserService.getUserSummaries(
+      req.params.id,
+      req.query,
+      req.user!.id,
+      req.principal?.name || 'Admin',
+    );
+    res.status(200).json({
+      success: true,
+      message: 'User consultation summaries fetched successfully',
+      data: result.items,
+      pagination: result.pagination,
+      auditAccess: result.auditAccess,
+    });
+  }),
+
+  updateVideoAccess: asyncRoute(async (req: Request, res: Response) => {
+    const user = await adminUserService.updateVideoAccess(req.params.id, req.user!.id, req.body);
+    res.status(200).json({
+      success: true,
+      message: 'User video access updated successfully',
+      data: user,
+    });
+  }),
+
+  updateUserStatus: asyncRoute(async (req: Request, res: Response) => {
+    const user = await adminUserService.updateUserStatus(req.params.id, req.user!.id, req.body);
+    res.status(200).json({
+      success: true,
+      message: `User status updated to ${user.status}`,
+      data: user,
+    });
+  }),
+
+  addWalletCredit: asyncRoute(async (req: Request, res: Response) => {
+    const result = await adminUserService.addWalletCredit(req.params.id, req.user!.id, req.body);
+    res.status(200).json({
+      success: true,
+      message: result.replayed ? 'Wallet credit request already applied' : 'Wallet credit added successfully',
+      replayed: result.replayed,
+      data: result,
+    });
+  }),
 
 };

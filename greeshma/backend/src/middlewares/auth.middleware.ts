@@ -1,7 +1,7 @@
 ﻿import { NextFunction, Request, Response } from 'express';
 import { Role } from '@prisma/client';
 import { HttpError, asyncRoute } from '../lib/http';
-import { Principal, loadPrincipal } from '../services/principal.service';
+import { assertPrincipalActive, Principal, loadPrincipal } from '../services/principal.service';
 import { verifyAccessToken } from '../services/auth.service';
 
 export interface AuthPayload {
@@ -29,6 +29,7 @@ export const authenticate = asyncRoute(async (req: Request, _res: Response, next
   }
   const context = await loadPrincipal(claims.id, claims.role);
   if (!context) throw new HttpError(401, 'Account not found');
+  assertPrincipalActive(context.principal);
   req.user = { id: claims.id, role: claims.role };
   req.principal = context.principal;
   next();
