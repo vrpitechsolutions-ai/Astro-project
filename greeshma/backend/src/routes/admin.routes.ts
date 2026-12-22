@@ -1,4 +1,5 @@
-﻿import { Router } from 'express';
+﻿import { createAdminAuditLog } from '../services/audit.service';
+import { Router } from 'express';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 
@@ -136,74 +137,101 @@ router.put('/settings', async (req, res, next) => {
     next(error);
   }
 });
-router.post('/ranking/recompute', async (_req, res, next) => {
+
+router.post('/ranking/recompute', async (req, res, next) => {
   try {
-    const settings = await prisma.platformSettings.upsert({
-      where: { id: 'default' },
-      update: {},
-      create: { id: 'default' }
-    });
+    const actorId = req.user?.id;
 
-    const astros = await prisma.astrologer.findMany({
-      where: { status: 'ACTIVE' },
-      include: {
-        consultations: {
-          where: { status: 'COMPLETED' },
-          select: { userId: true }
-        }
-      }
-    });
-
-    const clamp = (value: number) =>
-      Math.max(0, Math.min(value, 1));
-
-    for (const a of astros) {
-      const customers = new Map<string, number>();
-
-      for (const call of a.consultations) {
-        customers.set(
-          call.userId,
-          (customers.get(call.userId) || 0) + 1
-        );
-      }
-
-      const repeatCustomers = [...customers.values()]
-        .filter(count => count > 1).length;
-
-      const repeatRate = customers.size
-        ? repeatCustomers / customers.size
-        : 0;
-
-      const rating =
-        clamp(a.rating / 5) * settings.ratingWeight;
-
-      const duration =
-        clamp(a.avgCallMinutes / 8) * settings.durationWeight;
-
-      const calls =
-        clamp(a.totalCalls / 100) * settings.callsWeight;
-
-      const repeat =
-        repeatRate * settings.repeatWeight;
-
-      const score = Number(
-        (rating + duration + calls + repeat).toFixed(2)
-      );
-
-      await prisma.astrologer.update({
-        where: { id: a.id },
-        data: { priorityScore: score }
+    if (!actorId) {
+      return res.status(401).json({
+        error: 'Unauthorized'
       });
     }
 
+    const count = await prisma.$transaction(async (tx) => {
+      const settings = await tx.platformSettings.upsert({
+        where: { id: 'default' },
+        update: {},
+        create: { id: 'default' }
+      });
+
+      const astros = await tx.astrologer.findMany({
+        where: { status: 'ACTIVE' },
+        include: {
+          consultations: {
+            where: { status: 'COMPLETED' },
+            select: { userId: true }
+          }
+        }
+      });
+
+      const clamp = (value: number) =>
+        Math.max(0, Math.min(value, 1));
+
+      for (const a of astros) {
+        const customers = new Map<string, number>();
+
+        for (const call of a.consultations) {
+          customers.set(
+            call.userId,
+            (customers.get(call.userId) || 0) + 1
+          );
+        }
+
+        const repeatCustomers = [...customers.values()]
+          .filter(count => count > 1).length;
+
+        const repeatRate = customers.size
+          ? repeatCustomers / customers.size
+          : 0;
+
+        const rating =
+          clamp(a.rating / 5) * settings.ratingWeight;
+
+        const duration =
+          clamp(a.avgCallMinutes / 8) * settings.durationWeight;
+
+        const calls =
+          clamp(a.totalCalls / 100) * settings.callsWeight;
+
+        const repeat =
+          repeatRate * settings.repeatWeight;
+
+        const score = Number(
+          (rating + duration + calls + repeat).toFixed(2)
+        );
+
+        await tx.astrologer.update({
+          where: { id: a.id },
+          data: { priorityScore: score }
+        });
+      }
+
+      await createAdminAuditLog({
+        actorId,
+        action: 'RANKING_RECOMPUTED',
+        targetType: 'Ranking',
+        metadata: {
+          count: astros.length,
+          ratingWeight: settings.ratingWeight,
+          durationWeight: settings.durationWeight,
+          callsWeight: settings.callsWeight,
+          repeatWeight: settings.repeatWeight
+        }
+      }, tx);
+
+      return astros.length;
+    });
+
     return res.json({
       message: 'Ranking recomputed successfully',
-      count: astros.length
+      count
     });
   } catch (error) {
     next(error);
   }
 });
+
 router.get('/applicants/:id/documents', async (req, res, next) => {
   try {
     const applicant = await prisma.astrologer.findUnique({
@@ -236,11 +264,13 @@ router.get('/applicants/:id/documents', async (req, res, next) => {
     next(error);
   }
 });
+
 router.patch('/applicants/:id/documents/:documentId', async (req, res, next) => {
   try {
     const { status, rejectionReason } = req.body;
+    const actorId = req.user?.id;
 
-    if (!req.user?.id) {
+    if (!actorId) {
       return res.status(401).json({
         error: 'Unauthorized'
       });
@@ -261,25 +291,45 @@ router.patch('/applicants/:id/documents/:documentId', async (req, res, next) => 
       });
     }
 
-       const result = await prisma.astrologerDocument.updateMany({
-      where: {
-        id: req.params.documentId,
-        astrologerId: req.params.id,
-        astrologer: {
-          status: 'PENDING'
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.astrologerDocument.updateMany({
+        where: {
+          id: req.params.documentId,
+          astrologerId: req.params.id,
+          astrologer: {
+            status: 'PENDING'
+          }
+        },
+        data: {
+          status,
+          note: status === 'REJECTED'
+            ? rejectionReason.trim()
+            : null,
+          reviewedAt: new Date()
         }
-      },
-      data: {
-        status,
-        note:
-          status === 'REJECTED' ? rejectionReason.trim() : null,
-        reviewedAt: new Date()
+      });
+
+      if (updated.count > 0) {
+        await createAdminAuditLog({
+          actorId,
+          action: status === 'APPROVED'
+            ? 'DOCUMENT_APPROVED'
+            : 'DOCUMENT_REJECTED',
+          targetType: 'AstrologerDocument',
+          targetId: req.params.documentId,
+          metadata: {
+            astrologerId: req.params.id,
+            status
+          }
+        }, tx);
       }
+
+      return updated;
     });
 
     if (result.count === 0) {
       return res.status(404).json({
-        error: 'Document not found'
+        error: 'Document not found or applicant is not pending'
       });
     }
 
@@ -291,9 +341,17 @@ router.patch('/applicants/:id/documents/:documentId', async (req, res, next) => 
     next(error);
   }
 });
+
 router.post('/applicants/:id/reject', async (req, res, next) => {
   try {
     const { rejectionReason } = req.body;
+    const actorId = req.user?.id;
+
+    if (!actorId) {
+      return res.status(401).json({
+        error: 'Unauthorized'
+      });
+    }
 
     if (
       typeof rejectionReason !== 'string' ||
@@ -304,16 +362,29 @@ router.post('/applicants/:id/reject', async (req, res, next) => {
       });
     }
 
-    const result = await prisma.astrologer.updateMany({
-      where: {
-        id: req.params.id,
-        status: 'PENDING'
-      },
-      data: {
-        status: 'REJECTED',
-        rejectedReason: rejectionReason.trim(),
-        isOnline: false
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.astrologer.updateMany({
+        where: {
+          id: req.params.id,
+          status: 'PENDING'
+        },
+        data: {
+          status: 'REJECTED',
+          rejectedReason: rejectionReason.trim(),
+          isOnline: false
+        }
+      });
+
+      if (updated.count > 0) {
+        await createAdminAuditLog({
+          actorId,
+          action: 'APPLICANT_REJECTED',
+          targetType: 'Astrologer',
+          targetId: req.params.id
+        }, tx);
       }
+
+      return updated;
     });
 
     if (result.count === 0) {
@@ -330,6 +401,7 @@ router.post('/applicants/:id/reject', async (req, res, next) => {
     next(error);
   }
 });
+
 router.get('/ranking', async (req, res, next) => {
   try {
     const sort = req.query.sort || 'priority';
@@ -421,8 +493,17 @@ router.get('/ranking/weights', async (_req, res, next) => {
     next(error);
   }
 });
+
 router.put('/ranking/weights', async (req, res, next) => {
   try {
+    const actorId = req.user?.id;
+
+    if (!actorId) {
+      return res.status(401).json({
+        error: 'Unauthorized'
+      });
+    }
+
     const {
       ratingWeight,
       durationWeight,
@@ -463,16 +544,28 @@ router.put('/ranking/weights', async (req, res, next) => {
       repeatWeight
     };
 
-    const settings = await prisma.platformSettings.upsert({
-      where: { id: 'default' },
-      update: data,
-      create: { id: 'default', ...data },
-      select: {
-        ratingWeight: true,
-        durationWeight: true,
-        callsWeight: true,
-        repeatWeight: true
-      }
+    const settings = await prisma.$transaction(async (tx) => {
+      const updated = await tx.platformSettings.upsert({
+        where: { id: 'default' },
+        update: data,
+        create: { id: 'default', ...data },
+        select: {
+          ratingWeight: true,
+          durationWeight: true,
+          callsWeight: true,
+          repeatWeight: true
+        }
+      });
+
+      await createAdminAuditLog({
+        actorId,
+        action: 'RANKING_WEIGHTS_UPDATED',
+        targetType: 'PlatformSettings',
+        targetId: 'default',
+        metadata: data
+      }, tx);
+
+      return updated;
     });
 
     return res.json({
@@ -483,6 +576,7 @@ router.put('/ranking/weights', async (req, res, next) => {
     next(error);
   }
 });
+
 router.get('/ranking/alerts', async (_req, res, next) => {
   try {
     const astrologers = await prisma.astrologer.findMany({
@@ -564,21 +658,42 @@ router.post('/applicants/:id/approve', async (req, res, next) => {
       });
     }
 
-    const result = await prisma.astrologer.updateMany({
-      where: {
-        id: applicant.id,
-        status: 'PENDING',
-        termsAccepted: true,
-        documents: {
-          some: {},
-          every: { status:'APPROVED' }
+    const actorId = req.user?.id;
+
+    if (!actorId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.astrologer.updateMany({
+        where: {
+          id: applicant.id,
+          status: 'PENDING',
+          termsAccepted: true,
+          documents: {
+            some: {},
+            every: { status: 'APPROVED' }
+          }
+        },
+        data: {
+          status: 'ACTIVE',
+          level,
+          approvedAt: new Date(),
+          rejectedReason: null
         }
-      },
-      data: {
-        status: 'ACTIVE',
-        level,
-       rejectedReason: null
+      });
+
+      if (updated.count > 0) {
+        await createAdminAuditLog({
+          actorId,
+          action: 'APPLICANT_APPROVED',
+          targetType: 'Astrologer',
+          targetId: applicant.id,
+          metadata: { level }
+        }, tx);
       }
+
+      return updated;
     });
 
     if (result.count === 0) {
