@@ -8,7 +8,12 @@ export default function App() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
       <aside style={{ width: 220, background: '#0f0b29', color: '#fff', padding: 20 }}>
-        <h2 style={{ color: '#f5b731', marginTop: 0 }}>Admin</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+          <div style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', border: '1.5px solid #f5b731', boxShadow: '0 2px 8px rgba(245,183,49,0.28)', flexShrink: 0 }}>
+            <img src="/logo.png" alt="AstroConnect" style={{ width: '116%', height: '116%', marginLeft: '-8%', marginTop: '-8%', display: 'block', objectFit: 'cover' }} />
+          </div>
+          <h2 style={{ color: '#f5b731', margin: 0 }}>Admin</h2>
+        </div>
         {(['dashboard', 'astrologers', 'finance', 'settings'] as AdminPage[]).map((p) => (
           <button key={p} onClick={() => setPage(p)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', marginBottom: 8, background: page === p ? '#4f46e5' : 'transparent', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', textTransform: 'capitalize' }}>
             {p}
