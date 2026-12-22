@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AstroConnect Admin</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #E5E7EB;
+  color: #111827;
+  display: flex;
+  justify-content: center;
+}
+
+.phone {
+  width: 100%;
+  max-width: 410px;
+  min-height: 100vh;
+  background: #F8F6F0;
+  padding: 15px 14px 85px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.header, .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.header h2 {
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.admin {
+  background: #A7F3D0;
+  color: #065F46;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.card {
+  background: white;
+  border: 1px solid #E5DACB;
+  padding: 14px;
+  border-radius: 13px;
+  margin: 10px 0;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.small {
+  font-size: 11px;
+  color: #6B7280;
+  margin-top: 5px;
+}
+
+.status {
+  font-size: 10px;
+  font-weight: bold;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+
+.active {
+  background: #A7F3D0;
+  color: #065F46;
+}
+
+.pending {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.suspended, .rejected {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+button {
+  cursor: pointer;
+}
+
+.btn {
+  background: white;
+  border: 1px solid #D1D5DB;
+  border-radius: 9px;
+  padding: 11px;
+  font-size: 12px;
+}
+
+.gold {
+  background: #D4A017;
+  border-color: #D4A017;
+  font-weight: bold;
+}
+
+.red {
+  color: #DC2626;
+  border-color: #DC2626;
+}
+
+.full {
+  width: 100%;
+  margin-top: 8px;
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #D1D5DB;
+  border-radius: 9px;
+  margin-top: 8px;
+  background: white;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 13px 0;
+}
+
+.tab {
+  border: 1px solid #DDD;
+  background: white;
+  border-radius: 20px;
+  padding: 8px 11px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tab.selected {
+  background: #18181B;
+  color: white;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.metric {
+  border: 1px solid #EEE1D2;
+  border-radius: 9px;
+  padding: 10px;
+}
+
+.metric small {
+  display: block;
+  color: #777;
+  font-size: 10px;
+}
+
+.metric b {
+  font-size: 14px;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #FDE68A;
+  color: #92400E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 12px 0;
+}
+
+.step {
+  text-align: center;
+  background: #F3F4F6;
+  padding: 10px 2px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.step.done {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.step.current {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.document {
+  padding: 12px;
+  background: #FAF7F0;
+  border: 1px solid #E5DACB;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+.doc-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.score {
+  width: 42px;
+  height: 42px;
+  border: 3px solid #0F766E;
+  border-radius: 50%;
+  color: #0F766E;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+.alert {
+  background: #FEF3C7;
+  border: 1px solid #EAB44C;
+  padding: 12px;
+  border-radius: 9px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0008;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  z-index: 10;
+}
+
+.modal {
+  background: white;
+  width: 100%;
+  max-width: 380px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  max-width: 410px;
+  background: white;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px;
+  border-top: 1px solid #DDD;
+}
+
+.bottom-nav button {
+  background: none;
+  border: none;
+  font-size: 11px;
+}
+
+.note {
+  font-size: 11px;
+  color: #777;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<!-- SLIDE 1 -->
+
+<section id="view-astrologers">
+
+  <div class="header">
+    <h2>Astrologers</h2>
+    <span class="admin">ADMIN</span>
+  </div>
+
+  <div class="row">
+    <button class="btn gold" onclick="openPendingReview()">
+      📋 Review Applicants
+    </button>
+
+    <button class="btn" onclick="openAddModal()">
+      + New Applicant
+    </button>
+  </div>
+
+  <input
+    id="searchInput"
+    placeholder="🔍 Search astrologers..."
+    oninput="loadAstrologers()"
+  >
+
+  <div class="tabs">
+    <button class="tab selected"
+      onclick="setFilter(this,'All')">All</button>
+
+    <button class="tab"
+      onclick="setFilter(this,'Active')">Active</button>
+
+    <button class="tab"
+      onclick="setFilter(this,'Pending verification')">
+      Pending verification
+    </button>
+
+    <button class="tab"
+      onclick="setFilter(this,'Suspended')">
+      Suspended
+    </button>
+  </div>
+
+  <div id="astrologersContainer"></div>
+
+  <button class="btn gold full" onclick="openAddModal()">
+    + Add astrologer
+  </button>
+
+</section>
+
+
+<!-- SLIDE 2 -->
+
+<section id="view-detail" class="hidden">
+
+  <div class="header">
+    <h2 onclick="switchView('astrologers')">
+      ← Astrologer detail
+    </h2>
+    <span class="admin">ADMIN</span>
+  </div>
+
+  <div id="detailContent"></div>
+
+</section>
+
+
+<!-- SLIDE 3 -->
+
+<section id="view-review" class="hidden">
+
+  <div class="header">
+    <h2 onclick="switchView('astrologers')">
+      ← Applicant review
+    </h2>
+    <span class="admin">ADMIN</span>
+  </div>
+
+  <div id="reviewContent"></div>
+
+</section>
+
+
+<!-- SLIDE 4 -->
+
+<section id="view-ranking" class="hidden">
+
+  <div class="header">
+    <h2 onclick="switchView('astrologers')">
+      ← Ranking
+    </h2>
+    <span class="admin">ADMIN</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab selected"
+      onclick="loadRanking('priority',this)">
+      Priority
+    </button>
+
+    <button class="tab"
+      onclick="loadRanking('top_rated',this)">
+      Top rated
+    </button>
+
+    <button class="tab"
+      onclick="loadRanking('most_consulted',this)">
+      Most analysed
+    </button>
+  </div>
+
+  <div id="weightsText" class="alert"></div>
+
+  <div id="rankingContent"></div>
+  <div id="rankingAlerts"></div>
+
+  <button class="btn gold full" onclick="editWeights()">
+    ☷ Edit priority weights
+  </button>
+
+</section>
+
+</div>
+
+
+<!-- BOTTOM NAVIGATION -->
+
+<div class="bottom-nav">
+  <button onclick="switchView('ranking')">
+    ⊞<br>Dashboard
+  </button>
+
+  <button onclick="switchView('ranking')">
+    ☎<br>Live
+  </button>
+
+  <button onclick="switchView('astrologers')">
+    👥<br>Astrologers
+  </button>
+
+  <button onclick="switchView('ranking')">
+    ▣<br>Finance
+  </button>
+</div>
+
+
+<!-- POPUP -->
+
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal">
+
+    <div class="row">
+      <h3 id="modalTitle"></h3>
+      <button class="btn" onclick="closeModal()">✕</button>
+    </div>
+
+    <div id="modalBody"></div>
+    <div id="modalActions"></div>
+
+  </div>
+</div>
+
+
+<script>
+
+const API = '/api/astrologers';
+
+let currentStatus = 'All';
+let activeId = null;
+let currentDocs = [];
+let rankingWeights = null;
+
+const slabs = {
+  Associate: 4,
+  Senior: 8,
+  Expert: 15
+};
+
+function safe(value) {
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[c]
+  );
+}
+
+function validId(id) {
+  return Number.isSafeInteger(Number(id)) &&
+    Number(id) > 0;
+}
+
+function initials(name) {
+  return String(name || 'AJ')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase();
+}
+
+async function api(path, options) {
+  const res = await fetch(API + path, options);
+  const text = await res.text();
+
+  let data;
+
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { error: text };
+  }
+
+  if (!res.ok) {
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+
+  return data;
+}
+
+function json(method, body) {
+  return {
+    method,
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  };
+}
+
+function switchView(view) {
+  ['astrologers','detail','review','ranking'].forEach(v => {
+    document.getElementById('view-' + v)
+      .classList.toggle('hidden', v !== view);
+  });
+
+  if (view === 'astrologers') loadAstrologers();
+  if (view === 'ranking') loadRanking();
+
+  window.scrollTo(0, 0);
+}
+
+function openModal(title, html, actions = []) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+
+  const area = document.getElementById('modalActions');
+  area.innerHTML = '';
+
+  actions.forEach(([label, fn]) => {
+    const button = document.createElement('button');
+    button.className = 'btn gold full';
+    button.textContent = label;
+    button.onclick = fn;
+    area.appendChild(button);
+  });
+
+  document.getElementById('modalOverlay')
+    .style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay')
+    .style.display = 'none';
+}
+
+function showError(id, error) {
+  document.getElementById(id).innerHTML =
+    `<div class="card">${safe(error.message)}</div>`;
+}
+
+
+// =================================
+// SLIDE 1 - ASTROLOGERS LIST
+// =================================
+
+function setFilter(btn, status) {
+  currentStatus = status;
+
+  document.querySelectorAll('#view-astrologers .tab')
+    .forEach(b => b.classList.remove('selected'));
+
+  btn.classList.add('selected');
+  loadAstrologers();
+}
+
+async function loadAstrologers() {
+  const container =
+    document.getElementById('astrologersContainer');
+
+  try {
+    const search =
+      document.getElementById('searchInput').value;
+
+    const data = await api(
+      '?status=' + encodeURIComponent(currentStatus) +
+      '&search=' + encodeURIComponent(search)
+    );
+
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid API response');
+    }
+
+    let html = '';
+
+    data.forEach(a => {
+      const pending = a.status === 'Pending verification';
+
+      const badge = pending ? 'pending' :
+        a.status === 'Suspended' ? 'suspended' : 'active';
+
+      html += `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="name">${safe(a.name)}</div>
+              <div class="small">
+                ${safe(a.level)}
+                • Priority ${safe(a.priority_score ?? 0)}
+              </div>
+            </div>
+
+            <span class="status ${badge}">
+              ${safe(a.status)}
+            </span>
+          </div>
+
+          <hr>
+
+          <div class="row">
+            <div>
+              <div class="small">Calls</div>
+              <b>${safe(a.total_calls ?? 0)}</b>
+            </div>
+
+            <div>
+              <div class="small">Avg</div>
+              <b>${safe(a.avg_mins ?? 0)} min</b>
+            </div>
+
+            <button class="btn"
+              onclick="${
+                pending
+                  ? `openApplicantReview(${Number(a.id)})`
+                  : `openAstrologerDetail(${Number(a.id)})`
+              }">
+              ${pending ? 'Review' : 'Details'}
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    if (
+      (currentStatus === 'All' ||
+       currentStatus === 'Pending verification') &&
+      !data.some(a => a.status === 'Pending verification') &&
+      !search
+    ) {
+      html += `
+        <div class="card">
+          <div class="row">
+            <b>New Applicant</b>
+            <span class="status pending">
+              Pending verification
+            </span>
+          </div>
+
+          <p class="small">
+            No pending applicants yet.
+          </p>
+
+          <button class="btn full" onclick="openAddModal()">
+            + Add Applicant
+          </button>
+        </div>
+      `;
+    }
+
+    container.innerHTML =
+      html || '<div class="card">No astrologers found.</div>';
+
+  } catch (error) {
+    showError('astrologersContainer', error);
+  }
+}
+
+
+// =================================
+// NEW APPLICANT
+// =================================
+
+function openAddModal() {
+  openModal('New Applicant', `
+    <label>Full Name</label>
+    <input id="newName" placeholder="Aarav Joshi">
+
+    <label>Specialty</label>
+    <select id="newSpecialty">
+      <option>Vedic Astrology</option>
+      <option>Vastu</option>
+      <option>Tarot</option>
+      <option>Numerology</option>
+    </select>
+
+    <label>Experience (Years)</label>
+    <input id="newExp" type="number" min="0" value="4">
+
+    <label>Languages</label>
+    <input id="newLang" value="HI, EN">
+
+    <label>City</label>
+    <input id="newCity" value="Bengaluru">
+
+    <label>Profile Photo URL</label>
+    <input id="newPhoto" placeholder="https://example.com/photo.jpg">
+
+    <label>Image File (Not yet connected)</label>
+    <input type="file" id="newFile" accept="image/*">
+
+    <p class="note">
+      Backend currently supports saving image URLs.
+      File upload needs separate backend support.
+    </p>
+  `, [
+    ['Register Applicant', createApplicant]
+  ]);
+}
+
+async function createApplicant() {
+  const name = document.getElementById('newName').value.trim();
+  const exp = Number(document.getElementById('newExp').value);
+  const photo = document.getElementById('newPhoto').value.trim();
+
+  if (!name || !Number.isFinite(exp) || exp < 0) {
+    alert('Enter valid name and experience');
+    return;
+  }
+
+  if (photo && !/^https?:\/\//i.test(photo)) {
+    alert('Enter valid image URL');
+    return;
+  }
+
+  if (document.getElementById('newFile').files.length && !photo) {
+    alert('File upload not connected. Use image URL.');
+    return;
+  }
+
+  try {
+    await api('', json('POST', {
+      name,
+      specialty: document.getElementById('newSpecialty').value,
+      experience_years: exp,
+      languages: document.getElementById('newLang').value,
+      city: document.getElementById('newCity').value,
+      level: 'Associate',
+      payout_per_min: 4,
+      status: 'Pending verification',
+      profile_image: photo || null
+    }));
+
+    closeModal();
+    alert('Applicant registered successfully');
+    switchView('astrologers');
+
+  } catch (error) {
+    alert('Registration failed: ' + error.message);
+  }
+}
+
+async function openPendingReview() {
+  try {
+    const applicants = await api(
+      '?status=Pending%20verification'
+    );
+
+    if (!applicants.length) {
+      alert('No pending applicants. Add a new applicant.');
+      openAddModal();
+      return;
+    }
+
+    openApplicantReview(applicants[0].id);
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+
+// =================================
+// SLIDE 2 - ASTROLOGER DETAIL
+// =================================
+
+async function openAstrologerDetail(id) {
+  if (!validId(id)) return;
+
+  activeId = Number(id);
+  switchView('detail');
+
+  try {
+    const a = await api('/' + id);
+
+    const minutes = Math.round(
+      Number(a.total_calls || 0) *
+      Number(a.avg_mins || 0)
+    );
+
+    const payout = (
+      minutes * Number(a.payout_per_min || 0) / 1000
+    ).toFixed(1);
+
+    const avatar = a.profile_image
+      ? `<img src="${safe(a.profile_image)}" alt="Profile">`
+      : safe(initials(a.name));
+
+    document.getElementById('detailContent').innerHTML = `
+      <div class="card">
+        <div class="row" style="justify-content:flex-start">
+          <button class="avatar" onclick="changePhoto()">
+            ${avatar}
+          </button>
+
+          <div>
+            <div class="name">${safe(a.name)}</div>
+            <div class="small">
+              ${safe(a.level)} • ${safe(a.status)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="banner row">
+        <span>↗ Eligible for Senior → Expert promotion</span>
+        <button class="btn gold" onclick="promoteAstro()">Promote</button>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><small>Calls</small><b>${safe(a.total_calls ?? 0)}</b></div>
+        <div class="metric"><small>Avg min</small><b>${safe(a.avg_mins ?? 0)}</b></div>
+        <div class="metric"><small>Rating</small><b>⭐ ${safe(a.rating ?? 0)}</b></div>
+
+        <div class="metric"><small>Priority</small><b>${safe(a.priority_score ?? 0)}</b></div>
+        <div class="metric"><small>Minutes</small><b>${minutes}</b></div>
+        <div class="metric"><small>Payout due</small><b>₹${payout}k</b></div>
+      </div>
+
+      <div class="card">
+        <b>Performance trend</b>
+
+        <p class="small">
+          Repeat callers: ${safe(a.repeat_percentage ?? 0)}%
+        </p>
+
+        <p class="small">
+          Missed call rate:
+          ${a.missed_call_rate == null
+            ? 'Not available'
+            : safe(a.missed_call_rate) + '%'}
+        </p>
+
+        <hr><p class="small">Reviews ›</p>
+        <hr><p class="small">Payout history ›</p>
+        <hr><p class="small">Audit log ›</p>
+      </div>
+
+      <button class="btn gold full" onclick="changeLevel()">
+        Change level
+      </button>
+
+      <button class="btn full" onclick="editPayout()">
+        Edit payout slab
+      </button>
+
+      <button class="btn red full" onclick="suspendAstro()">
+        Suspend
+      </button>
+    `;
+
+  } catch (error) {
+    showError('detailContent', error);
+  }
+}
+
+async function promoteAstro() {
+  if (!confirm('Promote to Expert?')) return;
+
+  try {
+    await api('/' + activeId + '/promote', {
+      method: 'PUT'
+    });
+
+    openAstrologerDetail(activeId);
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function suspendAstro() {
+  if (!confirm('Suspend astrologer?')) return;
+
+  try {
+    await api('/' + activeId + '/suspend', {
+      method: 'PUT'
+    });
+
+    switchView('astrologers');
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function changePhoto() {
+  openModal('Update Profile Photo', `
+    <label>Image URL</label>
+    <input id="photoUrl" placeholder="https://example.com/photo.jpg">
+  `, [
+    ['Save Photo', async () => {
+      const url = document.getElementById('photoUrl').value.trim();
+
+      if (!/^https?:\/\//i.test(url)) {
+        alert('Enter valid image URL');
+        return;
+      }
+
+      try {
+        await api('/' + activeId + '/photo',
+          json('PUT', { photo_url: url }));
+
+        closeModal();
+        openAstrologerDetail(activeId);
+      } catch (error) {
+        alert(error.message);
+      }
+    }]
+  ]);
+}
+
+function changeLevel() {
+  openModal('Change Level', `
+    <select id="astroLevel">
+      <option>Associate</option>
+      <option>Senior</option>
+      <option>Expert</option>
+    </select>
+  `, [
+    ['Save Level', async () => {
+      try {
+        await api('/' + activeId + '/level',
+          json('PUT', {
+            level: document.getElementById('astroLevel').value
+          }));
+
+        closeModal();
+        openAstrologerDetail(activeId);
+      } catch (error) {
+        alert(error.message);
+      }
+    }]
+  ]);
+}
+
+function editPayout() {
+  openModal('Edit Payout Slab', `
+    <label>₹ Per Minute</label>
+    <input id="newPayout" type="number" min="0" step="0.5">
+  `, [
+    ['Save Payout', async () => {
+      const input = document.getElementById('newPayout');
+      const amount = Number(input.value);
+
+      if (!input.value || !Number.isFinite(amount) || amount < 0) {
+        alert('Enter valid payout amount');
+        return;
+      }
+
+      try {
+        await api('/' + activeId + '/payout',
+          json('PUT', { payout_per_min: amount }));
+
+        closeModal();
+        openAstrologerDetail(activeId);
+      } catch (error) {
+        alert(error.message);
+      }
+    }]
+  ]);
+}
+
+
+// =================================
+// SLIDE 3 - APPLICANT REVIEW
+// =================================
+
+async function openApplicantReview(id) {
+  if (!validId(id)) return;
+
+  activeId = Number(id);
+  switchView('review');
+
+  try {
+    const data = await api('/applicants/' + id);
+    const a = data.applicant;
+
+    currentDocs = Array.isArray(data.documents)
+      ? data.documents
+      : [];
+
+    if (!a) throw new Error('Applicant not found');
+
+    let docsHtml = '';
+
+    currentDocs.forEach(d => {
+      docsHtml += `
+        <div class="document">
+          <div class="name">${safe(d.doc_type)}</div>
+
+          <p class="small">
+            ${safe(d.file_name)} • ${safe(d.file_size)}
+          </p>
+
+          <p class="small">
+            Status: ${safe(d.verification_status || 'Pending')}
+          </p>
+
+          <div class="doc-buttons">
+            <button class="btn"
+              onclick="updateDoc(${Number(d.id)},'Verified')">
+              ✓ Verified
+            </button>
+
+            <button class="btn red"
+              onclick="updateDoc(${Number(d.id)},'Rejected')">
+              ✕ Reject
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    if (!currentDocs.length) {
+      docsHtml = '<p class="small">No documents uploaded.</p>';
+    }
+
+    document.getElementById('reviewContent').innerHTML = `
+      <div class="progress">
+        <div class="step done">✓ Profile</div>
+        <div class="step current">2 Documents</div>
+        <div class="step">3 Level</div>
+        <div class="step">4 Approve</div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="row" style="justify-content:flex-start">
+            <div class="avatar">${safe(initials(a.name))}</div>
+
+            <div>
+              <div class="name">${safe(a.name)}</div>
+              <div class="small">
+                New Applicant • ${safe(a.specialty)}
+              </div>
+            </div>
+          </div>
+
+          <span class="status pending">${safe(a.status)}</span>
+        </div>
+
+        <hr>
+
+        <div class="row">
+          <div>
+            <div class="small">Experience</div>
+            <b>${safe(a.experience_years)} years</b>
+          </div>
+
+          <div>
+            <div class="small">Languages</div>
+            <b>${safe(a.languages)}</b>
+          </div>
+
+          <div>
+            <div class="small">City</div>
+            <b>${safe(a.city)}</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <b>Uploaded documents</b>
+        ${docsHtml}
+        <p class="note">
+          Verify only genuine uploaded documents.
+        </p>
+      </div>
+
+      <div class="card">
+        <b>Tier & payout slab</b>
+
+        <label>Assigned level</label>
+
+        <select id="assignLevel" onchange="previewPayout()">
+          <option>Associate</option>
+          <option>Senior</option>
+          <option>Expert</option>
+        </select>
+
+        <div class="card note row">
+          <span>Payout slab preview</span>
+          <b id="payoutPreview">₹4.00/min</b>
+        </div>
+      </div>
+
+      <button class="btn gold full" onclick="approveApplicant()">
+        Approve & activate
+      </button>
+
+      <button class="btn red full"
+        onclick="rejectApplicant()">
+        Reject with reason
+      </button>
+
+      <button class="btn full"
+        onclick="requestMoreInfo()">
+        Request more info
+      </button>
+    `;
+
+  } catch (error) {
+    showError('reviewContent', error);
+  }
+}
+
+async function updateDoc(docId, status) {
+  if (!confirm(
+    'Have you inspected the genuine uploaded document?'
+  )) return;
+
+  try {
+    await api('/documents/' + docId,
+      json('PUT', { status }));
+
+    openApplicantReview(activeId);
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function previewPayout() {
+  const level = document.getElementById('assignLevel').value;
+
+  document.getElementById('payoutPreview').textContent =
+    `₹${slabs[level].toFixed(2)}/min`;
+}
+
+async function approveApplicant() {
+  if (
+    !currentDocs.length ||
+    currentDocs.some(d => d.verification_status !== 'Verified')
+  ) {
+    alert('Verify documents before approval');
+    return;
+  }
+
+  if (!confirm('Approve applicant?')) return;
+
+  const level = document.getElementById('assignLevel').value;
+
+  try {
+    await api('/applicants/' + activeId + '/decision',
+      json('PUT', {
+        status: 'Active',
+        level,
+        payout_per_min: slabs[level]
+      }));
+
+    alert('Applicant Approved');
+    switchView('astrologers');
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function rejectApplicant() {
+  const reason = prompt('Enter rejection reason');
+
+  if (reason === null) return;
+
+  if (!reason.trim()) {
+    alert('Reason required');
+    return;
+  }
+
+  try {
+    await api('/applicants/' + activeId + '/decision',
+      json('PUT', {
+        status: 'Rejected',
+        reason: reason.trim()
+      }));
+
+    alert('Applicant Rejected');
+    switchView('astrologers');
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function requestMoreInfo() {
+  const reason = prompt('What information is required?');
+
+  if (reason === null) return;
+
+  if (!reason.trim()) {
+    alert('Enter message');
+    return;
+  }
+
+  try {
+    await api('/applicants/' + activeId + '/request-info',
+      json('PUT', {
+        reason: reason.trim()
+      }));
+
+    alert('Information Request Saved');
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+
+// =================================
+// SLIDE 4 - RANKING
+// =================================
+
+async function loadRanking(tab = 'priority', btn = null) {
+  if (btn) {
+    document.querySelectorAll('#view-ranking .tab')
+      .forEach(b => b.classList.remove('selected'));
+
+    btn.classList.add('selected');
+  }
+
+  try {
+    const data = await api(
+      '/ranking?tab=' + encodeURIComponent(tab)
+    );
+
+    rankingWeights = data.weights;
+
+    const w = data.weights;
+    const astrologers = data.astrologers || [];
+    const alerts = data.alerts || [];
+
+    document.getElementById('weightsText').textContent =
+      `Weights: Rating ${w.rating_weight}% • ` +
+      `Avg ${w.avg_min_weight}% • ` +
+      `Calls ${w.calls_weight}% • ` +
+      `Repeat ${w.repeat_weight}%`;
+
+    document.getElementById('rankingContent').innerHTML =
+      astrologers.map((a, i) => `
+        <div class="card">
+          <div class="row">
+            <div>
+              <b>${i + 1}. ${safe(a.name)}</b>
+              <div class="small">${safe(a.level)}</div>
+            </div>
+
+            <div class="score">
+              ${safe(a.priority_score ?? 0)}
+            </div>
+          </div>
+
+          <hr>
+
+          <div class="row">
+            <div>
+              <div class="small">Rating</div>
+              <b>${safe(a.rating ?? 0)}</b>
+            </div>
+
+            <div>
+              <div class="small">Avg</div>
+              <b>${safe(a.avg_mins ?? 0)}m</b>
+            </div>
+
+            <div>
+              <div class="small">Calls</div>
+              <b>${safe(a.total_calls ?? 0)}</b>
+            </div>
+
+            <div>
+              <div class="small">Repeat</div>
+              <b>${safe(a.repeat_percentage ?? 0)}%</b>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+    document.getElementById('rankingAlerts').innerHTML =
+      '<h3>Alerts</h3>' +
+      (alerts.length
+        ? alerts.map(a =>
+            `<div class="alert">⚠ ${safe(a.message)}</div>`
+          ).join('')
+        : '<div class="alert">No active ranking alerts</div>');
+
+  } catch (error) {
+    showError('rankingContent', error);
+  }
+}
+
+function editWeights() {
+  if (!rankingWeights) {
+    alert('Ranking weights not loaded');
+    return;
+  }
+
+  const w = rankingWeights;
+
+  openModal('Edit Priority Weights', `
+    <label>Rating (%)</label>
+    <input id="wRating" type="number" value="${safe(w.rating_weight)}">
+
+    <label>Average Minutes (%)</label>
+    <input id="wAvg" type="number" value="${safe(w.avg_min_weight)}">
+
+    <label>Calls (%)</label>
+    <input id="wCalls" type="number" value="${safe(w.calls_weight)}">
+
+    <label>Repeat Callers (%)</label>
+    <input id="wRepeat" type="number" value="${safe(w.repeat_weight)}">
+
+    <p class="note">Total weights must equal 100%.</p>
+  `, [
+    ['Save Weights', saveWeights]
+  ]);
+}
+
+async function saveWeights() {
+  const fields = [
+    'wRating', 'wAvg', 'wCalls', 'wRepeat'
+  ];
+
+  const values = fields.map(id =>
+    document.getElementById(id).value
+  );
+
+  if (values.some(v => v.trim() === '')) {
+    alert('Enter all weights');
+    return;
+  }
+
+  const numbers = values.map(Number);
+
+  if (
+    numbers.some(v =>
+      !Number.isFinite(v) || v < 0 || v > 100
+    )
+  ) {
+    alert('Weights must be between 0 and 100');
+    return;
+  }
+
+  const total = numbers.reduce((a, b) => a + b, 0);
+
+  if (Math.abs(total - 100) > 0.000001) {
+    alert('Total must equal 100%');
+    return;
+  }
+
+  try {
+    await api('/ranking/weights',
+      json('PUT', {
+        rating_weight: numbers[0],
+        avg_min_weight: numbers[1],
+        calls_weight: numbers[2],
+        repeat_weight: numbers[3]
+      }));
+
+    closeModal();
+    alert('Priority Weights Updated');
+    loadRanking();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+
+// =================================
+// START APPLICATION
+// =================================
+
+loadAstrologers();
+
+</script>
+
+</body>
+</html>
