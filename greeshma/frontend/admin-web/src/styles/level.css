@@ -1,130 +1,7 @@
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  min-height: 100%;
-  font-family: Arial, sans-serif;
-  color: #39372F;
-}
-
-body {
-  background: #F8F6F1;
-}
-
-button,
-input {
-  font-family: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-/* MAIN LAYOUT */
-
-.levels-app {
-  display: flex;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  background: #F8F6F1;
-}
-
-/* SIDEBAR */
-
-.sidebar {
-  width: 260px;
-  min-width: 260px;
-  height: 100vh;
-  padding: 25px 16px;
-  display: flex;
-  flex-direction: column;
-  background: #F7F5EE;
-  border-right: 1px solid #E5E0D5;
-}
-
-.brand {
-  text-align: center;
-  margin-bottom: 55px;
-}
-
-.moon {
-  font-size: 43px;
-  color: #B8860B;
-  margin-bottom: 5px;
-}
-
-.brand h2 {
-  font-size: 21px;
-  color: #34332E;
-}
-
-.brand h2 span {
-  color: #B8860B;
-}
-
-.sidebar-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 15px;
-  background: transparent;
-  border: none;
-  border-radius: 10px;
-  text-align: left;
-  color: #514B40;
-  font-size: 15px;
-}
-
-.menu-item span {
-  font-size: 21px;
-}
-
-.menu-item:hover,
-.menu-item.menu-active {
-  background: #EDE3CE;
-  color: #805B19;
-  font-weight: bold;
-}
-
-.sidebar-logout {
-  margin-top: auto;
-  margin-bottom: 20px;
-  padding: 14px;
-  background: #F5E3B8;
-  border: 1px solid #DFC17E;
-  border-radius: 10px;
-  color: #805B19;
-  font-weight: bold;
-  font-size: 15px;
-}
-
-.sidebar-footer {
-  font-size: 12px;
-  line-height: 1.8;
-  color: #827B6E;
-}
-
-/* MAIN CONTENT */
-
 .levels-main {
-  flex: 1;
   min-width: 0;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -160,16 +37,6 @@ button {
 .levels-heading p {
   color: #777065;
   font-size: 13px;
-}
-
-.admin-badge {
-  background: #BCEBDD;
-  color: #176B57;
-  border: 1px solid #8FD9C4;
-  padding: 9px 17px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: bold;
 }
 
 /* CONTENT */
@@ -482,29 +349,9 @@ button {
   font-size: 19px;
 }
 
-/* OTHER PAGE */
-
-.other-page {
-  padding: 35px;
-}
-
-.other-page button {
-  margin-top: 20px;
-  padding: 12px 20px;
-  background: #D29A08;
-  color: white;
-  border: none;
-  border-radius: 8px;
-}
-
 /* TABLET */
 
 @media (max-width: 900px) {
-  .sidebar {
-    width: 220px;
-    min-width: 220px;
-  }
-
   .levels-content {
     padding: 25px 22px;
   }
@@ -513,60 +360,9 @@ button {
 /* MOBILE */
 
 @media (max-width: 600px) {
-  .levels-app {
-    flex-direction: column;
-    height: 100vh;
-  }
-
-  .sidebar {
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    padding: 10px;
-    border-right: none;
-    border-bottom: 1px solid #E5E0D5;
-  }
-
-  .brand {
-    margin-bottom: 10px;
-  }
-
-  .moon {
-    font-size: 25px;
-  }
-
-  .brand h2 {
-    font-size: 17px;
-  }
-
-  .sidebar-menu {
-    flex-direction: row;
-    gap: 5px;
-    overflow-x: auto;
-  }
-
-  .menu-item {
-    flex: 1;
-    min-width: max-content;
-    justify-content: center;
-    padding: 10px;
-    gap: 5px;
-    font-size: 11px;
-  }
-
-  .menu-item span {
-    font-size: 15px;
-  }
-
-  .sidebar-logout,
-  .sidebar-footer {
-    display: none;
-  }
-
   .levels-main {
-    flex: 1;
     min-height: 0;
-    height: auto;
+    height: 100dvh;
   }
 
   .levels-header {
@@ -580,11 +376,6 @@ button {
   }
 
   .levels-heading p {
-    font-size: 11px;
-  }
-
-  .admin-badge {
-    padding: 7px 12px;
     font-size: 11px;
   }
 

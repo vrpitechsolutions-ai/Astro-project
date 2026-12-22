@@ -6,7 +6,7 @@ import Livecalls from './features/screens/Livecalls';
 import PayoutsDue from './features/screens/PayoutsDue';
 import Ranking from './features/screens/Ranking';
 
-const Levels = lazy(() => import('./features/screens/Levels'));
+const Level = lazy(() => import('./features/screens/Level'));
 const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'));
 const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
 
@@ -49,7 +49,7 @@ export function App() {
   if (screen === 'levels') {
     return (
       <Suspense fallback={null}>
-        <Levels />
+        <Level onNavigate={navigate} />
       </Suspense>
     );
   }

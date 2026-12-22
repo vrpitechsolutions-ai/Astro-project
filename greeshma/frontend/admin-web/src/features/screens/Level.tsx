@@ -1,6 +1,8 @@
 
 import React, { useState } from "react";
-import "../../styles/levels.css";
+import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { Sidebar } from "../components/Sidebar";
+import "../../styles/level.css";
 
 interface Level {
   id: number;
@@ -8,6 +10,10 @@ interface Level {
   price: number;
   requirement: string;
   color: string;
+}
+
+interface LevelProps {
+  onNavigate: (tab: NavTab) => void;
 }
 
 const initialLevels: Level[] = [
@@ -34,8 +40,7 @@ const initialLevels: Level[] = [
   },
 ];
 
-export default function Levels() {
-  const [activePage, setActivePage] = useState("Levels");
+export default function Level({ onNavigate }: LevelProps) {
   const [levels, setLevels] = useState(initialLevels);
   const [autoPromotion, setAutoPromotion] = useState(false);
   const [editingLevel, setEditingLevel] = useState<Level | null>(null);
@@ -43,15 +48,6 @@ export default function Levels() {
   const [editPrice, setEditPrice] = useState("");
   const [editRequirement, setEditRequirement] = useState("");
   const [toast, setToast] = useState("");
-
-  const navigation = [
-    { icon: "▦", name: "Dashboard" },
-    { icon: "☎", name: "Live" },
-    { icon: "♧", name: "Astrologers" },
-    { icon: "▣", name: "Finance" },
-    { icon: "♧", name: "Alerts" },
-    { icon: "★", name: "Levels" },
-  ];
 
   const showToast = (message: string) => {
     setToast(message);
@@ -97,57 +93,14 @@ export default function Levels() {
     showToast("Payout settings saved successfully!");
   };
 
-  const handleLogout = () => {
-    if (window.confirm("Are you sure you want to logout?")) {
-      window.location.href = "/login";
-    }
-  };
-
   return (
-    <div className="levels-app">
-
-      {/* SIDEBAR */}
-
-      <aside className="sidebar">
-
-        <div className="brand">
-          <div className="moon">☾</div>
-          <h2>
-            Astro<span>Connect</span>
-          </h2>
-        </div>
-
-        <nav className="sidebar-menu">
-          {navigation.map((item) => (
-            <button
-              key={item.name}
-              className={`menu-item ${
-                activePage === item.name ? "menu-active" : ""
-              }`}
-              onClick={() => setActivePage(item.name)}
-            >
-              <span>{item.icon}</span>
-              {item.name}
-            </button>
-          ))}
-        </nav>
-
-        <button
-          className="sidebar-logout"
-          onClick={handleLogout}
-        >
-          ↪ Logout
-        </button>
-
-        <div className="sidebar-footer">
-          AstroConnect v1.0
-          <br />
-          December 2026
-        </div>
-
-      </aside>
-
-      {/* MAIN CONTENT */}
+    <div className="web-shell">
+      <Sidebar
+        liveCount={86}
+        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        activeTab="levels"
+        onNavigate={onNavigate}
+      />
 
       <main className="levels-main">
 
@@ -155,9 +108,8 @@ export default function Levels() {
 
         <header className="levels-header">
           <div className="levels-heading">
-            <span>←</span>
             <div>
-              <h2>{activePage}</h2>
+              <h2>Levels</h2>
               <p>Payout slabs & promotion rules</p>
             </div>
           </div>
@@ -165,9 +117,7 @@ export default function Levels() {
           <span className="admin-badge">ADMIN</span>
         </header>
 
-        {activePage === "Levels" ? (
-
-          <>
+        <>
 
             {/* LEVEL CARDS */}
 
@@ -253,19 +203,7 @@ export default function Levels() {
               </button>
             </div>
 
-          </>
-
-        ) : (
-
-          <div className="other-page">
-            <h2>{activePage}</h2>
-            <p>Selected {activePage} section.</p>
-            <button onClick={() => setActivePage("Levels")}>
-              Back to Levels
-            </button>
-          </div>
-
-        )}
+        </>
 
       </main>
 
