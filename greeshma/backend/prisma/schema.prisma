@@ -16,6 +16,9 @@ enum Role {
 enum UserStatus {
   ACTIVE
   BLOCKED
+  INACTIVE
+  SUSPENDED
+  DELETED
 }
 
 enum OtpPurpose {
@@ -156,6 +159,7 @@ enum LedgerType {
   ASTROLOGER_CREDIT
   FIRST_CALL_BONUS
   REFUND
+  ADMIN_CREDIT
 }
 
 enum QuotationStatus {
@@ -172,6 +176,8 @@ model User {
   avatarUrl       String?
   city            String?
   status          UserStatus         @default(ACTIVE)
+  city            String?
+  preferredLanguage String?
   timezone        String             @default("Asia/Kolkata")
   dob             String?
   birthTime       String?
@@ -219,6 +225,8 @@ model Astrologer {
   languages             String[]                   @default(["English", "Hindi"])
   specialities          String[]                   @default(["Vedic", "Kundali"])
   level                 AstrologerLevel            @default(ASSOCIATE)
+  pendingLevel          AstrologerLevel?
+  rejectedPromotionLevel AstrologerLevel?
   status                AstrologerStatus           @default(PENDING)
   rating                Float                      @default(5.0)
   totalCalls            Int                        @default(0)
@@ -261,6 +269,21 @@ model Admin {
   name             String
   twoFactorEnabled Boolean  @default(true)
   createdAt        DateTime @default(now())
+  auditLogs        AdminAuditLog[]
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      Admin    @relation(fields: [adminId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId, createdAt])
+  @@index([adminId, createdAt])
 }
 
 model WalletLedger {
@@ -363,12 +386,14 @@ model PlatformSettings {
   baseRatePerMin       Float    @default(10)
   gstPercent           Float    @default(18)
   platformSplitPercent Float    @default(50)
+  lowBalanceThreshold  Float    @default(50)
+  rateIsGstInclusive   Boolean  @default(false)
   newUserOfferMinutes  Int      @default(5)
   newUserOfferPrice    Float    @default(5)
   firstCallGuarantee   Float    @default(10)
-  associatePayout      Float    @default(4)
-  seniorPayout         Float    @default(5)
-  expertPayout         Float    @default(6)
+  firstCallGuaranteeMinutes Int @default(5)
+  lowBalanceWarningSeconds  Int @default(240)
+  promotionRequiresApproval Boolean @default(true)
   currency             String   @default("INR")
   supportEmail         String   @default("support@astroconnect.in")
   supportPhone         String   @default("+91 80000 00000")
@@ -378,6 +403,19 @@ model PlatformSettings {
   lowBalanceWarnMinutes Int     @default(2)
   minRechargeAmount    Float    @default(50)
   updatedAt            DateTime @updatedAt
+}
+
+model Level {
+  id           String          @id @default(uuid())
+  code         AstrologerLevel @unique
+  name         String
+  rank         Int             @unique
+  payoutPerMin Float           @default(0)
+  minCalls     Int             @default(0)
+  minRating    Float           @default(0)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 }
 
 model OtpVerification {
