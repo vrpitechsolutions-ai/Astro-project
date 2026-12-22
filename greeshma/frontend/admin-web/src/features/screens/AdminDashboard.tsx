@@ -194,7 +194,7 @@ export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboa
               <div className="row-name" style={{ fontWeight: 700 }}>
                 Kamal Patel
               </div>
-              <div className="subview-subtitle">Sentinel Super Admin · Shift Active</div>
+              <div className="subview-subtitle">AstroConnect Super Admin · Shift Active</div>
             </div>
           </div>
           <div className="list-rows">
@@ -204,7 +204,7 @@ export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboa
             </div>
             <div className="list-row">
               <span className="subview-subtitle">Application mode</span>
-              <span className="metric-sub">Web Console</span>
+              <span className="metric-sub">Admin Console</span>
             </div>
             <div className="list-row">
               <span className="subview-subtitle">Monitored channels</span>

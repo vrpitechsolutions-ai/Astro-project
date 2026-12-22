@@ -15,11 +15,11 @@ export function Header({
     <header className="top-header">
       <div className="header-context">
         <div className="header-breadcrumb">
-          <span>Sentinel</span>
+          <span>AstroConnect</span>
           <span aria-hidden="true">/</span>
           <span>Overview</span>
         </div>
-        <h1 className="header-page-title">Operations Dashboard</h1>
+        <h1 className="header-page-title">Admin Dashboard</h1>
       </div>
 
       <div className="header-actions">

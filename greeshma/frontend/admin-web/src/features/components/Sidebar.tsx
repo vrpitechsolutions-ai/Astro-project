@@ -5,7 +5,6 @@ import {
   FinanceIcon,
   PhoneMonitorIcon,
   RankingsIcon,
-  ShieldLogoIcon,
 } from './Icons';
 
 interface SidebarProps {
@@ -37,14 +36,16 @@ export function Sidebar({
         <div className="sidebar-brand">
           <div className="brand-group">
             <div className="brand-logo-box" aria-hidden="true">
-              <ShieldLogoIcon />
+              <img src="/logo.png" alt="" className="brand-logo-img" />
             </div>
             <div className="brand-text-group">
               <div className="brand-title">AstroConnect</div>
-              <div className="brand-subtitle">Admin Console</div>
+              <div className="brand-meta-row">
+                <span className="brand-subtitle">Admin Console</span>
+                <span className="admin-badge">ADMIN</span>
+              </div>
             </div>
           </div>
-          <span className="admin-badge">ADMIN</span>
         </div>
 
         <div>

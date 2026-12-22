@@ -203,7 +203,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'n1',
     title: '2 astrologers with rating drop',
-    detail: 'Pt. Raghav (-0.5) and Mahesh V. (-0.5) flagged by Sentinel QA.',
+    detail: 'Pt. Raghav (-0.5) and Mahesh V. (-0.5) flagged by AstroConnect QA.',
     timeAgo: '6m ago',
     unread: true,
     tone: 'warning',

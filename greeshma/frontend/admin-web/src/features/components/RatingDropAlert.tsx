@@ -14,7 +14,7 @@ export function RatingDropAlert({ count, onClick }: RatingDropAlertProps) {
         <WarningTriangleIcon />
         <span className="alert-banner-text">
           {count} {count === 1 ? 'astrologer' : 'astrologers'} with rating drop — flagged by
-          Sentinel QA
+          AstroConnect QA
         </span>
       </span>
       <span className="alert-banner-cta">
