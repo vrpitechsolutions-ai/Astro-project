@@ -1,4 +1,3 @@
-CREATE TYPE "UserStatus" AS ENUM ('ACTIVE', 'INACTIVE', 'SUSPENDED', 'DELETED');
 CREATE TYPE "OtpPurpose" AS ENUM ('LOGIN', 'SIGNUP');
 CREATE TYPE "DevicePlatform" AS ENUM ('IOS', 'ANDROID', 'WEB');
 CREATE TYPE "DocumentType" AS ENUM ('ID_PROOF', 'CERTIFICATE', 'DEGREE', 'PHOTO', 'OTHER');
@@ -20,7 +19,6 @@ ALTER TYPE "ConsultationStatus" ADD VALUE 'REJECTED';
 ALTER TABLE "User"
   ADD COLUMN "email" TEXT,
   ADD COLUMN "avatarUrl" TEXT,
-  ADD COLUMN "status" "UserStatus" NOT NULL DEFAULT 'ACTIVE',
   ADD COLUMN "timezone" TEXT NOT NULL DEFAULT 'Asia/Kolkata',
   ADD COLUMN "birthLat" DOUBLE PRECISION,
   ADD COLUMN "birthLng" DOUBLE PRECISION,
@@ -310,7 +308,6 @@ CREATE TABLE "KundaliRecord" (
 );
 
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
-CREATE INDEX "User_status_createdAt_idx" ON "User"("status", "createdAt");
 CREATE UNIQUE INDEX "Astrologer_expertId_key" ON "Astrologer"("expertId");
 CREATE INDEX "Astrologer_status_isOnline_priorityScore_idx" ON "Astrologer"("status", "isOnline", "priorityScore");
 CREATE INDEX "WalletLedger_userId_createdAt_idx" ON "WalletLedger"("userId", "createdAt");
