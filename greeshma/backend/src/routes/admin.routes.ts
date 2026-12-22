@@ -1,17 +1,17 @@
 ﻿import { Router } from 'express';
 import { z } from 'zod';
+import { adminController } from '../controllers/admin.controller';
 import { adminLevelsController } from '../controllers/adminlevels.controller';
 import { adminSettingsController } from '../controllers/adminsettings.controller';
+import { adminUserController } from '../controllers/adminUser.Controller';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 import { getLevels, getPlatformSettings } from '../services/platform-settings.service';
-import { adminUserController } from '../controllers/adminUser.Controller';
 
 const router = Router();
 
 // Admin authentication
 router.use(authenticate, requireRole('ADMIN'));
-
 
 const promotionDecisionSchema = z.object({
   decision: z.enum(['APPROVE', 'REJECT']),
@@ -22,9 +22,10 @@ function levelRank(level: 'ASSOCIATE' | 'SENIOR' | 'EXPERT') {
 }
 
 // ======================================
-// ADMIN DASHBOARD STATISTICS
+// ADMIN DASHBOARD & LIVE MONITOR
 // ======================================
 
+router.get('/dashboard', adminController.getDashboard);
 
 router.get('/stats', async (_req, res) => {
   const [users, astrologers, consultations, revenue] = await Promise.all([
@@ -46,52 +47,38 @@ router.get('/stats', async (_req, res) => {
   });
 });
 
+router.get('/live-monitor', adminController.getLiveMonitor);
+router.get('/live-monitor/:id', adminController.getLiveCallDetails);
+router.post('/live-monitor/:id/end', adminController.forceEndLiveCall);
+
 // ======================================
 // USER MANAGEMENT
 // ======================================
 
-// GET - All users and filtered users
-router.get('/users', adminUserController.getFilteredUsers);
-
-// GET - Low balance users
+router.get('/users', adminController.listUsers);
 router.get('/users/low-balance', adminUserController.getLowBalanceUsers);
-
-// POST - Create a new user
 router.post('/users', adminUserController.createUser);
 
 router.get('/users/:id/consultations', adminUserController.getUserConsultations);
 router.get('/users/:id/transactions', adminUserController.getUserTransactions);
 router.get('/users/:id/summaries', adminUserController.getUserSummaries);
 router.patch('/users/:id/video-access', adminUserController.updateVideoAccess);
-router.patch('/users/:id/status', adminUserController.updateUserStatus);
+router.patch('/users/:id/status', adminController.updateUserStatus);
+router.post('/users/:id/wallet-adjust', adminController.adjustUserWallet);
 router.post('/users/:id/wallet-credits', adminUserController.addWalletCredit);
 
-// GET - Individual user details
-router.get('/users/:id', adminUserController.getUserById);
-// PUT - Update user profile
+router.get('/users/:id', adminController.getUserDetails);
 router.put('/users/:id', adminUserController.updateUser);
+
 // ======================================
-// ASTROLOGER MANAGEMENT
+// ASTROLOGER MANAGEMENT & VERIFICATION
 // ======================================
 
-router.get('/astrologers', async (_req, res) => {
-  const list = await prisma.astrologer.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
-
-  res.json(list);
-});
-
-router.patch('/astrologers/:id/status', async (req, res) => {
-  const { status, level } = req.body;
-
-  const astro = await prisma.astrologer.update({
-    where: { id: req.params.id },
-    data: { status, level },
-  });
-
-  res.json(astro);
-});
+router.get('/astrologers', adminController.listAstrologers);
+router.get('/astrologers/:id', adminController.getAstrologerDetails);
+router.patch('/astrologers/:id/status', adminController.updateAstrologerStatus);
+router.patch('/astrologers/:id/config', adminController.updateAstrologerConfig);
+router.patch('/astrologers/documents/:docId', adminController.reviewAstrologerDocument);
 
 // ======================================
 // CONSULTATION MANAGEMENT
@@ -115,8 +102,10 @@ router.get('/consultations', async (_req, res) => {
 });
 
 // ======================================
-// FINANCE / GST REPORT
+// FINANCE, PAYOUTS & GST REPORT
 // ======================================
+
+router.get('/finance', adminController.getFinance);
 
 router.get('/finance/gst-report', async (_req, res) => {
   const rows = await prisma.walletLedger.findMany({
@@ -146,9 +135,30 @@ router.get('/finance/gst-report', async (_req, res) => {
     .send(csv);
 });
 
+router.get('/payouts', adminController.listPayouts);
+router.patch('/payouts/:id', adminController.updatePayoutStatus);
 
-router.get('/settings', adminSettingsController.get);
+// ======================================
+// REMEDIES & SUPPORT TICKETS
+// ======================================
+
+router.get('/remedies', adminController.getRemedies);
+router.post('/remedies', adminController.createRemedy);
+router.patch('/remedies/:id', adminController.updateRemedy);
+
+router.get('/support-tickets', adminController.listSupportTickets);
+router.post('/support-tickets/:id/reply', adminController.replySupportTicket);
+router.patch('/support-tickets/:id/status', adminController.updateSupportTicketStatus);
+
+// ======================================
+// SETTINGS, LEVELS, RANKING & AUDIT LOGS
+// ======================================
+
+router.get('/settings', adminController.getSettings);
+router.patch('/settings', adminController.updateSettings);
 router.put('/settings', adminSettingsController.update);
+router.get('/audit-logs', adminController.getAuditLogs);
+
 router.get('/levels', adminLevelsController.get);
 router.put('/levels', adminLevelsController.update);
 
