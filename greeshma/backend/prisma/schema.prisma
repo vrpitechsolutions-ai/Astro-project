@@ -15,9 +15,7 @@ enum Role {
 
 enum UserStatus {
   ACTIVE
-  INACTIVE
-  SUSPENDED
-  DELETED
+  BLOCKED
 }
 
 enum OtpPurpose {
@@ -172,6 +170,7 @@ model User {
   name            String?
   email           String?            @unique
   avatarUrl       String?
+  city            String?
   status          UserStatus         @default(ACTIVE)
   timezone        String             @default("Asia/Kolkata")
   dob             String?
@@ -322,6 +321,7 @@ model Consultation {
   astrologerNotes   String?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+
   quotations        RemedyQuotation[]
   events            ConsultationEvent[]
   messages          ChatMessage[]
