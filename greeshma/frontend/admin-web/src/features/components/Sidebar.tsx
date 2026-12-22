@@ -1,0 +1,107 @@
+import { NavTab } from '../../data/mockData';
+import {
+  AstrologersIcon,
+  DashboardGridIcon,
+  FinanceIcon,
+  PhoneMonitorIcon,
+  ShieldLogoIcon,
+} from './Icons';
+
+interface SidebarProps {
+  liveCount: number;
+  flaggedCount: number;
+  onOpenProfile: () => void;
+}
+
+const NAV_ITEMS: { id: NavTab; label: string }[] = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'monitor', label: 'Live Monitor' },
+  { id: 'astrologers', label: 'Astrologers' },
+  { id: 'finance', label: 'Finance' },
+];
+
+export function Sidebar({
+  liveCount,
+  flaggedCount,
+  onOpenProfile,
+}: SidebarProps) {
+  return (
+    <aside className="web-sidebar" aria-label="Workspace navigation">
+      <div className="sidebar-top">
+        <div className="sidebar-brand">
+          <div className="brand-group">
+            <div className="brand-logo-box" aria-hidden="true">
+              <ShieldLogoIcon />
+            </div>
+            <div className="brand-text-group">
+              <div className="brand-title">Sentinel</div>
+              <div className="brand-subtitle">Web Console</div>
+            </div>
+          </div>
+          <span className="admin-badge">ADMIN</span>
+        </div>
+
+        <div>
+          <div className="sidebar-section-label">Operations</div>
+          <nav className="sidebar-nav" aria-label="Primary navigation">
+            {NAV_ITEMS.map((item) => {
+              const active = item.id === 'dashboard';
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={item.label}
+                  disabled={!active}
+                  className={`sidebar-nav-item ${active ? 'sidebar-nav-item--active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <span className="sidebar-nav-left">
+                    {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
+                    {item.id === 'monitor' && <PhoneMonitorIcon active={active} />}
+                    {item.id === 'astrologers' && <AstrologersIcon active={active} />}
+                    {item.id === 'finance' && <FinanceIcon active={active} />}
+                    <span className="sidebar-nav-label">{item.label}</span>
+                  </span>
+
+                  {item.id === 'monitor' && (
+                    <span className="sidebar-count-pill sidebar-count-pill--live tabular-nums">
+                      {liveCount}
+                    </span>
+                  )}
+                  {item.id === 'astrologers' && flaggedCount > 0 && (
+                    <span className="sidebar-count-pill sidebar-count-pill--warn tabular-nums">
+                      {flaggedCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
+
+      <div className="sidebar-footer">
+        <div className="sidebar-status-box">
+          <div className="sidebar-status-row">
+            <span className="live-dot live-dot--pulse" aria-hidden="true" />
+            <span>Sentinel QA Active</span>
+          </div>
+          <div className="sidebar-status-sub">Audio · Chat · Video channels</div>
+        </div>
+
+        <button
+          type="button"
+          className="sidebar-profile-btn"
+          aria-label="Open admin profile Kamal Patel"
+          onClick={onOpenProfile}
+        >
+          <span className="avatar-btn">KP</span>
+          <div className="sidebar-profile-meta">
+            <div className="sidebar-profile-name">Kamal Patel</div>
+            <div className="sidebar-profile-role">Super Admin · Active</div>
+          </div>
+        </button>
+      </div>
+    </aside>
+  );
+}
