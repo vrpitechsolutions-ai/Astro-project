@@ -1,6 +1,6 @@
 
 import React, { useState } from "react";
-import "../../styles/astrologerAlert.css";
+import "./App.css";
 
 type AlertType = "Amber" | "Red";
 
