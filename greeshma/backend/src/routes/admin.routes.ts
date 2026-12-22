@@ -180,62 +180,25 @@ router.patch('/levels/promotions/:id', async (req, res) => {
       : { pendingLevel: null, rejectedPromotionLevel: astrologer.pendingLevel },
   });
   return res.json(updated);
-
-// ======================================
-// PLATFORM SETTINGS
-// ======================================
-
-router.get('/settings', async (_req, res) => {
-  const s = await prisma.platformSettings.upsert({
-    where: { id: 'default' },
-    update: {},
-    create: { id: 'default' },
-  });
-
-  res.json(s);
 });
-
-router.put('/settings', async (req, res) => {
-  const s = await prisma.platformSettings.upsert({
-    where: { id: 'default' },
-    update: req.body,
-    create: { id: 'default', ...req.body },
-  });
-
-  res.json(s);
-
-});
-
-// ======================================
-// ASTROLOGER RANKING
-// ======================================
 
 router.post('/ranking/recompute', async (_req, res) => {
-
-  // 40% engagement + 20% rating + 20% onboarding(profile completeness) + 20% recency
   const [astros, settings, levels] = await Promise.all([
     prisma.astrologer.findMany(),
     getPlatformSettings(),
     getLevels(),
   ]);
 
-  const astros = await prisma.astrologer.findMany();
-
-
   for (const a of astros) {
     const engagement = Math.min(a.totalCalls / 100, 1) * 40;
     const rating = (a.rating / 5) * 20;
     const onboarding = (a.name && a.email ? 20 : 10);
-
     const days = (Date.now() - a.updatedAt.getTime()) /
       (1000 * 60 * 60 * 24);
-
     const recency = Math.max(0, 20 - days);
-
     const score = +(engagement + rating + onboarding + recency).toFixed(2);
-
     const senior = levels.find(level => level.code === 'SENIOR');
-   const expert = levels.find(level => level.code === 'EXPERT');
+    const expert = levels.find(level => level.code === 'EXPERT');
     const targetLevel = expert && a.totalCalls >= expert.minCalls && a.rating >= expert.minRating
       ? 'EXPERT'
       : senior && a.totalCalls >= senior.minCalls && a.rating >= senior.minRating
@@ -259,29 +222,15 @@ router.post('/ranking/recompute', async (_req, res) => {
       level = targetLevel;
       pendingLevel = null;
       rejectedPromotionLevel = null;
-
-
-    let level = a.level;
-
-    if (score >= 80 && a.rating >= 4.5) {
-      level = 'EXPERT';
-    } else if (score >= 50) {
-      level = 'SENIOR';
-    } else {
-      level = 'ASSOCIATE';
     }
 
     await prisma.astrologer.update({
       where: { id: a.id },
       data: { priorityScore: score, level, pendingLevel, rejectedPromotionLevel },
-      data: { priorityScore: score, level },
     });
   }
 
-  res.json({
-    message: 'Ranking recomputed',
-    count: astros.length,
-  });
+  res.json({ message: 'Ranking recomputed', count: astros.length });
 });
 
 export default router;

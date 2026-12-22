@@ -1,5 +1,5 @@
-import { PlatformSettings } from '@prisma/client';
 import { z } from 'zod';
+import { Response } from 'express';
 import { asyncRoute } from '../lib/http';
 import { adminLevelsRepository } from '../repositories/adminlevels.repository';
 import { adminSettingsRepository } from '../repositories/adminsettings.repository';
@@ -27,7 +27,7 @@ function configuredLevels(levels: Awaited<ReturnType<typeof getLevels>>) {
 }
 
 function levelSettingsResponse(
-  settings: PlatformSettings,
+  settings: Awaited<ReturnType<typeof adminSettingsRepository.get>>,
   levels: Awaited<ReturnType<typeof getLevels>>,
   pendingPromotionsCount: number,
   config: NonNullable<ReturnType<typeof configuredLevels>>,
@@ -46,7 +46,7 @@ function levelSettingsResponse(
   };
 }
 
-function requiredLevelConfigurationError(res: import('express').Response) {
+function requiredLevelConfigurationError(res: Response) {
   return res.status(500).json({ error: 'Required level configuration is missing' });
 }
 
@@ -79,6 +79,7 @@ export const adminLevelsController = {
     const seniorMinRating = parsed.data.seniorMinRating ?? config.senior.minRating;
     const expertMinCalls = parsed.data.expertMinCalls ?? config.expert.minCalls;
     const expertMinRating = parsed.data.expertMinRating ?? config.expert.minRating;
+
     if (expertMinCalls <= seniorMinCalls || expertMinRating < seniorMinRating) {
       return res.status(400).json({
         error: 'Expert thresholds must exceed senior call threshold and meet or exceed its rating threshold',
@@ -107,9 +108,10 @@ export const adminLevelsController = {
 
     const settings = parsed.data.promotionRequiresApproval !== undefined
       ? await adminSettingsRepository.update({
-          promotionRequiresApproval: parsed.data.promotionRequiresApproval,
-        })
+        promotionRequiresApproval: parsed.data.promotionRequiresApproval,
+      })
       : await adminSettingsRepository.get();
+
     const [levels, pendingPromotionsCount] = await Promise.all([
       getLevels(true),
       adminLevelsRepository.countPendingPromotions(),

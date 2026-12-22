@@ -1,4 +1,3 @@
-import { PlatformSettings } from '@prisma/client';
 import { z } from 'zod';
 import { asyncRoute } from '../lib/http';
 import { adminSettingsRepository } from '../repositories/adminsettings.repository';
@@ -18,7 +17,7 @@ const settingsUpdateSchema = z.object({
   message: 'Provide at least one setting to update',
 });
 
-function settingsResponse(settings: PlatformSettings) {
+function settingsResponse(settings: Awaited<ReturnType<typeof adminSettingsRepository.get>>) {
   return {
     ...settings,
     revenueSplit: {
