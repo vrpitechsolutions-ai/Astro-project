@@ -1,14 +1,15 @@
 ﻿import { Router } from 'express';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
+import { getLevels } from '../services/platform-settings.service';
 
 const router = Router();
 const GST = 0.18;
 
-function payoutPerMin(level: string) {
-  if (level === 'EXPERT') return 6;
-  if (level === 'SENIOR') return 5;
-  return 4; // ASSOCIATE
+function payoutPerMin(level: string, levels: Awaited<ReturnType<typeof getLevels>>) {
+  return levels.find(item => item.code === level)?.payoutPerMin
+    ?? levels.find(item => item.code === 'ASSOCIATE')?.payoutPerMin
+    ?? 0;
 }
 
 const activeInclude = {
@@ -51,7 +52,8 @@ router.post('/:id/end', authenticate, async (req, res) => {
   const gstAmount = +(baseCharge * GST).toFixed(2);
   const total = +(baseCharge + gstAmount).toFixed(2);
 
-  const perMin = payoutPerMin(c.astrologer.level);
+  const levels = await getLevels();
+  const perMin = payoutPerMin(c.astrologer.level, levels);
   let astrologerEarning = +(minutes * perMin);
   // First-call guarantee
   if (!c.astrologer.isFirstCallDone) {
