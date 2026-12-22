@@ -1,40 +1,21 @@
-:root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #2e2a22;
-  background: #faf7f0;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background: #faf7f0;
-}
-
-button,
-input {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-.app-shell {
+.finance-screen {
   display: flex;
   flex-direction: column;
-  width: min(100%, 430px);
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0 auto;
-  padding-bottom: 60px;
+  width: 100%;
+  min-height: 100%;
+  flex: 1;
   background: #faf7f0;
+}
+
+.web-main.finance-route-main {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .finance-header,
@@ -533,58 +514,7 @@ button {
   letter-spacing: 0.04em;
 }
 
-.bottom-navigation {
-  position: fixed;
-  z-index: 2;
-  right: 0;
-  bottom: 0;
-  left: 50%;
-  display: grid;
-  width: min(100%, 430px);
-  height: 60px;
-  grid-template-columns: repeat(5, 1fr);
-  transform: translateX(-50%);
-  border-top: 1px solid #e8e0cf;
-  background: #fff;
-}
-
-.nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  color: #675f52;
-  font-size: 9px;
-}
-
-.nav-icon {
-  display: grid;
-  min-width: 31px;
-  min-height: 20px;
-  place-items: center;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.nav-item-active {
-  color: #28241c;
-}
-
-.nav-item-active .nav-icon {
-  background: #ffe5a0;
-  color: #a66e00;
-}
-
 @media (min-width: 1024px) {
-  .app-shell {
-    width: 100%;
-    max-width: none;
-    padding: 0 0 0 232px;
-  }
-
   .finance-header,
   .payout-header {
     min-height: 76px;
@@ -831,55 +761,4 @@ button {
     grid-column: 1 / -1;
   }
 
-  .bottom-navigation {
-    top: 0;
-    right: auto;
-    bottom: 0;
-    left: 0;
-    width: 232px;
-    height: 100vh;
-    height: 100dvh;
-    grid-template-columns: 1fr;
-    grid-auto-rows: 52px;
-    align-content: start;
-    gap: 4px;
-    padding: 24px 12px;
-    transform: none;
-    border-top: 0;
-    border-right: 1px solid #e8e0cf;
-  }
-
-  .bottom-navigation::before {
-    content: 'AstroConnect';
-    padding: 12px 12px 28px;
-    color: #80600e;
-    font-size: 19px;
-    font-weight: 700;
-  }
-
-  .nav-item {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 0 10px;
-    border-radius: 10px;
-    font-size: 13px;
-  }
-
-  .nav-icon {
-    width: 32px;
-    min-height: 32px;
-    font-size: 17px;
-  }
-
-  .nav-item-active {
-    background: #fff3d4;
-    color: #8c6200;
-    font-weight: 600;
-  }
-
-  .nav-item-active .nav-icon {
-    background: transparent;
-    color: #a66e00;
-  }
 }

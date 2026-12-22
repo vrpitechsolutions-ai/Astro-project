@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { downloadCsv } from '../../utils/csv.js';
+import '../../styles/finance.css';
 
 type Payout = {
   id: string;
@@ -71,7 +72,7 @@ export default function PayoutsDue({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <>
+    <div className="finance-screen">
       <header className="payout-header">
         <button className="back-button" onClick={onBack} type="button" aria-label="Back to Finance">
           ←
@@ -130,6 +131,6 @@ export default function PayoutsDue({ onBack }: { onBack: () => void }) {
         </button>
         {notice && <p className="finance-notice" role="status">{notice}</p>}
       </div>
-    </>
+    </div>
   );
 }

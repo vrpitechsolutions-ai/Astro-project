@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AstrologersCard } from '../components/AstrologersCard';
 import { DetailModal } from '../components/DetailModal';
 import { Header } from '../components/Header';
@@ -20,6 +21,13 @@ import {
   REVENUE_7_DAYS,
   TOP_RATED_ASTROLOGERS,
 } from '../../data/mockData';
+import type { NavTab } from '../../data/mockData';
+
+interface AdminDashboardProps {
+  activeNav: NavTab;
+  onNavigate: (tab: NavTab) => void;
+  children?: ReactNode;
+}
 
 type ModalState =
   | { kind: 'rating-drops' }
@@ -29,7 +37,7 @@ type ModalState =
   | { kind: 'call'; data: LiveCallEntry }
   | null;
 
-export function AdminDashboard() {
+export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboardProps) {
   const [elapsedDelta, setElapsedDelta] = useState(0);
   const [modal, setModal] = useState<ModalState>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
@@ -52,74 +60,82 @@ export function AdminDashboard() {
       <Sidebar
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        activeTab={activeNav}
+        onNavigate={onNavigate}
         onOpenProfile={() => setModal({ kind: 'profile' })}
       />
 
       <div className="web-workspace">
-        <Header
-          unreadCount={unreadCount}
-          onOpenNotifications={() => setModal({ kind: 'notifications' })}
-          onOpenProfile={() => setModal({ kind: 'profile' })}
-        />
-
-        <main className="web-main">
-          <KpiStrip metrics={KPI_METRICS} />
-
-          <RatingDropAlert
-            count={RATING_DROP_ASTROLOGERS.length}
-            onClick={() => setModal({ kind: 'rating-drops' })}
+        {!children && (
+          <Header
+            unreadCount={unreadCount}
+            onOpenNotifications={() => setModal({ kind: 'notifications' })}
+            onOpenProfile={() => setModal({ kind: 'profile' })}
           />
+        )}
 
-          <div className="dashboard-grid">
-            <div className="dashboard-col">
-              <RevenueChartCard data={REVENUE_7_DAYS} totalLabel="₹11.4L total" />
+        <main className={`web-main${children ? ' finance-route-main' : ''}`}>
+          {children ?? (
+            <>
+              <KpiStrip metrics={KPI_METRICS} />
 
-              <LiveCallsCard
-                calls={LIVE_CALLS}
-                elapsedDelta={elapsedDelta}
-                onSelectCall={(call) => setModal({ kind: 'call', data: call })}
-              />
-            </div>
-
-            <div className="dashboard-col">
-              <AstrologersCard
-                topRated={TOP_RATED_ASTROLOGERS}
-                mostAnalysed={MOST_ANALYSED_ASTROLOGERS}
-                onSelectAstrologer={(astro) => setModal({ kind: 'astrologer', data: astro })}
+              <RatingDropAlert
+                count={RATING_DROP_ASTROLOGERS.length}
+                onClick={() => setModal({ kind: 'rating-drops' })}
               />
 
-              <section className="surface-card" aria-label="QA watchlist">
-                <div className="card-header">
-                  <div>
-                    <h2 className="card-title">QA Watchlist</h2>
-                    <p className="card-subtitle">Recent rating drop alerts</p>
-                  </div>
+              <div className="dashboard-grid">
+                <div className="dashboard-col">
+                  <RevenueChartCard data={REVENUE_7_DAYS} totalLabel="₹11.4L total" />
+
+                  <LiveCallsCard
+                    calls={LIVE_CALLS}
+                    elapsedDelta={elapsedDelta}
+                    onSelectCall={(call) => setModal({ kind: 'call', data: call })}
+                  />
                 </div>
 
-                <div className="list-rows">
-                  {RATING_DROP_ASTROLOGERS.map((astro) => (
-                    <button
-                      key={astro.id}
-                      type="button"
-                      className="list-row list-row--interactive"
-                      style={{ display: 'block' }}
-                      onClick={() => setModal({ kind: 'astrologer', data: astro })}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                        <span className="row-name">{astro.name}</span>
-                        <span className="delta-badge tabular-nums">
-                          {astro.previousRating?.toFixed(1)} → {astro.rating.toFixed(1)}
-                        </span>
+                <div className="dashboard-col">
+                  <AstrologersCard
+                    topRated={TOP_RATED_ASTROLOGERS}
+                    mostAnalysed={MOST_ANALYSED_ASTROLOGERS}
+                    onSelectAstrologer={(astro) => setModal({ kind: 'astrologer', data: astro })}
+                  />
+
+                  <section className="surface-card" aria-label="QA watchlist">
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">QA Watchlist</h2>
+                        <p className="card-subtitle">Recent rating drop alerts</p>
                       </div>
-                      <div className="row-sub" style={{ whiteSpace: 'normal' }}>
-                        {astro.ratingDropReason}
-                      </div>
-                    </button>
-                  ))}
+                    </div>
+
+                    <div className="list-rows">
+                      {RATING_DROP_ASTROLOGERS.map((astro) => (
+                        <button
+                          key={astro.id}
+                          type="button"
+                          className="list-row list-row--interactive"
+                          style={{ display: 'block' }}
+                          onClick={() => setModal({ kind: 'astrologer', data: astro })}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                            <span className="row-name">{astro.name}</span>
+                            <span className="delta-badge tabular-nums">
+                              {astro.previousRating?.toFixed(1)} → {astro.rating.toFixed(1)}
+                            </span>
+                          </div>
+                          <div className="row-sub" style={{ whiteSpace: 'normal' }}>
+                            {astro.ratingDropReason}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
                 </div>
-              </section>
-            </div>
-          </div>
+              </div>
+            </>
+          )}
         </main>
       </div>
 

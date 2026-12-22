@@ -1,5 +1,6 @@
 import React, { useMemo, useState, type FormEvent } from 'react';
 import { downloadCsv } from '../../utils/csv.js';
+import '../../styles/finance.css';
 
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 type FinanceRules = {
@@ -124,7 +125,7 @@ export default function Finance({
   };
 
   return (
-    <>
+    <div className="finance-screen">
       <header className="finance-header">
         <h1>Finance</h1>
         <span className="admin-badge">ADMIN</span>
@@ -275,6 +276,6 @@ export default function Finance({
         )}
         {notice && <p className="finance-notice" role="status">{notice}</p>}
       </main>
-    </>
+    </div>
   );
 }

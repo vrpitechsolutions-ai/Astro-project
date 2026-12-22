@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
+import './styles/global.css';
+import App from './App.tsx';
 import AdminLogin from './app/AdminLogin';
 import AdminSignup from './app/AdminSignup';
-import './styles/global.css';
 
 function AdminWeb() {
   const [page, setPage] = useState<'login' | 'signup' | 'dashboard'>('login');

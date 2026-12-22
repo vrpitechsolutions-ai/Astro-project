@@ -10,6 +10,8 @@ import {
 interface SidebarProps {
   liveCount: number;
   flaggedCount: number;
+  activeTab: NavTab;
+  onNavigate: (tab: NavTab) => void;
   onOpenProfile: () => void;
 }
 
@@ -23,6 +25,8 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
 export function Sidebar({
   liveCount,
   flaggedCount,
+  activeTab,
+  onNavigate,
   onOpenProfile,
 }: SidebarProps) {
   return (
@@ -45,15 +49,17 @@ export function Sidebar({
           <div className="sidebar-section-label">Operations</div>
           <nav className="sidebar-nav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
-              const active = item.id === 'dashboard';
+              const active = item.id === activeTab;
+              const navigable = item.id === 'dashboard' || item.id === 'finance';
               return (
                 <button
                   key={item.id}
                   type="button"
                   title={item.label}
-                  disabled={!active}
+                  disabled={!navigable}
                   className={`sidebar-nav-item ${active ? 'sidebar-nav-item--active' : ''}`}
                   aria-current={active ? 'page' : undefined}
+                  onClick={() => onNavigate(item.id)}
                 >
                   <span className="sidebar-nav-left">
                     {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
