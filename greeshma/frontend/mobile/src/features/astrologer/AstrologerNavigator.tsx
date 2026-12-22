@@ -1,43 +1,344 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet, ScrollView, BackHandler } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet, ScrollView, BackHandler, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../../theme/colors';
 import { TopBar, Card, BottomNav, IconBadge } from '../../components/common/UI';
+import { apiClient } from '../../lib/api/client';
+import { astrologerService } from '../../services/astrologerService';
+import { consultationService } from '../../services/consultationService';
+import { remedyService } from '../../services/remedyService';
+import { supportService } from '../../services/supportService';
+import type { AppNotification, AstrologerMe, Availability, Consultation, ConsultationHistory, Earnings, Kundali, Message, Payout, Performance, Quotation, Remedy, Review, SupportConfig } from '../../lib/api/types';
 
 type AstroTab = 'Home' | 'Calls' | 'Earnings' | 'Profile';
 type ConsoleTab = 'Kundali' | 'AI Summary' | 'Notes' | 'Remedy';
 type SubScreen = 'main' | 'incoming' | 'console' | 'ended' | 'notifications' | 'payouts' | 'remedies' | 'availability' | 'performance' | 'support';
 
+type Settlement = {
+  total?: number;
+  minutes?: number;
+  astrologerEarning?: number;
+  firstCallBonus?: number;
+  offerApplied?: boolean;
+};
+
+function field(value: unknown, key: string): any {
+  return value && typeof value === 'object' ? (value as Record<string, any>)[key] : undefined;
+}
+
+function formatDate(value?: unknown) {
+  if (!value) return '';
+  const d = new Date(String(value));
+  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
 export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<AstroTab>('Home');
   const [screen, setScreen] = useState<SubScreen>('main');
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('Kundali');
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(false);
   const [audioOn, setAudioOn] = useState(true);
   const [chatOn, setChatOn] = useState(true);
   const [videoOn, setVideoOn] = useState(false);
   const [note, setNote] = useState('');
-  const [waiting, setWaiting] = useState([{ id: 1, name: 'Priya Sharma', topic: 'Career', type: 'Audio', wait: '0:23' }]);
+  const [remedyType, setRemedyType] = useState('Mantra');
+  const [aiSummary, setAiSummary] = useState('');
+  const [waiting, setWaiting] = useState<Consultation[]>([]);
+  const [activeConsultation, setActiveConsultation] = useState<Consultation | null>(null);
+  const [callHistory, setCallHistory] = useState<ConsultationHistory[]>([]);
+  const [liveKundali, setLiveKundali] = useState<Kundali | null>(null);
+  const [pastSummaries, setPastSummaries] = useState<ConsultationHistory[]>([]);
+  const [liveMessages, setLiveMessages] = useState<Message[]>([]);
+  const [consoleMessage, setConsoleMessage] = useState('');
+  const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [callFilter, setCallFilter] = useState<'All' | 'Audio' | 'Chat' | 'Video'>('All');
   const [editingProfile, setEditingProfile] = useState(false);
-  const [profile, setProfile] = useState({
-    name: 'Acharya Ravi',
-    level: 'Expert',
-    id: 'AST-0042',
-    specialities: 'Vedic Astrology, Prashna, Career & Marriage',
-    languages: 'Hindi, English, Sanskrit',
-    experience: '12 years',
-    bio: 'Jyotish Acharya specialising in planetary transits, Saturn dasha remedies, and practical career guidance.',
-    bank: 'HDFC ****4417 / UPI',
-  });
+  const [profile, setProfile] = useState<AstrologerMe | null>(null);
+  const [profileForm, setProfileForm] = useState({ name: '', specialities: '', languages: '', experienceYears: '', bio: '', bankOrUpi: '' });
+  const [performance, setPerformance] = useState<Performance | null>(null);
+  const [earnings, setEarnings] = useState<Earnings | null>(null);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [supportConfig, setSupportConfig] = useState<SupportConfig | null>(null);
   const [remediesTab, setRemediesTab] = useState<'Quotations' | 'Free remedies'>('Quotations');
   const [newQuotation, setNewQuotation] = useState(false);
   const [quotation, setQuotation] = useState({ name: '', amount: '', note: '' });
-  const [quotations, setQuotations] = useState([
-    { id: 'Q-1042', client: 'Priya S.', name: 'Shani Shanti', amount: 'Rs 12,100', status: 'Sent on WhatsApp' },
-    { id: 'Q-1041', client: 'Anita V.', name: 'Navagraha', amount: 'Rs 15,100', status: 'Paid' },
-    { id: 'Q-1040', client: 'Ramesh K.', name: 'Rudrabhishek', amount: 'Rs 13,100', status: 'Pending' },
-  ]);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
+  const [freeRemedies, setFreeRemedies] = useState<Remedy[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const showError = useCallback((err: unknown, title = 'Request failed') => {
+    const message = err instanceof Error ? err.message : typeof err === 'string' ? err : 'Please try again.';
+    Alert.alert(title, message);
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    const results = await Promise.allSettled([
+      astrologerService.getMe(),
+      astrologerService.getAvailability(),
+      astrologerService.getPerformance(),
+      astrologerService.getEarnings(),
+      astrologerService.getPayouts(),
+      astrologerService.getNotifications(),
+      consultationService.getQueue(),
+      consultationService.getActive(),
+      consultationService.list({ limit: 50 }),
+      remedyService.getSent(),
+      remedyService.getFree(),
+      supportService.getConfig('ASTROLOGER'),
+    ]);
+    const value = <T,>(index: number): T | undefined => {
+      const r = results[index];
+      return r && r.status === 'fulfilled' ? (r.value as T) : undefined;
+    };
+    const me = value<AstrologerMe>(0);
+    if (me) {
+      setProfile(me);
+      setProfileForm({
+        name: String(me.name || ''),
+        specialities: Array.isArray(me.specialities) ? me.specialities.join(', ') : '',
+        languages: Array.isArray(me.languages) ? me.languages.join(', ') : '',
+        experienceYears: me.experienceYears != null ? String(me.experienceYears) : '',
+        bio: String(me.bio || ''),
+        bankOrUpi: String(me.bankOrUpi || ''),
+      });
+    }
+    const avail = value<Availability>(1);
+    if (avail) {
+      setIsOnline(Boolean(avail.online));
+      setAudioOn(avail.audio !== false);
+      setChatOn(avail.chat !== false);
+      setVideoOn(Boolean(avail.video));
+    }
+    const perf = value<Performance>(2);
+    if (perf) setPerformance(perf);
+    const earn = value<Earnings>(3);
+    if (earn) setEarnings(earn);
+    const pay = value<{ items: Payout[] }>(4);
+    if (pay) setPayouts(pay.items);
+    const notif = value<{ items: AppNotification[]; unreadCount: number }>(5);
+    if (notif) {
+      setNotifications(notif.items);
+      setUnreadCount(notif.unreadCount);
+    }
+    const queue = value<{ items: Consultation[] }>(6);
+    if (queue) setWaiting(queue.items);
+    const active = value<Consultation | null>(7);
+    if (active !== undefined) setActiveConsultation(active);
+    const history = value<{ items: ConsultationHistory[] }>(8);
+    if (history) {
+      setCallHistory(history.items);
+      const revs = history.items.filter((c) => c.rating != null).map((c, i) => ({
+        id: c.id,
+        rating: Number(c.rating),
+        review: String(c.review || ''),
+        userName: String(c.userName || 'User'),
+        createdAt: c.endedAt,
+      })) as Review[];
+      setReviews(revs);
+    }
+    const sent = value<{ items: Quotation[] }>(9);
+    if (sent) setQuotations(sent.items);
+    const free = value<{ items: Remedy[] }>(10);
+    if (free) setFreeRemedies(free.items);
+    const cfg = value<SupportConfig>(11);
+    if (cfg) setSupportConfig(cfg);
+  }, []);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (screen === 'main') {
+        void Promise.allSettled([consultationService.getQueue(), consultationService.getActive()]).then(([q, a]) => {
+          if (q.status === 'fulfilled') setWaiting(q.value.items);
+          if (a.status === 'fulfilled') setActiveConsultation(a.value);
+        });
+      }
+    }, 4000);
+    return () => clearInterval(id);
+  }, [screen]);
+
+  const loadConsoleData = useCallback(async (id: string) => {
+    try {
+      const [k, h, m] = await Promise.all([consultationService.getKundali(id), consultationService.getHistory(id), consultationService.getMessages(id)]);
+      setLiveKundali(k);
+      setPastSummaries(h.items);
+      setLiveMessages(m.items);
+      const active = await consultationService.getActive();
+      if (active) setActiveConsultation(active);
+    } catch (err) {
+      showError(err, 'Could not load consultation details');
+    }
+  }, [showError]);
+
+  useEffect(() => {
+    if (screen === 'console' && activeConsultation) void loadConsoleData(activeConsultation.id);
+  }, [screen, activeConsultation?.id, loadConsoleData]);
+
+  const patchAvailability = useCallback(async (patch: Parameters<typeof astrologerService.patchAvailability>[0]) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await astrologerService.patchAvailability(patch);
+      setIsOnline(Boolean(res.online));
+      setAudioOn(res.audio !== false);
+      setChatOn(res.chat !== false);
+      setVideoOn(Boolean(res.video));
+    } catch (err) {
+      showError(err, 'Could not update availability');
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, showError]);
+
+  const takeBreak = useCallback(async (minutes: number) => {
+    try {
+      const res = await astrologerService.takeBreak(minutes);
+      setIsOnline(Boolean(res.online));
+      Alert.alert('Break started', `You are offline for ${minutes} minutes.`);
+    } catch (err) {
+      showError(err, 'Could not start break');
+    }
+  }, [showError]);
+
+  const acceptIncoming = useCallback(async (c: Consultation) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const updated = await consultationService.accept(c.id);
+      setActiveConsultation(updated);
+      setWaiting((prev) => prev.filter((x) => x.id !== c.id));
+      setConsoleTab('Kundali');
+      setScreen('console');
+    } catch (err) {
+      showError(err, 'Could not accept consultation');
+      await loadAll();
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, loadAll, showError]);
+
+  const rejectIncoming = useCallback(async (c: Consultation) => {
+    try {
+      await consultationService.reject(c.id);
+      setWaiting((prev) => prev.filter((x) => x.id !== c.id));
+    } catch (err) {
+      showError(err, 'Could not reject consultation');
+      await loadAll();
+    }
+  }, [loadAll, showError]);
+
+  const endCall = useCallback(async () => {
+    if (!activeConsultation || busy) return;
+    setBusy(true);
+    try {
+      const res = await apiClient.post<Settlement>(`/consultations/${activeConsultation.id}/end`, {});
+      setSettlement(res);
+      setLiveKundali(null);
+      setPastSummaries([]);
+      setScreen('ended');
+      await loadAll();
+    } catch (err) {
+      showError(err, 'Could not end consultation');
+    } finally {
+      setBusy(false);
+    }
+  }, [activeConsultation, busy, loadAll, showError]);
+
+  const sendRemedyNote = useCallback(async () => {
+    if (!activeConsultation || !note.trim()) return;
+    try {
+      await consultationService.addNote(activeConsultation.id, { remedyType, body: note.trim() });
+      setNote('');
+      Alert.alert('Remedy saved', 'The remedy note is attached to this consultation.');
+    } catch (err) {
+      showError(err, 'Could not save remedy');
+    }
+  }, [activeConsultation, note, remedyType, showError]);
+
+  const sendConsoleMessage = useCallback(async () => {
+    const body = consoleMessage.trim();
+    if (!activeConsultation || !body) return;
+    try {
+      const message = await consultationService.sendMessage(activeConsultation.id, body);
+      setLiveMessages((prev) => [...prev, message]);
+      setConsoleMessage('');
+    } catch (err) {
+      showError(err, 'Could not send message');
+    }
+  }, [activeConsultation, consoleMessage, showError]);
+
+  const saveAiSummary = useCallback(async () => {
+    if (!activeConsultation || !aiSummary.trim()) return;
+    try {
+      await consultationService.saveSummary(activeConsultation.id, { aiSummary: aiSummary.trim(), isSolved: true });
+      setAiSummary('');
+      Alert.alert('Summary saved', 'Visible to the next astrologer only after this call ends.');
+    } catch (err) {
+      showError(err, 'Could not save summary');
+    }
+  }, [activeConsultation, aiSummary, showError]);
+
+  const createAndShareQuote = useCallback(async (poojaName: string, amountStr: string, notes: string, userId?: string) => {
+    if (!userId) {
+      Alert.alert('No client', 'Open a consultation or select a client before sending a quotation.');
+      return;
+    }
+    const amount = Number(amountStr.replace(/[^0-9.]/g, ''));
+    if (!poojaName.trim() || !amount) {
+      Alert.alert('Invalid quotation', 'Enter a pooja name and amount.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const q = await remedyService.createQuote({ userId, consultationId: activeConsultation?.id, poojaName: poojaName.trim(), amount, notes: notes || undefined });
+      const shared = await remedyService.share(q.id);
+      await Linking.openURL(shared.whatsappUrl);
+      setQuotation({ name: '', amount: '', note: '' });
+      setNewQuotation(false);
+      await loadAll();
+    } catch (err) {
+      showError(err, 'Could not send quotation');
+    } finally {
+      setBusy(false);
+    }
+  }, [activeConsultation?.id, loadAll, showError]);
+
+  const saveProfile = useCallback(async () => {
+    setBusy(true);
+    try {
+      const res = await astrologerService.patchMe({
+        name: profileForm.name.trim() || undefined,
+        bio: profileForm.bio,
+        languages: profileForm.languages.split(',').map((s) => s.trim()).filter(Boolean),
+        specialities: profileForm.specialities.split(',').map((s) => s.trim()).filter(Boolean),
+        experienceYears: profileForm.experienceYears ? Number(profileForm.experienceYears) : undefined,
+        bankOrUpi: profileForm.bankOrUpi || undefined,
+      });
+      setProfile(res);
+      setEditingProfile(false);
+      Alert.alert('Profile saved');
+    } catch (err) {
+      showError(err, 'Could not save profile');
+    } finally {
+      setBusy(false);
+    }
+  }, [profileForm, showError]);
+
+  const markNotificationsRead = useCallback(async () => {
+    try {
+      await astrologerService.markNotificationsRead();
+      setUnreadCount(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (err) {
+      showError(err, 'Could not mark notifications read');
+    }
+  }, [showError]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -59,39 +360,52 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
   }, [screen, tab]);
 
   if (screen === 'incoming') {
+    const incoming = waiting[0];
+    if (!incoming) {
+      return (
+        <View style={styles.incomingContainer}>
+          <Text style={styles.incomingName}>No incoming calls</Text>
+          <Text style={[styles.incomingMeta, { marginTop: 8 }]}>When a user requests a consultation, it will appear here.</Text>
+          <TouchableOpacity onPress={() => setScreen('main')} style={styles.primaryBtn}>
+            <Text style={styles.primaryBtnText}>Back to dashboard</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    const incomingName = String(incoming.userName || 'User');
     return (
       <View style={styles.incomingContainer}>
         <View style={styles.incomingBadge}>
           <Ionicons name="call" size={14} color={COLORS.goldBright} />
-          <Text style={styles.incomingHeader}>Incoming audio call</Text>
+          <Text style={styles.incomingHeader}>Incoming {String(incoming.mode).toLowerCase()} call</Text>
         </View>
         <View style={styles.avatarRing}>
           <View style={styles.avatarInner}>
-            <Text style={styles.avatarInitials}>PS</Text>
+            <Text style={styles.avatarInitials}>{incomingName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</Text>
           </View>
         </View>
-        <Text style={styles.incomingName}>Priya Sharma</Text>
-        <Text style={styles.incomingMeta}>New user  •  Topic: Career  •  First consultation</Text>
+        <Text style={styles.incomingName}>{incomingName}</Text>
+        <Text style={styles.incomingMeta}>{field(incoming.user, 'isNewUserOffer') ? 'New user  •  ' : ''}Topic: {String(incoming.topic || 'General')}</Text>
         <View style={styles.timerPill}>
           <Ionicons name="time-outline" size={14} color={COLORS.goldBright} />
-          <Text style={styles.incomingTimer}>Accept within 0:23</Text>
+          <Text style={styles.incomingTimer}>Requested {formatDate(incoming.requestedAt)}</Text>
         </View>
         <Text style={styles.incomingHint}>Kundali and past summary will open once you accept.</Text>
         <View style={styles.incomingActions}>
           <View style={{ alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity onPress={() => setScreen('main')} style={[styles.circleBtn, { backgroundColor: COLORS.red }]} activeOpacity={0.85}>
+            <TouchableOpacity onPress={() => rejectIncoming(incoming)} disabled={busy} style={[styles.circleBtn, { backgroundColor: COLORS.red }]} activeOpacity={0.85}>
               <Ionicons name="close" size={30} color={COLORS.white} />
             </TouchableOpacity>
             <Text style={styles.circleBtnLabel}>Decline</Text>
           </View>
           <View style={{ alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity onPress={() => setScreen('console')} style={[styles.circleBtn, { backgroundColor: COLORS.green }]} activeOpacity={0.85}>
+            <TouchableOpacity onPress={() => acceptIncoming(incoming)} disabled={busy} style={[styles.circleBtn, { backgroundColor: COLORS.green }]} activeOpacity={0.85}>
               <Ionicons name="call" size={28} color={COLORS.white} />
             </TouchableOpacity>
             <Text style={styles.circleBtnLabel}>Accept</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={() => { setIsOnline(false); setScreen('main'); }} style={{ marginTop: 28, padding: 8 }}>
+        <TouchableOpacity onPress={() => { void patchAvailability({ online: false }); setScreen('main'); }} style={{ marginTop: 28, padding: 8 }}>
           <Text style={{ color: '#C7BDB3', fontWeight: '600', fontSize: 13 }}>Set me offline</Text>
         </TouchableOpacity>
       </View>
@@ -105,15 +419,17 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
           <View style={styles.liveHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
               <View style={styles.liveDot} />
-              <Text style={styles.liveTitle} numberOfLines={1}>LIVE  Priya Sharma - Career</Text>
+              <Text style={styles.liveTitle} numberOfLines={1}>
+                LIVE  {String(activeConsultation?.userName || 'User')} - {String(activeConsultation?.topic || 'General')}
+              </Text>
             </View>
             <View style={styles.liveTimePill}>
-              <Text style={styles.liveTime}>04:33</Text>
+              <Text style={styles.liveTime}>{String(activeConsultation?.mode || 'AUDIO')}</Text>
             </View>
           </View>
           <View style={styles.liveSubBar}>
-            <Text style={styles.liveSubText}>Audio consultation • Rs 15/min</Text>
-            <Text style={styles.liveSubText}>User balance Rs 158</Text>
+            <Text style={styles.liveSubText}>{String(activeConsultation?.mode || 'AUDIO')} consultation • Rs {Number(activeConsultation?.ratePerMin || profile?.consultationRatePerMin || 0)}/min</Text>
+            <Text style={styles.liveSubText}>{activeConsultation?.offerApplied ? 'First-call offer applied' : 'Billed per minute'}</Text>
           </View>
         </View>
 
@@ -131,16 +447,18 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               <View style={styles.cardHeaderInline}>
                 <IconBadge name="planet" size={34} iconSize={16} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>Lagna Kundali (Saturn highlighted)</Text>
-                  <Text style={styles.mutedText}>Born: 14 Aug 1996, 06:42 AM, Hyderabad</Text>
+                  <Text style={styles.cardTitle}>Lagna Kundali</Text>
+                  <Text style={styles.mutedText}>
+                    Lagna: {String(liveKundali?.lagna || '-')} • Moon: {String(liveKundali?.moonSign || '-')} • Nakshatra: {String(liveKundali?.nakshatra || '-')}
+                  </Text>
                 </View>
               </View>
               <View style={styles.kundaliBox}>
-                <Text style={styles.kundaliText}>1 Asc - Su  |  2 Me  |  3 Ve  |  4 Mo</Text>
-                <Text style={styles.kundaliText}>5 Ma  |  6 Ra  |  7 Ju  |  10 Sa (R)  |  12 Ke</Text>
+                <Text style={styles.kundaliText}>Lagna: {String(liveKundali?.lagna || '-')}  |  Sun: {String(liveKundali?.sunSign || '-')}</Text>
+                <Text style={styles.kundaliText}>Moon: {String(liveKundali?.moonSign || '-')}  |  Nakshatra: {String(liveKundali?.nakshatra || '-')}</Text>
               </View>
               <Text style={[styles.cardTitle, { marginTop: 14 }]}>Shani Details</Text>
-              <Text style={styles.bodyText}>Placement: 10th house  •  Sade Sati: 2nd phase  •  Dasha: Saturn-Mercury</Text>
+              <Text style={styles.bodyText}>{String((liveKundali?.shaniDetails as any)?.status || 'Calculated during birth details creation')}</Text>
               <View style={styles.inlineNotice}>
                 <Ionicons name="eye-off-outline" size={14} color={COLORS.muted} />
                 <Text style={styles.mutedText}>Kundali and history auto-hide the moment the call ends.</Text>
@@ -154,12 +472,19 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
                 <Text style={styles.viewOnlyText}>VIEW ONLY - visible during call</Text>
               </View>
               <Text style={styles.cardTitle}>Past Consultation History</Text>
-              <View style={styles.aiDetailList}>
-                <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Status: </Text>partly solved</Text>
-                <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Previous session: </Text>Nov 12 - Acharya Ravi: Job change delayed by Saturn period</Text>
-                <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Prescribed practice: </Text>Remedy - Hanuman chalisa on Saturdays</Text>
-                <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Pending booking: </Text>Pooja Shani Shanti quoted Rs 12,100; not yet booked</Text>
-              </View>
+              {pastSummaries.length === 0 ? (
+                <Text style={[styles.mutedText, { marginTop: 6 }]}>No previous AI summaries for this user.</Text>
+              ) : pastSummaries.map((p) => (
+                <View key={p.id} style={styles.aiDetailList}>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Status: </Text>{p.isSolved ? 'solved' : 'partly solved'}</Text>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>{formatDate(p.endedAt)} - {String(field(p.astrologer, 'name') || 'Session')}: </Text>{String(p.aiSummary || '')}</Text>
+                </View>
+              ))}
+              <Text style={[styles.label, { marginTop: 12 }]}>Save AI summary for next astrologer</Text>
+              <TextInput value={aiSummary} onChangeText={setAiSummary} placeholder="Key takeaways..." multiline style={styles.textArea} placeholderTextColor={COLORS.muted} />
+              <TouchableOpacity onPress={saveAiSummary} disabled={!aiSummary.trim()} style={styles.primaryBtn}>
+                <Text style={styles.primaryBtnText}>Save summary</Text>
+              </TouchableOpacity>
               <Text style={[styles.mutedText, { marginTop: 8 }]}>No copy or export</Text>
             </Card>
           )}
@@ -168,7 +493,7 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               <Text style={styles.cardTitle}>Prescribe Remedy</Text>
               <View style={styles.chipRow}>
                 {['Mantra', 'Fasting', 'Gemstone', 'Donation'].map((c) => (
-                  <View key={c} style={styles.chip}><Text style={styles.chipText}>{c}</Text></View>
+                  <TouchableOpacity key={c} onPress={() => setRemedyType(c)} style={[styles.chip, remedyType === c && styles.chipActive]}><Text style={[styles.chipText, remedyType === c && styles.chipTextActive]}>{c}</Text></TouchableOpacity>
                 ))}
               </View>
               <TextInput
@@ -179,27 +504,42 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
                 style={styles.textArea}
                 placeholderTextColor={COLORS.muted}
               />
+              <TouchableOpacity onPress={sendRemedyNote} disabled={!note.trim()} style={styles.primaryBtn}>
+                <Text style={styles.primaryBtnText}>Save remedy note</Text>
+              </TouchableOpacity>
+              {activeConsultation && (
+                <>
+                  <Text style={[styles.label, { marginTop: 14 }]}>Chat messages</Text>
+                  {liveMessages.slice(-5).map((m) => (
+                    <Text key={m.id} style={styles.bodyText}>{m.senderRole === 'ASTROLOGER' ? 'You' : 'User'}: {m.body}</Text>
+                  ))}
+                  <TextInput value={consoleMessage} onChangeText={setConsoleMessage} placeholder="Reply to user..." style={[styles.input, { marginTop: 8 }]} placeholderTextColor={COLORS.muted} />
+                  <TouchableOpacity onPress={sendConsoleMessage} disabled={!consoleMessage.trim()} style={[styles.primaryBtn, { minHeight: 42 }]}>
+                    <Text style={styles.primaryBtnText}>Send message</Text>
+                  </TouchableOpacity>
+                </>
+              )}
             </Card>
           )}
           {consoleTab === 'Remedy' && (
             <Card>
-              <Text style={styles.cardTitle}>Send Pooja Quotation (Q-1043)</Text>
+              <Text style={styles.cardTitle}>Send Pooja Quotation</Text>
               <Text style={styles.label}>Pooja name</Text>
-              <TextInput defaultValue="Shani Shanti" style={styles.input} />
+              <TextInput value={quotation.name} onChangeText={(v) => setQuotation({ ...quotation, name: v })} style={styles.input} placeholder="Shani Shanti" placeholderTextColor={COLORS.muted} />
               <Text style={styles.label}>Amount</Text>
-              <TextInput defaultValue="2,100" style={styles.input} keyboardType="number-pad" />
+              <TextInput value={quotation.amount} onChangeText={(v) => setQuotation({ ...quotation, amount: v })} style={styles.input} keyboardType="number-pad" placeholder="2100" placeholderTextColor={COLORS.muted} />
               <Text style={styles.label}>Notes (optional)</Text>
-              <TextInput placeholder="e.g. Perform on Saturday evening with sankalp" style={styles.input} placeholderTextColor={COLORS.muted} />
+              <TextInput value={quotation.note} onChangeText={(v) => setQuotation({ ...quotation, note: v })} placeholder="e.g. Perform on Saturday evening with sankalp" style={styles.input} placeholderTextColor={COLORS.muted} />
               <View style={styles.waPreviewBox}>
                 <View style={styles.cardHeaderInline}>
                   <Ionicons name="logo-whatsapp" size={15} color={COLORS.green} />
                   <Text style={{ color: COLORS.green, fontWeight: '800', fontSize: 12 }}>WhatsApp preview</Text>
                 </View>
-                <Text style={styles.bodyText}>Pooja: Shani Shanti | Amount: Rs 12,100 | Quote ID Q-1043 | From: Acharya Ravi</Text>
+                <Text style={styles.bodyText}>Pooja: {quotation.name || 'Pooja'} | Amount: Rs {quotation.amount || '0'} | From: {profile?.name || 'Astrologer'}</Text>
               </View>
-              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: COLORS.whatsapp, marginTop: 14 }]} activeOpacity={0.85}>
+              <TouchableOpacity onPress={() => createAndShareQuote(quotation.name, quotation.amount, quotation.note, activeConsultation?.userId)} disabled={busy} style={[styles.primaryBtn, { backgroundColor: COLORS.whatsapp, marginTop: 14 }]} activeOpacity={0.85}>
                 <Ionicons name="logo-whatsapp" size={17} color={COLORS.white} />
-                <Text style={styles.primaryBtnText}>Send on WhatsApp</Text>
+                <Text style={styles.primaryBtnText}>{busy ? 'Sending...' : 'Send on WhatsApp'}</Text>
               </TouchableOpacity>
             </Card>
           )}
@@ -207,9 +547,9 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
 
         <View style={styles.consoleFooter}>
           <Text style={styles.mutedText}>Mute  •  Hold  •  Chat  |  Screenshots disabled</Text>
-          <TouchableOpacity onPress={() => setScreen('ended')} style={[styles.redBtn, { marginTop: 10 }]} activeOpacity={0.85}>
+          <TouchableOpacity onPress={endCall} disabled={busy} style={[styles.redBtn, { marginTop: 10 }]} activeOpacity={0.85}>
             <Ionicons name="call" size={17} color={COLORS.white} style={{ transform: [{ rotate: '135deg' }] }} />
-            <Text style={styles.primaryBtnText}>End call</Text>
+            <Text style={styles.primaryBtnText}>{busy ? 'Ending...' : 'End call'}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -222,21 +562,23 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
         <View style={styles.successCircle}>
           <Ionicons name="checkmark" size={30} color={COLORS.green} />
         </View>
-        <Text style={[styles.pageTitle, { textAlign: 'center' }]}>Call ended - 9m 05s</Text>
-        <Text style={[styles.mutedText, { textAlign: 'center' }]}>Priya Sharma  •  Consultation: Career</Text>
+        <Text style={[styles.pageTitle, { textAlign: 'center' }]}>Call ended - {settlement?.minutes ?? 1}m</Text>
+        <Text style={[styles.mutedText, { textAlign: 'center' }]}>
+          {String(activeConsultation?.userName || 'User')}  •  Consultation: {String(activeConsultation?.topic || 'General')}
+        </Text>
         <Card style={{ marginTop: 18 }}>
-          <Text style={styles.mutedText}>Session payout  •  Expert</Text>
-          <Text style={styles.bigAmount}>Earned  Rs 145.00</Text>
+          <Text style={styles.mutedText}>Session payout  •  {String(profile?.level || 'Expert')}</Text>
+          <Text style={styles.bigAmount}>Earned  Rs {Number(settlement?.astrologerEarning || 0).toFixed(2)}</Text>
           <View style={styles.divider} />
-          <Text style={styles.bodyText}>Level payout: Expert Rs 16/min</Text>
-          <Text style={styles.bodyText}>First-call guarantee bonus</Text>
+          <Text style={styles.bodyText}>Client charged: Rs {Number(settlement?.total || 0).toFixed(2)}</Text>
+          <Text style={styles.bodyText}>First-call guarantee bonus: Rs {Number(settlement?.firstCallBonus || 0).toFixed(2)}</Text>
           <Text style={[styles.mutedText, { marginTop: 8 }]}>Kundali and history are now hidden. AI summary of this call saved for the next astrologer.</Text>
           <Text style={styles.mutedText}>Rating will appear after user submits</Text>
         </Card>
         <TouchableOpacity onPress={() => setScreen('main')} style={styles.primaryBtn} activeOpacity={0.85}>
           <Text style={styles.primaryBtnText}>Back to dashboard</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => { setIsOnline(true); setScreen('main'); }} style={[styles.outlineBtn, { marginTop: 10 }]} activeOpacity={0.8}>
+        <TouchableOpacity onPress={() => { void patchAvailability({ online: true }); setScreen('main'); }} style={[styles.outlineBtn, { marginTop: 10 }]} activeOpacity={0.8}>
           <Text style={styles.outlineBtnText}>Go online for next call</Text>
         </TouchableOpacity>
       </View>
@@ -249,39 +591,22 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
         <TopBar title="Notifications" badge="ASTROLOGER" onBackPress={() => setScreen('main')} />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.mutedText}>2 unread</Text>
-            <Text style={styles.seeAllText}>Mark all read</Text>
+            <Text style={styles.mutedText}>{unreadCount} unread</Text>
+            <TouchableOpacity onPress={markNotificationsRead}>
+              <Text style={styles.seeAllText}>Mark all read</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.sectionLabel}>TODAY</Text>
-          <Card style={styles.notifCard}>
-            <IconBadge name="star" color={COLORS.goldBright} bg={COLORS.goldSoft} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>Rating 5.0 from Priya S.</Text>
-              <Text style={styles.mutedText}>Career consultation - 9m 05s  •  12m ago</Text>
-            </View>
-          </Card>
-          <Card style={styles.notifCard}>
-            <IconBadge name="wallet" color={COLORS.green} bg={COLORS.greenSoft} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>Payout of Rs 118,240 processed</Text>
-              <Text style={styles.mutedText}>Settled to HDFC ****4417 / UPI  •  2h ago</Text>
-            </View>
-          </Card>
-          <Text style={[styles.sectionLabel, { marginTop: 8 }]}>EARLIER</Text>
-          <Card style={styles.notifCard}>
-            <IconBadge name="trophy" color={COLORS.primary} bg={COLORS.primarySoft} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>You are 40 calls from Expert level</Text>
-              <Text style={styles.mutedText}>Keep your rating above 4.6 to unlock Rs 16/min  •  Yesterday</Text>
-            </View>
-          </Card>
-          <Card style={styles.notifCard}>
-            <IconBadge name="time" color={COLORS.red} bg={COLORS.redSoft} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>Low call duration alert</Text>
-              <Text style={styles.mutedText}>Avg call duration is 7m 50s (target 8m)  •  18 Dec</Text>
-            </View>
-          </Card>
+          {notifications.length === 0 ? (
+            <Text style={[styles.mutedText, { marginTop: 16, textAlign: 'center' }]}>No notifications yet.</Text>
+          ) : notifications.map((n) => (
+            <Card key={n.id} style={styles.notifCard}>
+              <IconBadge name={n.read ? 'notifications-outline' : 'star'} color={COLORS.goldBright} bg={COLORS.goldSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{String(n.title || 'Notification')}</Text>
+                <Text style={styles.mutedText}>{String(n.body || '')} • {formatDate(n.createdAt)}</Text>
+              </View>
+            </Card>
+          ))}
         </ScrollView>
       </View>
     );
@@ -300,13 +625,13 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
             <Text style={{ color: '#92400E', fontSize: 13, marginBottom: 14 }}>Astrologer help desk & FAQs</Text>
             <View style={styles.supportRow}>
               <Ionicons name="mail-outline" size={16} color="#EA580C" />
-              <Text style={{ color: '#451A03', fontWeight: '600', fontSize: 13 }}>support@astroconnect.example</Text>
+              <Text style={{ color: '#451A03', fontWeight: '600', fontSize: 13 }}>{supportConfig?.email || 'support@astroconnect.in'}</Text>
             </View>
             <View style={[styles.supportRow, { marginTop: 8 }]}>
               <Ionicons name="call-outline" size={16} color="#EA580C" />
-              <Text style={{ color: '#451A03', fontWeight: '600', fontSize: 13 }}>+91 1800 123 4567</Text>
+              <Text style={{ color: '#451A03', fontWeight: '600', fontSize: 13 }}>{supportConfig?.phone || ''}</Text>
             </View>
-            <Text style={{ color: '#92400E', fontSize: 12, marginTop: 12 }}>We usually respond within 24 hours.</Text>
+            <Text style={{ color: '#92400E', fontSize: 12, marginTop: 12 }}>We usually respond within {String(supportConfig?.responseSla || 24)} hours.</Text>
           </Card>
         </ScrollView>
       </View>
@@ -319,25 +644,32 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
         <TopBar title="Payouts" badge="ASTROLOGER" onBackPress={() => setScreen('main')} />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.obsidianHero}>
-            <Text style={styles.heroLabel}>NEXT PAYOUT • FRI 26 DEC</Text>
-            <Text style={styles.heroAmount}>Rs 118,240</Text>
-            <Text style={styles.heroSub}>HDFC ****4417 / UPI</Text>
+            <Text style={styles.heroLabel}>PAYOUT SUMMARY</Text>
+            <Text style={styles.heroAmount}>Rs {Number(earnings?.total || 0).toFixed(2)}</Text>
+            <Text style={styles.heroSub}>{String(profileForm.bankOrUpi || 'Bank / UPI not set')}</Text>
           </View>
           <Text style={styles.sectionTitle}>Payout history</Text>
-          {[['19 Dec', 'Rs 14,620', 'Processing'], ['12 Dec', 'Rs 15,180', 'Paid'], ['05 Dec', 'Rs 14,340', 'Paid'], ['28 Nov', 'Rs 14,100', 'Paid']].map(([d, a, s]) => (
-            <Card key={d} style={styles.txCard}>
-              <IconBadge name={s === 'Paid' ? 'checkmark-circle' : 'hourglass'} color={s === 'Paid' ? COLORS.green : COLORS.primary} bg={s === 'Paid' ? COLORS.greenSoft : COLORS.goldSoft} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.bodyTextStrong}>{d} • HDFC ****4417</Text>
-                <Text style={styles.mutedText}>{s}</Text>
-              </View>
-              <Text style={{ color: s === 'Paid' ? COLORS.green : COLORS.primary, fontWeight: '800', fontSize: 14 }}>{a}</Text>
-            </Card>
-          ))}
-          <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.85}>
-            <Ionicons name="download-outline" size={17} color={COLORS.white} />
-            <Text style={styles.primaryBtnText}>Download statement PDF</Text>
-          </TouchableOpacity>
+          {payouts.length === 0 ? (
+            <Text style={[styles.mutedText, { marginTop: 8 }]}>No payouts processed yet.</Text>
+          ) : payouts.map((p) => {
+            const paid = String(p.status) === 'PAID';
+            return (
+              <Card key={p.id} style={styles.txCard}>
+                <IconBadge name={paid ? 'checkmark-circle' : 'hourglass'} color={paid ? COLORS.green : COLORS.primary} bg={paid ? COLORS.greenSoft : COLORS.goldSoft} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.bodyTextStrong}>{formatDate(p.createdAt)} • {String(p.status || 'PENDING')}</Text>
+                  <Text style={styles.mutedText}>{String(p.id)}</Text>
+                </View>
+                <Text style={{ color: paid ? COLORS.green : COLORS.primary, fontWeight: '800', fontSize: 14 }}>Rs {Number(p.amount || 0).toFixed(2)}</Text>
+              </Card>
+            );
+          })}
+          {payouts.length > 0 && (
+            <TouchableOpacity onPress={() => astrologerService.getStatement(payouts[0].id).then((s) => Alert.alert('Payout statement', JSON.stringify(s, null, 2))).catch((e) => showError(e))} style={styles.primaryBtn} activeOpacity={0.85}>
+              <Ionicons name="download-outline" size={17} color={COLORS.white} />
+              <Text style={styles.primaryBtnText}>View latest statement</Text>
+            </TouchableOpacity>
+          )}
           <Text style={[styles.mutedText, { textAlign: 'center', marginTop: 10 }]}>Level slab applied automatically; GST is not deducted from you.</Text>
         </ScrollView>
       </View>
@@ -360,20 +692,25 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
 
           {remediesTab === 'Quotations' && (
             <>
-              {quotations.map((q) => (
-                <Card key={q.id} style={styles.txCard}>
-                  <IconBadge name="receipt-outline" color={q.status === 'Paid' ? COLORS.green : COLORS.primary} bg={q.status === 'Paid' ? COLORS.greenSoft : COLORS.goldSoft} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{q.id} • {q.client}</Text>
-                    <Text style={styles.mutedText}>{q.name}  •  {q.amount}</Text>
-                  </View>
-                  <View style={[styles.statusBadge, { backgroundColor: q.status === 'Paid' ? COLORS.greenSoft : q.status === 'Pending' ? COLORS.goldSoft : COLORS.indigoSoft }]}>
-                    <Text style={{ color: q.status === 'Paid' ? COLORS.green : q.status === 'Pending' ? COLORS.primaryDark : COLORS.indigo, fontWeight: '800', fontSize: 10 }}>
-                      {q.status}
-                    </Text>
-                  </View>
-                </Card>
-              ))}
+              {quotations.length === 0 ? (
+                <Text style={[styles.mutedText, { marginTop: 8 }]}>No quotations sent yet.</Text>
+              ) : quotations.map((q) => {
+                const status = String(q.status || 'PENDING');
+                return (
+                  <Card key={q.id} style={styles.txCard}>
+                    <IconBadge name="receipt-outline" color={status === 'PAID' ? COLORS.green : COLORS.primary} bg={status === 'PAID' ? COLORS.greenSoft : COLORS.goldSoft} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>{String(q.quoteCode || q.id)} • {String(field(q.user, 'name') || 'Client')}</Text>
+                      <Text style={styles.mutedText}>{q.poojaName}  •  Rs {q.amount}</Text>
+                    </View>
+                    <View style={[styles.statusBadge, { backgroundColor: status === 'PAID' ? COLORS.greenSoft : status === 'PENDING' ? COLORS.goldSoft : COLORS.indigoSoft }]}>
+                      <Text style={{ color: status === 'PAID' ? COLORS.green : status === 'PENDING' ? COLORS.primaryDark : COLORS.indigo, fontWeight: '800', fontSize: 10 }}>
+                        {status}
+                      </Text>
+                    </View>
+                  </Card>
+                );
+              })}
               <TouchableOpacity onPress={() => setNewQuotation(true)} style={styles.primaryBtn} activeOpacity={0.85}>
                 <Ionicons name="add-circle-outline" size={18} color={COLORS.white} />
                 <Text style={styles.primaryBtnText}>New quotation</Text>
@@ -389,12 +726,7 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
                   <TextInput value={quotation.note} onChangeText={(v) => setQuotation({ ...quotation, note: v })} placeholder="Perform on Saturday evening" style={styles.input} placeholderTextColor={COLORS.muted} />
                   <View style={styles.btnRow}>
                     <TouchableOpacity
-                      onPress={() => {
-                        const id = `Q-${1043 + quotations.length}`;
-                        setQuotations([{ id, client: 'New client', name: quotation.name || 'Pooja', amount: quotation.amount ? `Rs ${quotation.amount}` : 'Rs 0', status: 'Pending' }, ...quotations]);
-                        setQuotation({ name: '', amount: '', note: '' });
-                        setNewQuotation(false);
-                      }}
+                      onPress={() => createAndShareQuote(quotation.name, quotation.amount, quotation.note, activeConsultation?.userId || callHistory[0]?.userId)}
                       style={[styles.halfBtn, { backgroundColor: COLORS.whatsapp }]}
                       activeOpacity={0.85}
                     >
@@ -412,20 +744,22 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
 
           {remediesTab === 'Free remedies' && (
             <>
-              {[
-                ['Saturday sesame diya', 'Light a sesame oil diya at dusk and chant Om Sham Shanicharaya Namah.'],
-                ['Shanti path', 'Recite Shanti path after evening prayers for calm Saturn transit.'],
-                ['Charity', 'Donate mustard oil or grains on Saturday with a clear sankalp.'],
-              ].map(([title, text]) => (
-                <Card key={title}>
+              {freeRemedies.length === 0 ? (
+                <Text style={[styles.mutedText, { marginTop: 8 }]}>No free remedies available.</Text>
+              ) : freeRemedies.map((r) => (
+                <Card key={r.id}>
                   <View style={styles.cardHeaderInline}>
                     <IconBadge name="flame-outline" size={32} iconSize={16} />
-                    <Text style={styles.cardTitle}>{title}</Text>
+                    <Text style={styles.cardTitle}>{String(r.title || 'Remedy')}</Text>
                   </View>
-                  <Text style={styles.bodyText}>{text}</Text>
+                  <Text style={styles.bodyText}>{String(r.description || '')}</Text>
                 </Card>
               ))}
-              <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.85}>
+              <TouchableOpacity onPress={() => {
+                if (!freeRemedies.length) return;
+                const r = freeRemedies[0];
+                void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(`${r.title || 'Free remedy'}: ${r.description || ''}`)}`);
+              }} style={styles.primaryBtn} activeOpacity={0.85}>
                 <Ionicons name="share-social-outline" size={17} color={COLORS.white} />
                 <Text style={styles.primaryBtnText}>Share free remedy</Text>
               </TouchableOpacity>
@@ -444,24 +778,23 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
           <Card>
             <Text style={styles.cardTitle}>Online modes</Text>
             <View style={styles.modeRow}>
-              <TouchableOpacity onPress={() => setAudioOn((v) => !v)} style={[styles.modeBtn, audioOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
+              <TouchableOpacity onPress={() => void patchAvailability({ audio: !audioOn })} style={[styles.modeBtn, audioOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
                 <Ionicons name="call" size={20} color={audioOn ? COLORS.primary : COLORS.muted} />
                 <Text style={[styles.modeLabel, audioOn && styles.modeLabelOn]}>Audio</Text>
                 <Text style={styles.modeState}>{audioOn ? 'ON' : 'OFF'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setChatOn((v) => !v)} style={[styles.modeBtn, chatOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
+              <TouchableOpacity onPress={() => void patchAvailability({ chat: !chatOn })} style={[styles.modeBtn, chatOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
                 <Ionicons name="chatbubbles" size={20} color={chatOn ? COLORS.primary : COLORS.muted} />
                 <Text style={[styles.modeLabel, chatOn && styles.modeLabelOn]}>Chat</Text>
                 <Text style={styles.modeState}>{chatOn ? 'ON' : 'OFF'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setVideoOn((v) => !v)} style={[styles.modeBtn, videoOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
+              <TouchableOpacity onPress={() => void patchAvailability({ video: !videoOn })} style={[styles.modeBtn, videoOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
                 <Ionicons name="videocam" size={20} color={videoOn ? COLORS.primary : COLORS.muted} />
                 <Text style={[styles.modeLabel, videoOn && styles.modeLabelOn]}>Video</Text>
                 <Text style={styles.modeState}>{videoOn ? 'ON' : 'OFF'}</Text>
-                <Text style={styles.modeHint}>special users</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={[styles.outlineBtn, { marginTop: 12 }]} activeOpacity={0.8}>
+            <TouchableOpacity onPress={() => takeBreak(30)} style={[styles.outlineBtn, { marginTop: 12 }]} activeOpacity={0.8}>
               <Ionicons name="cafe-outline" size={16} color={COLORS.obsidian} />
               <Text style={styles.outlineBtnText}>Take a 30-min break</Text>
             </TouchableOpacity>
@@ -476,8 +809,8 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
             ))}
             <Text style={[styles.mutedText, { marginTop: 8 }]}>Staying online and responding quickly improves your priority.</Text>
           </Card>
-          <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.85}>
-            <Text style={styles.primaryBtnText}>Save availability</Text>
+          <TouchableOpacity onPress={() => void patchAvailability({ online: isOnline, audio: audioOn, chat: chatOn, video: videoOn })} disabled={busy} style={styles.primaryBtn} activeOpacity={0.85}>
+            <Text style={styles.primaryBtnText}>{busy ? 'Saving...' : 'Save availability'}</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
@@ -493,27 +826,27 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
           <View style={styles.statGrid}>
             <Card style={styles.statCard}>
               <IconBadge name="call" color={COLORS.green} bg={COLORS.greenSoft} />
-              <Text style={styles.statVal}>1,420</Text>
-              <Text style={styles.mutedText}>Calls attended</Text>
-              <Text style={styles.statSub}>860 / 500 target</Text>
+              <Text style={styles.statVal}>{Number(performance?.lifetimeCalls || 0).toLocaleString('en-IN')}</Text>
+              <Text style={styles.mutedText}>Lifetime calls</Text>
+              <Text style={styles.statSub}>{Number(performance?.totalCalls || 0)} in {String(performance?.range || '7d')}</Text>
             </Card>
             <Card style={styles.statCard}>
               <IconBadge name="time" color={COLORS.primary} bg={COLORS.goldSoft} />
-              <Text style={styles.statVal}>8m 12s</Text>
+              <Text style={styles.statVal}>{Number(performance?.avgCallMinutes || 0)}m</Text>
               <Text style={styles.mutedText}>Avg duration</Text>
-              <Text style={styles.statSub}>7m 50s / 8m target</Text>
+              <Text style={styles.statSub}>{Number(performance?.totalMinutes || 0)} min total</Text>
             </Card>
             <Card style={styles.statCard}>
               <IconBadge name="star" color={COLORS.goldBright} bg={COLORS.goldSoft} />
-              <Text style={styles.statVal}>4.9/5</Text>
+              <Text style={styles.statVal}>{Number(performance?.rating || profile?.rating || 0).toFixed(1)}/5</Text>
               <Text style={styles.mutedText}>Rating</Text>
-              <Text style={styles.statSub}>4.7 / 4.6 target</Text>
+              <Text style={styles.statSub}>{Number(performance?.ratingCount || 0)} reviews</Text>
             </Card>
             <Card style={styles.statCard}>
               <IconBadge name="wallet" color={COLORS.obsidian} bg={COLORS.bgElevated} />
-              <Text style={styles.statVal}>Rs 1,640</Text>
-              <Text style={styles.mutedText}>Today's earnings</Text>
-              <Text style={styles.statSub}>Expert Rs 16/min</Text>
+              <Text style={styles.statVal}>Rs {Number(earnings?.total || performance?.totalEarnings || 0).toFixed(0)}</Text>
+              <Text style={styles.mutedText}>Earnings</Text>
+              <Text style={styles.statSub}>{Number(performance?.solvedPercent || 0)}% solved</Text>
             </Card>
           </View>
           <Card>
@@ -561,20 +894,25 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
           </Card>
           <Card>
             <Text style={styles.cardTitle}>Recent reviews</Text>
-            {[['PS', '5.0', '2h ago', 'Calm, accurate career guidance and clear timing.'], ['RK', '4.5', 'Yesterday', 'Practical Saturday remedies without any pressure.'], ['AV', '5.0', '2d ago', 'Explained my Saturn dasha patiently and clearly.']].map(([ini, rating, time, text]) => (
-              <View key={ini} style={styles.reviewItem}>
-                <View style={styles.reviewAvatar}><Text style={styles.reviewInitials}>{ini}</Text></View>
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={styles.bodyTextStrong}>{ini}</Text>
-                    <Ionicons name="star" size={12} color={COLORS.goldBright} />
-                    <Text style={styles.bodyTextStrong}>{rating}</Text>
-                    <Text style={styles.mutedText}>• {time}</Text>
+            {reviews.length === 0 ? (
+              <Text style={[styles.mutedText, { marginTop: 8 }]}>No ratings received yet.</Text>
+            ) : reviews.slice(0, 5).map((r) => {
+              const ini = String(r.userName || 'U').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
+              return (
+                <View key={r.id} style={styles.reviewItem}>
+                  <View style={styles.reviewAvatar}><Text style={styles.reviewInitials}>{ini}</Text></View>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={styles.bodyTextStrong}>{String(r.userName || 'User')}</Text>
+                      <Ionicons name="star" size={12} color={COLORS.goldBright} />
+                      <Text style={styles.bodyTextStrong}>{Number(r.rating).toFixed(1)}</Text>
+                      <Text style={styles.mutedText}>• {formatDate(r.createdAt)}</Text>
+                    </View>
+                    <Text style={styles.mutedText}>{String(r.review || '')}</Text>
                   </View>
-                  <Text style={styles.mutedText}>{text}</Text>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </Card>
         </ScrollView>
       </View>
@@ -585,8 +923,8 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
     <View style={styles.root}>
       <TopBar
         title="AstroConnect"
-        rightText={tab === 'Home' ? 'Test Call' : undefined}
-        onRightPress={() => setScreen('incoming')}
+        rightText={tab === 'Home' ? 'Incoming' : undefined}
+        onRightPress={() => { void consultationService.getQueue().then((r) => setWaiting(r.items)).catch((e) => showError(e)); setScreen('incoming'); }}
       />
       <ScrollView contentContainerStyle={[styles.scrollWithNav, { padding: 12, paddingBottom: 20 }]}>
         {tab === 'Home' && (
@@ -595,14 +933,14 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
             <View style={styles.astroHeroBanner}>
               <View style={styles.astroHeroTop}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.astroHeroGreeting}>Namaste, Acharya Ravi</Text>
+                  <Text style={styles.astroHeroGreeting}>Namaste, {profile?.name || 'Astrologer'}</Text>
                   <View style={styles.astroHeroMetaRow}>
                     <Ionicons name="trophy" size={12} color="#D97706" />
-                    <Text style={styles.astroHeroMeta}>Expert • Top 3% this week</Text>
+                    <Text style={styles.astroHeroMeta}>{String(profile?.level || 'Expert')} • {String(profile?.expertId || profile?.id || '')}</Text>
                   </View>
                 </View>
                 <TouchableOpacity
-                  onPress={() => setIsOnline((v) => !v)}
+                  onPress={() => void patchAvailability({ online: !isOnline })}
                   style={[
                     styles.statusPill,
                     {
@@ -622,15 +960,15 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               {/* 3 Compact Live KPIs */}
               <View style={styles.astroKpiRow}>
                 <View style={styles.astroKpiTile}>
-                  <Text style={styles.astroKpiVal}>₹1,640</Text>
-                  <Text style={styles.astroKpiLbl}>Today</Text>
+                  <Text style={styles.astroKpiVal}>₹{Number(earnings?.total || 0).toFixed(0)}</Text>
+                  <Text style={styles.astroKpiLbl}>30d earnings</Text>
                 </View>
                 <View style={styles.astroKpiTile}>
-                  <Text style={styles.astroKpiVal}>4.9 ★</Text>
+                  <Text style={styles.astroKpiVal}>{Number(performance?.rating || profile?.rating || 0).toFixed(1)} ★</Text>
                   <Text style={styles.astroKpiLbl}>Rating</Text>
                 </View>
                 <View style={styles.astroKpiTile}>
-                  <Text style={styles.astroKpiVal}>1,420</Text>
+                  <Text style={styles.astroKpiVal}>{Number(performance?.lifetimeCalls || 0).toLocaleString('en-IN')}</Text>
                   <Text style={styles.astroKpiLbl}>Calls</Text>
                 </View>
               </View>
@@ -655,17 +993,17 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
                 <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Tap to toggle</Text>
               </View>
               <View style={styles.modeRow}>
-                <TouchableOpacity onPress={() => setAudioOn((v) => !v)} style={[styles.modeBtn, { paddingVertical: 9 }, audioOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
+                <TouchableOpacity onPress={() => void patchAvailability({ audio: !audioOn })} style={[styles.modeBtn, { paddingVertical: 9 }, audioOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
                   <Ionicons name="call" size={16} color={audioOn ? COLORS.primary : COLORS.muted} />
                   <Text style={[styles.modeLabel, { fontSize: 11, marginTop: 2 }, audioOn && styles.modeLabelOn]}>Audio</Text>
                   <Text style={[styles.modeState, { fontSize: 9 }]}>{audioOn ? 'ON' : 'OFF'}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => setChatOn((v) => !v)} style={[styles.modeBtn, { paddingVertical: 9 }, chatOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
+                <TouchableOpacity onPress={() => void patchAvailability({ chat: !chatOn })} style={[styles.modeBtn, { paddingVertical: 9 }, chatOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
                   <Ionicons name="chatbubbles" size={16} color={chatOn ? COLORS.primary : COLORS.muted} />
                   <Text style={[styles.modeLabel, { fontSize: 11, marginTop: 2 }, chatOn && styles.modeLabelOn]}>Chat</Text>
                   <Text style={[styles.modeState, { fontSize: 9 }]}>{chatOn ? 'ON' : 'OFF'}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => setVideoOn((v) => !v)} style={[styles.modeBtn, { paddingVertical: 9 }, videoOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
+                <TouchableOpacity onPress={() => void patchAvailability({ video: !videoOn })} style={[styles.modeBtn, { paddingVertical: 9 }, videoOn ? styles.modeBtnOn : styles.modeBtnOff]} activeOpacity={0.8}>
                   <Ionicons name="videocam" size={16} color={videoOn ? COLORS.primary : COLORS.muted} />
                   <Text style={[styles.modeLabel, { fontSize: 11, marginTop: 2 }, videoOn && styles.modeLabelOn]}>Video</Text>
                   <Text style={[styles.modeState, { fontSize: 9 }]}>{videoOn ? 'ON' : 'OFF'}</Text>
@@ -683,25 +1021,28 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               </View>
               {waiting.length === 0 ? (
                 <Text style={[styles.mutedText, { marginTop: 6 }]}>No users waiting right now.</Text>
-              ) : waiting.map((w) => (
-                <View key={w.id} style={[styles.waitItem, { paddingTop: 9, marginTop: 8 }]}>
-                  <View style={styles.waitAvatar}>
-                    <Text style={styles.waitAvatarText}>{w.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</Text>
+              ) : waiting.map((w) => {
+                const name = String(w.userName || 'User');
+                return (
+                  <View key={w.id} style={[styles.waitItem, { paddingTop: 9, marginTop: 8 }]}>
+                    <View style={styles.waitAvatar}>
+                      <Text style={styles.waitAvatarText}>{name.split(' ').map((n) => n[0]).join('').slice(0, 2)}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.bodyTextStrong, { fontSize: 13 }]}>{name}</Text>
+                      <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>{String(w.topic || 'General')} • {String(w.mode || 'AUDIO')} • {formatDate(w.requestedAt)}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 5 }}>
+                      <TouchableOpacity onPress={() => acceptIncoming(w)} disabled={busy} style={[styles.waitActionBtn, { backgroundColor: COLORS.green, paddingHorizontal: 10, paddingVertical: 7 }]} activeOpacity={0.85}>
+                        <Text style={styles.primaryBtnTextSm}>Accept</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => rejectIncoming(w)} style={[styles.waitActionBtn, { backgroundColor: COLORS.red, paddingHorizontal: 10, paddingVertical: 7 }]} activeOpacity={0.85}>
+                        <Text style={styles.primaryBtnTextSm}>Reject</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.bodyTextStrong, { fontSize: 13 }]}>{w.name}</Text>
-                    <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>{w.topic} • {w.type} • {w.wait}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 5 }}>
-                    <TouchableOpacity onPress={() => { setWaiting([]); setScreen('console'); }} style={[styles.waitActionBtn, { backgroundColor: COLORS.green, paddingHorizontal: 10, paddingVertical: 7 }]} activeOpacity={0.85}>
-                      <Text style={styles.primaryBtnTextSm}>Accept</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => setWaiting(waiting.filter((x) => x.id !== w.id))} style={[styles.waitActionBtn, { backgroundColor: COLORS.red, paddingHorizontal: 10, paddingVertical: 7 }]} activeOpacity={0.85}>
-                      <Text style={styles.primaryBtnTextSm}>Reject</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))}
+                );
+              })}
             </Card>
           </>
         )}
@@ -716,39 +1057,38 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
                 </TouchableOpacity>
               ))}
             </View>
-            {(callFilter === 'All' || callFilter === 'Audio') && (
+            {activeConsultation && (callFilter === 'All' || String(activeConsultation.mode).toLowerCase() === callFilter.toLowerCase()) && (
               <Card style={{ backgroundColor: '#FFE8C2', borderColor: '#F5C478', borderWidth: 1.5 }}>
                 <View style={styles.sectionHeaderRow}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <View style={styles.liveDot} />
-                    <Text style={{ color: '#C2410C', fontWeight: '800', fontSize: 13 }}>Active call • 04:32</Text>
+                    <Text style={{ color: '#C2410C', fontWeight: '800', fontSize: 13 }}>Active {String(activeConsultation.mode).toLowerCase()} consultation</Text>
                   </View>
                 </View>
-                <Text style={{ color: '#451A03', fontSize: 16, fontWeight: '800', marginBottom: 10 }}>Priya S.  •  Audio</Text>
+                <Text style={{ color: '#451A03', fontSize: 16, fontWeight: '800', marginBottom: 10 }}>
+                  {String(activeConsultation.userName || 'User')}  •  {String(activeConsultation.topic || 'General')}
+                </Text>
                 <TouchableOpacity onPress={() => setScreen('console')} style={styles.offerHeroBtn} activeOpacity={0.85}>
                   <Text style={styles.offerHeroBtnText}>Return to console</Text>
                   <Ionicons name="arrow-forward" size={14} color={COLORS.white} />
                 </TouchableOpacity>
               </Card>
             )}
-            {[
-              ['Priya S.', 'Dec 20 - 9m 05s', '5.0', 'Rs 145.00', 'Audio'],
-              ['Ramesh K.', 'Dec 20 - 7m 40s', '4.5', 'Rs 138.00', 'Audio'],
-              ['Anita V.', 'Dec 19 - 8m 10s', '5.0', 'Rs 141.00', 'Chat'],
-              ['Suresh B.', 'Dec 19 - 5m 02s', '4.0', 'Rs 125.00', 'Video'],
-            ].filter((r) => callFilter === 'All' || r[4] === callFilter).map((r) => (
-              <Card key={r[0] + r[1]} style={styles.txCard}>
-                <IconBadge name={r[4] === 'Audio' ? 'call' : r[4] === 'Chat' ? 'chatbubbles' : 'videocam'} />
+            {callHistory.filter((c) => callFilter === 'All' || String(c.mode).toLowerCase() === callFilter.toLowerCase()).map((c) => (
+              <Card key={c.id} style={styles.txCard}>
+                <IconBadge name={c.mode === 'CHAT' ? 'chatbubbles' : c.mode === 'VIDEO' ? 'videocam' : 'call'} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{r[0]} • {r[4]}</Text>
-                  <Text style={styles.mutedText}>{r[1]}</Text>
+                  <Text style={styles.cardTitle}>{String(c.userName || 'User')} • {String(c.mode === 'CHAT' ? 'Chat' : c.mode === 'VIDEO' ? 'Video' : 'Audio')}</Text>
+                  <Text style={styles.mutedText}>{formatDate(c.createdAt)} - {Math.round(Number(c.durationSeconds || 0) / 60)}m</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.bodyTextStrong}>{r[3]}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Ionicons name="star" size={11} color={COLORS.goldBright} />
-                    <Text style={styles.mutedText}>{r[2]}</Text>
-                  </View>
+                  <Text style={styles.bodyTextStrong}>Rs {Number(c.astrologerEarning || 0).toFixed(2)}</Text>
+                  {c.rating != null ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                      <Ionicons name="star" size={11} color={COLORS.goldBright} />
+                      <Text style={styles.mutedText}>{Number(c.rating).toFixed(1)}</Text>
+                    </View>
+                  ) : null}
                 </View>
               </Card>
             ))}
@@ -758,24 +1098,24 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
         {tab === 'Earnings' && (
           <>
             <View style={styles.obsidianHero}>
-              <Text style={styles.heroLabel}>THIS MONTH (+12%)</Text>
-              <Text style={styles.heroAmount}>Rs 118,240</Text>
-              <Text style={styles.heroSub}>Level slab: Expert Rs 16/min  •  Peak Rs 11,120</Text>
+              <Text style={styles.heroLabel}>EARNINGS (30D)</Text>
+              <Text style={styles.heroAmount}>Rs {Number(earnings?.total || 0).toFixed(2)}</Text>
+              <Text style={styles.heroSub}>Level: {String(profile?.level || 'Expert')} • {Number(earnings?.count || 0)} sessions in {String(earnings?.range || '30d')}</Text>
             </View>
             <Card>
-              <Text style={[styles.cardTitle, { marginBottom: 8 }]}>Session breakdown</Text>
-              {[['10 Dec', '9', '5.0', 'Rs 145'], ['10 Dec', '7', '4.5', 'Rs 135'], ['09 Dec', '12', '5.0', 'Rs 160'], ['09 Dec', '5', '4.0', 'Rs 125'], ['08 Dec', '8', '5.0', 'Rs 140']].map((r, i) => (
-                <View key={i} style={styles.breakdownRow}>
-                  <Text style={styles.bodyText}>{r[0]}</Text>
-                  <Text style={styles.mutedText}>{r[1]}m</Text>
+              <Text style={[styles.cardTitle, { marginBottom: 8 }]}>Recent sessions</Text>
+              {callHistory.slice(0, 8).map((c) => (
+                <View key={c.id} style={styles.breakdownRow}>
+                  <Text style={styles.bodyText}>{formatDate(c.createdAt)}</Text>
+                  <Text style={styles.mutedText}>{Math.round(Number(c.durationSeconds || 0) / 60)}m</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                     <Ionicons name="star" size={11} color={COLORS.goldBright} />
-                    <Text style={styles.bodyTextStrong}>{r[2]}</Text>
+                    <Text style={styles.bodyTextStrong}>{c.rating != null ? Number(c.rating).toFixed(1) : '-'}</Text>
                   </View>
-                  <Text style={[styles.bodyTextStrong, { color: COLORS.green }]}>{r[3]}</Text>
+                  <Text style={[styles.bodyTextStrong, { color: COLORS.green }]}>Rs {Number(c.astrologerEarning || 0).toFixed(2)}</Text>
                 </View>
               ))}
-              <Text style={[styles.mutedText, { marginTop: 8 }]}>First-call guarantee Rs 110 bonus</Text>
+              {callHistory.length === 0 ? <Text style={styles.mutedText}>No sessions yet.</Text> : null}
             </Card>
             <View style={styles.btnRow}>
               <TouchableOpacity onPress={() => setScreen('payouts')} style={[styles.halfBtn, { backgroundColor: COLORS.obsidian }]} activeOpacity={0.85}>
@@ -794,8 +1134,8 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
             <Card>
               <View style={styles.profileHeaderRow}>
                 <View>
-                  <Text style={styles.cardTitle}>{profile.name}</Text>
-                  <Text style={styles.mutedText}>{profile.level}  •  ID: {profile.id}</Text>
+                  <Text style={styles.cardTitle}>{profileForm.name || profile?.name || 'Astrologer'}</Text>
+                  <Text style={styles.mutedText}>{String(profile?.level || 'Expert')}  •  ID: {String(profile?.expertId || profile?.id || '')}</Text>
                 </View>
                 <TouchableOpacity onPress={() => setEditingProfile((v) => !v)} style={styles.editBtn} activeOpacity={0.8}>
                   <Ionicons name={editingProfile ? 'close' : 'create-outline'} size={18} color={COLORS.primaryDark} />
@@ -804,30 +1144,29 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               {editingProfile ? (
                 <>
                   {([
-                    ['name', 'Name'], ['level', 'Level'], ['id', 'Expert ID'], ['specialities', 'Specialities'], ['languages', 'Languages'], ['experience', 'Experience'], ['bio', 'Bio'], ['bank', 'Bank / UPI'],
+                    ['name', 'Name'], ['specialities', 'Specialities'], ['languages', 'Languages'], ['experienceYears', 'Experience (years)'], ['bio', 'Bio'], ['bankOrUpi', 'Bank / UPI'],
                   ] as const).map(([key, label]) => (
                     <View key={key}>
                       <Text style={styles.label}>{label}</Text>
                       <TextInput
-                        value={profile[key]}
-                        onChangeText={(v) => setProfile({ ...profile, [key]: v })}
+                        value={profileForm[key]}
+                        onChangeText={(v) => setProfileForm({ ...profileForm, [key]: v })}
                         style={styles.input}
                         placeholderTextColor={COLORS.muted}
                       />
                     </View>
                   ))}
-                  <TouchableOpacity onPress={() => setEditingProfile(false)} style={styles.primaryBtn} activeOpacity={0.85}>
-                    <Text style={styles.primaryBtnText}>Save profile</Text>
+                  <TouchableOpacity onPress={saveProfile} disabled={busy} style={styles.primaryBtn} activeOpacity={0.85}>
+                    <Text style={styles.primaryBtnText}>{busy ? 'Saving...' : 'Save profile'}</Text>
                   </TouchableOpacity>
                 </>
               ) : (
                 <View style={{ marginTop: 8, gap: 3 }}>
-                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Specialities: </Text>{profile.specialities}</Text>
-                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Languages: </Text>{profile.languages}</Text>
-                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Experience: </Text>{profile.experience}</Text>
-                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Bio: </Text>{profile.bio}</Text>
-                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Documents: </Text>Verified</Text>
-                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Bank / UPI: </Text>{profile.bank}</Text>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Specialities: </Text>{profileForm.specialities}</Text>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Languages: </Text>{profileForm.languages}</Text>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Experience: </Text>{profileForm.experienceYears} years</Text>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Bio: </Text>{profileForm.bio}</Text>
+                  <Text style={styles.bodyText}><Text style={styles.bodyTextStrong}>Bank / UPI: </Text>{profileForm.bankOrUpi}</Text>
                 </View>
               )}
             </Card>
