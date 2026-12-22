@@ -1,10 +1,29 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import React, { useState } from 'react';
+import ReactDOM from 'react-dom/client';
 import App from './App';
+import AdminLogin from './app/AdminLogin';
+import AdminSignup from './app/AdminSignup';
 import './styles/global.css';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+function AdminWeb() {
+  const [page, setPage] = useState<'login' | 'signup' | 'dashboard'>('login');
+
+  if (page === 'dashboard') {
+    return <App />;
+  }
+
+  return page === 'signup' ? (
+    <AdminSignup onLogin={() => setPage('login')} />
+  ) : (
+    <AdminLogin
+      onLogin={() => setPage('dashboard')}
+      onSignUp={() => setPage('signup')}
+    />
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <AdminWeb />
+  </React.StrictMode>,
 );
