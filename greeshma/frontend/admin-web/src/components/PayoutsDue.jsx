@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
+import { downloadCsv } from '../utils/csv.js';
 
-const payouts = [
-  { id: 'ravi', name: 'Acharya Ravi', minutes: '11,640', rate: 6, amount: 69840 },
-  { id: 'meena', name: 'Pt. Meena Devi', minutes: '6,880', rate: 5, amount: 34400 },
-  { id: 'kiran', name: 'Sri Kiran', minutes: '1,536', rate: 4, amount: 6144 },
+const initialPayouts = [
+  { id: 'ravi', name: 'Acharya Ravi', minutes: 11640, rate: 6, amount: 69840, status: 'Pending' },
+  { id: 'meena', name: 'Pt. Meena Devi', minutes: 6880, rate: 5, amount: 34400, status: 'Pending' },
+  { id: 'kiran', name: 'Sri Kiran', minutes: 1536, rate: 4, amount: 6144, status: 'Pending' },
 ];
 
 const formatRupees = (amount) => amount.toLocaleString('en-IN');
 
 export default function PayoutsDue({ onBack }) {
-  const [selectedIds, setSelectedIds] = useState(() => payouts.map(({ id }) => id));
-  const allSelected = selectedIds.length === payouts.length;
+  const [payouts, setPayouts] = useState(initialPayouts);
+  const [selectedIds, setSelectedIds] = useState(() => initialPayouts.map(({ id }) => id));
+  const [notice, setNotice] = useState('');
+  const pendingPayouts = payouts.filter(({ status }) => status === 'Pending');
+  const allSelected = pendingPayouts.length > 0 && selectedIds.length === pendingPayouts.length;
   const selectedTotal = payouts
     .filter(({ id }) => selectedIds.includes(id))
     .reduce((total, payout) => total + payout.amount, 0);
@@ -24,7 +28,37 @@ export default function PayoutsDue({ onBack }) {
   };
 
   const toggleAll = () => {
-    setSelectedIds(allSelected ? [] : payouts.map(({ id }) => id));
+    setSelectedIds(allSelected ? [] : pendingPayouts.map(({ id }) => id));
+  };
+
+  const processSelected = () => {
+    const selected = payouts.filter(({ id }) => selectedIds.includes(id) && pendingPayouts.some((item) => item.id === id));
+    if (!selected.length) return;
+    const confirmed = window.confirm(
+      `Mark ${selected.length} payout${selected.length === 1 ? '' : 's'} (₹${formatRupees(selectedTotal)}) as paid in this demo? This does not transfer money.`,
+    );
+    if (!confirmed) return;
+    setPayouts((current) => current.map((payout) => (
+      selectedIds.includes(payout.id) ? { ...payout, status: 'Paid' } : payout
+    )));
+    setSelectedIds([]);
+    setNotice(`${selected.length} payout${selected.length === 1 ? '' : 's'} marked paid in this demo. No money was transferred.`);
+  };
+
+  const downloadPayoutSheet = () => {
+    const rowsToExport = selectedIds.length
+      ? payouts.filter(({ id }) => selectedIds.includes(id))
+      : pendingPayouts;
+    if (!rowsToExport.length) {
+      setNotice('There are no pending payouts to download.');
+      return;
+    }
+    downloadCsv(
+      'payout-sheet.csv',
+      ['Astrologer', 'Minutes', 'Rate per minute (INR)', 'Amount (INR)', 'Status'],
+      rowsToExport.map(({ name, minutes, rate, amount, status }) => [name, minutes, rate, amount, status]),
+    );
+    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'}.`);
   };
 
   return (
@@ -43,8 +77,8 @@ export default function PayoutsDue({ onBack }) {
       <main className="payout-content">
         <div className="selection-row">
           <label className="checkbox-label select-all-label">
-            <input checked={allSelected} onChange={toggleAll} type="checkbox" />
-            <span>Select all (3)</span>
+            <input checked={allSelected} disabled={!pendingPayouts.length} onChange={toggleAll} type="checkbox" />
+            <span>Select all ({pendingPayouts.length} pending)</span>
           </label>
           <span className="verified-label">Verified bank accounts</span>
         </div>
@@ -56,12 +90,13 @@ export default function PayoutsDue({ onBack }) {
               <label className="payout-card" key={payout.id}>
                 <input
                   checked={checked}
+                  disabled={payout.status === 'Paid'}
                   onChange={() => togglePayout(payout.id)}
                   type="checkbox"
                 />
                 <span className="payout-details">
                   <strong>{payout.name}</strong>
-                  <span>{payout.minutes} min · Rs {payout.rate}/min</span>
+                  <span>{payout.minutes.toLocaleString('en-IN')} min · ₹{payout.rate}/min · {payout.status}</span>
                 </span>
                 <strong className="payout-amount">₹{formatRupees(payout.amount)}</strong>
               </label>
@@ -75,14 +110,16 @@ export default function PayoutsDue({ onBack }) {
           <span>{selectedIds.length} astrologers selected</span>
           <span>Total <strong>₹{formatRupees(selectedTotal)}</strong></span>
         </div>
-        <button className="button button-gold process-button" type="button">
+        <p className="sample-data-note">Sample payouts only. Marking paid here does not initiate a bank transfer.</p>
+        <button className="button button-gold process-button" disabled={!selectedIds.length} onClick={processSelected} type="button">
           <span aria-hidden="true">▣</span>
-          Process selected payouts
+          Mark selected as paid
         </button>
-        <button className="button button-outline download-button" type="button">
+        <button className="button button-outline download-button" onClick={downloadPayoutSheet} type="button">
           <span aria-hidden="true">▤</span>
           Download payout sheet
         </button>
+        {notice && <p className="finance-notice" role="status">{notice}</p>}
       </div>
     </>
   );
