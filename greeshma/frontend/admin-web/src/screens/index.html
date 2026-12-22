@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#faf8f4" />
+    <title>Users | AstroConnect Admin</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="users-page">
+      <header class="page-header">
+        <h1>Users</h1>
+        <span class="admin-badge">ADMIN</span>
+      </header>
+
+      <label class="search-box">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="10.8" cy="10.8" r="6.3"></circle>
+          <path d="m15.4 15.4 4.2 4.2"></path>
+        </svg>
+        <input id="user-search" type="search" placeholder="Search name or city..." autocomplete="off" />
+      </label>
+
+      <nav class="filters" aria-label="Filter users">
+        <button class="filter-chip is-selected" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter-chip" type="button" data-filter="new" aria-pressed="false">New</button>
+        <button class="filter-chip" type="button" data-filter="low-balance" aria-pressed="false">Low balance</button>
+        <button class="filter-chip" type="button" data-filter="special" aria-pressed="false">Special (video access)</button>
+      </nav>
+
+      <section class="user-list" aria-label="Users">
+        <article class="user-card" data-name="Priya S." data-city="Bengaluru" data-tags="active">
+          <div class="avatar avatar-mint" aria-hidden="true">PS</div>
+          <div class="user-info">
+            <h2>Priya S.</h2>
+            <p>Bengaluru · 14 calls</p>
+          </div>
+          <div class="user-meta">
+            <strong>₹1,240</strong>
+            <span class="status status-active">Active</span>
+          </div>
+        </article>
+
+        <article class="user-card" data-name="Anil R." data-city="Pune" data-tags="low-balance">
+          <div class="avatar avatar-neutral" aria-hidden="true">AR</div>
+          <div class="user-info">
+            <h2>Anil R.</h2>
+            <p>Pune · 6 calls</p>
+          </div>
+          <div class="user-meta">
+            <strong>₹35</strong>
+            <span class="status status-low">Low balance</span>
+          </div>
+        </article>
+
+        <article class="user-card" data-name="Kavya M." data-city="Hyderabad" data-tags="special">
+          <div class="avatar avatar-yellow" aria-hidden="true">KM</div>
+          <div class="user-info">
+            <h2>Kavya M.</h2>
+            <p>Hyderabad · 22 calls</p>
+          </div>
+          <div class="user-meta">
+            <strong>₹2,800</strong>
+            <span class="status status-special">Special</span>
+          </div>
+        </article>
+
+        <article class="user-card" data-name="Rohan V." data-city="Mumbai" data-tags="new">
+          <div class="avatar avatar-neutral" aria-hidden="true">RV</div>
+          <div class="user-info">
+            <h2>Rohan V.</h2>
+            <p>Mumbai · 1 call</p>
+          </div>
+          <div class="user-meta">
+            <strong>₹420</strong>
+            <span class="status status-new">New</span>
+          </div>
+        </article>
+
+        <article class="user-card" data-name="Meera N." data-city="Chennai" data-tags="blocked">
+          <div class="avatar avatar-pink" aria-hidden="true">MN</div>
+          <div class="user-info">
+            <h2>Meera N.</h2>
+            <p>Chennai · 3 calls</p>
+          </div>
+          <div class="user-meta">
+            <strong>₹0</strong>
+            <span class="status status-blocked">Blocked</span>
+          </div>
+        </article>
+      </section>
+      <p class="empty-state" id="empty-state" hidden>No users match your search.</p>
+    </main>
+
+    <button class="add-user-button" type="button" aria-label="Add user">
+      <span aria-hidden="true">+</span>
+      <span>Add user</span>
+    </button>
+
+    <script>
+      const searchInput = document.querySelector("#user-search");
+      const filterButtons = document.querySelectorAll(".filter-chip");
+      const userCards = document.querySelectorAll(".user-card");
+      const emptyState = document.querySelector("#empty-state");
+      let activeFilter = "all";
+
+      function updateUsers() {
+        const query = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        userCards.forEach((card) => {
+          const matchesQuery = `${card.dataset.name} ${card.dataset.city}`.toLowerCase().includes(query);
+          const matchesFilter = activeFilter === "all" || card.dataset.tags.split(" ").includes(activeFilter);
+          const isVisible = matchesQuery && matchesFilter;
+          card.hidden = !isVisible;
+          if (isVisible) visibleCount += 1;
+        });
+
+        emptyState.hidden = visibleCount > 0;
+      }
+
+      searchInput.addEventListener("input", updateUsers);
+      filterButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          activeFilter = button.dataset.filter;
+          filterButtons.forEach((chip) => {
+            const isSelected = chip === button;
+            chip.classList.toggle("is-selected", isSelected);
+            chip.setAttribute("aria-pressed", String(isSelected));
+          });
+          updateUsers();
+        });
+      });
+    </script>
+  </body>
+</html>
