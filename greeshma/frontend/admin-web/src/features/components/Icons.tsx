@@ -180,6 +180,41 @@ export function AstrologersIcon({ active }: { active: boolean }) {
   );
 }
 
+export function RankingsIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M8 4H5V7C5 9.2 6.8 11 9 11H10"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16 4H19V7C19 9.2 17.2 11 15 11H14"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 11V17M8.5 20H15.5M9.5 17H14.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 4L13.1 6.2L15.5 6.5L13.8 8.2L14.2 10.6L12 9.4L9.8 10.6L10.2 8.2L8.5 6.5L10.9 6.2L12 4Z"
+        fill={active ? 'currentColor' : 'none'}
+        fillOpacity={active ? 0.16 : 0}
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function FinanceIcon({ active }: { active: boolean }) {
   return (
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">

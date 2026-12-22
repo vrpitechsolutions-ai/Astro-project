@@ -3,8 +3,9 @@ import type { NavTab } from './data/mockData';
 import { AdminDashboard } from './features/screens/AdminDashboard';
 import Finance from './features/screens/Finance';
 import PayoutsDue from './features/screens/PayoutsDue';
+import Ranking from './features/screens/Ranking';
 
-type AppScreen = 'dashboard' | 'finance' | 'payouts';
+type AppScreen = 'dashboard' | 'finance' | 'payouts' | 'ranking';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App() {
@@ -17,6 +18,8 @@ export function App() {
     } else if (tab === 'finance') {
       setScreen('finance');
       setFinanceTab('Overview');
+    } else if (tab === 'rankings') {
+      setScreen('ranking');
     }
   };
 
@@ -44,6 +47,10 @@ export function App() {
         />
       )
       : null;
+
+  if (screen === 'ranking') {
+    return <Ranking onNavigate={navigate} />;
+  }
 
   return (
     <AdminDashboard

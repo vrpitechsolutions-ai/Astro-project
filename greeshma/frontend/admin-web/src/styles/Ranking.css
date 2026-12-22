@@ -1,0 +1,870 @@
+
+/* ==========================================
+   1. PAGE FOUNDATION
+========================================== */
+
+.rankingPage {
+    --page-bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-muted: #F7F3EC;
+
+    --border: #D3C5AF;
+
+    --text-primary: #201B13;
+    --text-secondary: #4F4635;
+
+    --teal: #006A63;
+    --gold: #C9971A;
+    --warning: #B45309;
+
+    width: 100%;
+    min-height: 100vh;
+
+    background: var(--page-bg);
+    color: var(--text-primary);
+
+    font-family: "Reddit Sans", Inter, system-ui, sans-serif;
+}
+
+
+/* ==========================================
+   2. HEADER
+========================================== */
+
+.rankingHeader {
+    width: 100%;
+
+    background: var(--page-bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.rankingHeaderInner {
+    width: calc(100% - 64px);
+    max-width: 1360px;
+
+    margin-inline: auto;
+    padding: 20px 0 16px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.rankingHeaderTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.rankingTitleGroup {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-width: 0;
+}
+
+.backButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 40px;
+
+    width: 40px;
+    height: 40px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    color: var(--text-primary);
+
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.backButton:hover {
+    background: var(--surface-muted);
+}
+
+.rankingHeader h1 {
+    margin: 0;
+
+    font-family: "Archivo", Inter, sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 30px;
+}
+
+.pageSubtitle {
+    margin: 2px 0 0;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.liveChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    flex-shrink: 0;
+
+    padding: 7px 11px;
+
+    background: #9CF2E8;
+    border: 1px solid var(--teal);
+    border-radius: 6px;
+
+    color: #003733;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.liveDot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+    background: var(--teal);
+}
+
+
+/* ==========================================
+   3. RANKING TABS
+========================================== */
+
+.rankingTabs {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+
+    width: min(100%, 460px);
+    min-height: 42px;
+
+    padding: 4px;
+
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 24px;
+}
+
+.rankingTab {
+    flex: 1;
+    min-width: 0;
+
+    padding: 8px 14px;
+
+    border: none;
+    border-radius: 6px;
+
+    background: transparent;
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+
+    cursor: pointer;
+
+    transition:
+        background 150ms ease,
+        color 150ms ease;
+}
+
+.rankingTab:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.rankingTab.active {
+    background: var(--surface);
+    color: var(--text-primary);
+
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+
+/* Keyboard focus */
+.rankingTab:focus-visible,
+.backButton:focus-visible,
+.configureButton:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+}
+
+
+/* ==========================================
+   4. MAIN CONTENT
+========================================== */
+
+.rankingMain {
+    width: calc(100% - 64px);
+    max-width: 1360px;
+
+    margin-inline: auto;
+    padding: 28px 0 48px;
+}
+
+
+/* ==========================================
+   5. WEIGHT FORMULA SUMMARY
+========================================== */
+
+.weightSummary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 13px 16px;
+    margin-bottom: 24px;
+
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.summaryIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 25px;
+
+    width: 25px;
+    height: 25px;
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.summaryContent {
+    min-width: 0;
+}
+
+.summaryLabel {
+    display: block;
+    margin: 0 0 3px;
+
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.weightSummary p {
+    margin: 0;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================
+   6. DESKTOP CONTENT GRID
+========================================== */
+
+.rankingLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.rankingResults {
+    min-width: 0;
+}
+
+
+/* ==========================================
+   7. SECTION HEADING
+========================================== */
+
+.sectionHeading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+
+    margin-bottom: 16px;
+}
+
+.sectionHeading h2,
+.panelHeading h2,
+.configPanel h2 {
+    margin: 0;
+
+    font-family: "Archivo", Inter, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.sectionHeading p {
+    margin: 5px 0 0;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.providerCount {
+    flex-shrink: 0;
+
+    padding: 6px 10px;
+
+    border-radius: 6px;
+    background: var(--surface-muted);
+
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* ==========================================
+   8. RANKING LIST
+========================================== */
+
+.rankingList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.rankingCard {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    min-width: 0;
+    padding: 18px 20px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.rankingCard:hover {
+    border-color: #B9A98E;
+    box-shadow: 0 3px 12px rgba(32, 27, 19, 0.05);
+}
+
+
+/* ==========================================
+   9. CARD HEADER
+========================================== */
+
+.rankingCardTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.providerIdentity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-width: 0;
+}
+
+.rankNumber {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 30px;
+
+    width: 30px;
+    height: 30px;
+
+    border-radius: 7px;
+
+    background: #F1ECE3;
+    color: var(--text-primary);
+
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.rankNumber.topRank {
+    background: #FFDEA1;
+    color: #402D00;
+}
+
+.providerNameBlock {
+    min-width: 0;
+}
+
+.providerNameBlock h3 {
+    margin: 0;
+
+    overflow-wrap: anywhere;
+
+    font-family: "Archivo", Inter, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.providerNameBlock p {
+    margin: 4px 0 0;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   10. CIRCULAR SCORE
+========================================== */
+
+.scoreGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    flex-shrink: 0;
+}
+
+.scoreRing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 52px;
+    height: 52px;
+
+    flex-shrink: 0;
+    padding: 4px;
+
+    border-radius: 50%;
+}
+
+.scoreRing span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 100%;
+
+    border-radius: 50%;
+    background: var(--surface);
+
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.scoreDescription {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.scoreDescription strong {
+    color: var(--teal);
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   11. PROVIDER METRICS
+========================================== */
+
+.providerMetrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+
+    padding-top: 14px;
+
+    border-top: 1px solid var(--border);
+}
+
+.metricItem {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 0;
+}
+
+.metricLabel {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.metricValue {
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+
+/* ==========================================
+   12. SIDEBAR
+========================================== */
+
+.rankingSidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    min-width: 0;
+}
+
+.alertsPanel,
+.configPanel {
+    min-width: 0;
+    padding: 20px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+
+/* ==========================================
+   13. ALERTS
+========================================== */
+
+.panelHeading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+
+    margin-bottom: 10px;
+}
+
+.alertCount {
+    flex-shrink: 0;
+
+    padding: 5px 9px;
+
+    border-radius: 20px;
+    background: #FEF3C7;
+
+    color: #92400E;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.alertSummary {
+    margin: 0 0 14px;
+
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.alertItem {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+
+    padding: 12px;
+    margin-top: 9px;
+
+    border: 1px solid var(--warning);
+    border-radius: 10px;
+
+    background: #FEF3C7;
+}
+
+.alertIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 22px;
+
+    width: 22px;
+    height: 22px;
+
+    border-radius: 50%;
+
+    background: var(--warning);
+    color: #FFFFFF;
+
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.alertItem strong {
+    display: block;
+
+    color: #451A03;
+    font-size: 12px;
+}
+
+.alertItem p {
+    margin: 5px 0 0;
+
+    color: #78350F;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.noAlerts {
+    margin: 0;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================
+   14. CONFIGURATION PANEL
+========================================== */
+
+.configPanel {
+    background: var(--surface-muted);
+}
+
+.configEyebrow {
+    display: block;
+    margin-bottom: 8px;
+
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+}
+
+.configPanel p {
+    margin: 7px 0 16px;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.configureButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    width: 100%;
+    min-height: 44px;
+
+    padding: 11px 16px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: var(--gold);
+    color: #261900;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: background 150ms ease;
+}
+
+.configureButton:hover {
+    background: #B88A15;
+}
+
+.configureButton span {
+    font-size: 18px;
+}
+
+.formulaDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    margin-top: 16px;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--border);
+}
+
+.formulaDetails div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.formulaDetails strong {
+    color: var(--text-primary);
+}
+
+.formulaDetails p {
+    margin: 2px 0 0;
+    font-size: 11px;
+}
+
+
+/* ==========================================
+   15. TABLET: UP TO 960px
+========================================== */
+
+@media (max-width: 960px) {
+
+    .rankingLayout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rankingSidebar {
+        display: flex;
+        flex-direction: column;
+    }
+
+}
+
+
+/* ==========================================
+   16. MOBILE: UP TO 640px
+========================================== */
+
+@media (max-width: 640px) {
+
+    .rankingHeaderInner,
+    .rankingMain {
+        width: calc(100% - 32px);
+    }
+
+    .rankingHeaderInner {
+        padding-top: 12px;
+    }
+
+    .rankingHeader h1 {
+        font-size: 19px;
+    }
+
+    .pageSubtitle {
+        font-size: 11px;
+    }
+
+    .rankingTabs {
+        width: 100%;
+    }
+
+    .rankingTab {
+        padding-inline: 6px;
+        font-size: 11px;
+    }
+
+    .rankingMain {
+        padding-top: 18px;
+    }
+
+    .sectionHeading {
+        align-items: flex-start;
+    }
+
+    .sectionHeading h2 {
+        font-size: 16px;
+    }
+
+    .sectionHeading p {
+        max-width: 260px;
+    }
+
+    .rankingSidebar {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .rankingCard {
+        padding: 15px;
+    }
+
+    .providerMetrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 14px;
+    }
+
+    .scoreDescription {
+        display: none;
+    }
+
+    .scoreRing {
+        width: 46px;
+        height: 46px;
+    }
+
+    .weightSummary {
+        align-items: flex-start;
+    }
+
+}
+
+
+/* ==========================================
+   17. EXTRA SMALL SCREENS
+========================================== */
+
+@media (max-width: 360px) {
+
+    .rankingHeaderInner,
+    .rankingMain {
+        width: calc(100% - 24px);
+    }
+
+    .rankingHeader h1 {
+        font-size: 17px;
+    }
+
+    .rankingTab {
+        font-size: 10px;
+        padding-inline: 3px;
+    }
+
+    .rankingCard {
+        padding: 12px;
+    }
+
+    .rankNumber {
+        flex-basis: 26px;
+        width: 26px;
+        height: 26px;
+    }
+
+    .providerIdentity {
+        gap: 8px;
+    }
+
+    .providerNameBlock h3 {
+        font-size: 14px;
+    }
+
+    .scoreRing {
+        width: 42px;
+        height: 42px;
+    }
+
+    .alertsPanel,
+    .configPanel {
+        padding: 15px;
+    }
+
+}

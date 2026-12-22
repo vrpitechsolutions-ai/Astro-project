@@ -4,6 +4,7 @@ import {
   DashboardGridIcon,
   FinanceIcon,
   PhoneMonitorIcon,
+  RankingsIcon,
   ShieldLogoIcon,
 } from './Icons';
 
@@ -19,6 +20,7 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'monitor', label: 'Live Monitor' },
   { id: 'astrologers', label: 'Astrologers' },
+  { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },
 ];
 
@@ -38,19 +40,22 @@ export function Sidebar({
               <ShieldLogoIcon />
             </div>
             <div className="brand-text-group">
-              <div className="brand-title">Sentinel</div>
-              <div className="brand-subtitle">Web Console</div>
+              <div className="brand-title">AstroConnect</div>
+              <div className="brand-subtitle">Admin Console</div>
             </div>
           </div>
           <span className="admin-badge">ADMIN</span>
         </div>
 
         <div>
-          <div className="sidebar-section-label">Operations</div>
+          <div className="sidebar-section-label">ADMIN</div>
           <nav className="sidebar-nav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const active = item.id === activeTab;
-              const navigable = item.id === 'dashboard' || item.id === 'finance';
+              const navigable =
+                item.id === 'dashboard' ||
+                item.id === 'finance' ||
+                item.id === 'rankings';
               return (
                 <button
                   key={item.id}
@@ -65,6 +70,7 @@ export function Sidebar({
                     {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
                     {item.id === 'monitor' && <PhoneMonitorIcon active={active} />}
                     {item.id === 'astrologers' && <AstrologersIcon active={active} />}
+                    {item.id === 'rankings' && <RankingsIcon active={active} />}
                     {item.id === 'finance' && <FinanceIcon active={active} />}
                     <span className="sidebar-nav-label">{item.label}</span>
                   </span>
@@ -90,7 +96,7 @@ export function Sidebar({
         <div className="sidebar-status-box">
           <div className="sidebar-status-row">
             <span className="live-dot live-dot--pulse" aria-hidden="true" />
-            <span>Sentinel QA Active</span>
+            <span>AstroConnect QA Active</span>
           </div>
           <div className="sidebar-status-sub">Audio · Chat · Video channels</div>
         </div>
