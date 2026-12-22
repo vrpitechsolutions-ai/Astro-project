@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import Finance from './components/Finance.jsx';
-import PayoutsDue from './components/PayoutsDue.jsx';
+import Finance from './features/screens/Finance';
+import PayoutsDue from './features/screens/PayoutsDue';
 import './App.css';
 
 export default function App() {

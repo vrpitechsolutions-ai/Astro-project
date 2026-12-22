@@ -1,17 +1,26 @@
 import React, { useState } from 'react';
-import { downloadCsv } from '../utils/csv.js';
+import { downloadCsv } from '../../utils/csv.js';
 
-const initialPayouts = [
+type Payout = {
+  id: string;
+  name: string;
+  minutes: number;
+  rate: number;
+  amount: number;
+  status: 'Pending' | 'Paid';
+};
+
+const initialPayouts: Payout[] = [
   { id: 'ravi', name: 'Acharya Ravi', minutes: 11640, rate: 6, amount: 69840, status: 'Pending' },
   { id: 'meena', name: 'Pt. Meena Devi', minutes: 6880, rate: 5, amount: 34400, status: 'Pending' },
   { id: 'kiran', name: 'Sri Kiran', minutes: 1536, rate: 4, amount: 6144, status: 'Pending' },
 ];
 
-const formatRupees = (amount) => amount.toLocaleString('en-IN');
+const formatRupees = (amount: number) => amount.toLocaleString('en-IN');
 
-export default function PayoutsDue({ onBack }) {
-  const [payouts, setPayouts] = useState(initialPayouts);
-  const [selectedIds, setSelectedIds] = useState(() => initialPayouts.map(({ id }) => id));
+export default function PayoutsDue({ onBack }: { onBack: () => void }) {
+  const [payouts, setPayouts] = useState<Payout[]>(initialPayouts);
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => initialPayouts.map(({ id }) => id));
   const [notice, setNotice] = useState('');
   const pendingPayouts = payouts.filter(({ status }) => status === 'Pending');
   const allSelected = pendingPayouts.length > 0 && selectedIds.length === pendingPayouts.length;
@@ -19,7 +28,7 @@ export default function PayoutsDue({ onBack }) {
     .filter(({ id }) => selectedIds.includes(id))
     .reduce((total, payout) => total + payout.amount, 0);
 
-  const togglePayout = (id) => {
+  const togglePayout = (id: string) => {
     setSelectedIds((current) => (
       current.includes(id)
         ? current.filter((selectedId) => selectedId !== id)

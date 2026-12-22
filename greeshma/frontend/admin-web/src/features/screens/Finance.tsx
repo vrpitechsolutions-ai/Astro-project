@@ -1,15 +1,30 @@
-import React, { useMemo, useState } from 'react';
-import { downloadCsv } from '../utils/csv.js';
+import React, { useMemo, useState, type FormEvent } from 'react';
+import { downloadCsv } from '../../utils/csv.js';
 
-const tabs = ['Overview', 'Payouts', 'GST'];
-const initialRules = {
+type FinanceTab = 'Overview' | 'Payouts' | 'GST';
+type FinanceRules = {
+  baseRatePerMin: number;
+  gstPercent: number;
+  platformSplitPercent: number;
+  newUserOfferPrice: number;
+};
+type DraftFinanceRules = { [Key in keyof FinanceRules]: number | string };
+type LedgerEntry = {
+  id: string;
+  date: string;
+  user: string;
+  baseAmount: number;
+};
+
+const tabs: FinanceTab[] = ['Overview', 'Payouts', 'GST'];
+const initialRules: FinanceRules = {
   baseRatePerMin: 10,
   gstPercent: 18,
   platformSplitPercent: 50,
   newUserOfferPrice: 5,
 };
 
-function dateOffset(days) {
+function dateOffset(days: number) {
   const date = new Date();
   date.setDate(date.getDate() - days);
   const year = date.getFullYear();
@@ -18,7 +33,7 @@ function dateOffset(days) {
   return `${year}-${month}-${day}`;
 }
 
-const ledger = [
+const ledger: LedgerEntry[] = [
   { id: 'TXN-1001', date: dateOffset(0), user: 'Demo customer 1', baseAmount: 70000 },
   { id: 'TXN-1002', date: dateOffset(0), user: 'Demo customer 2', baseAmount: 60000 },
   { id: 'TXN-1003', date: dateOffset(0), user: 'Demo customer 3', baseAmount: 60000 },
@@ -26,14 +41,14 @@ const ledger = [
   { id: 'TXN-1005', date: dateOffset(12), user: 'Demo customer 5', baseAmount: 40000 },
 ];
 
-const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-const formatRupees = (value) => `₹${Number(value).toLocaleString('en-IN', {
+const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const formatRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', {
   minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
   maximumFractionDigits: 2,
 })}`;
-const formatDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-IN');
+const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('en-IN');
 
-function getPeriodRows(rows, period) {
+function getPeriodRows(rows: LedgerEntry[], period: string): LedgerEntry[] {
   const today = dateOffset(0);
   if (period === 'Today') return rows.filter((row) => row.date === today);
   if (period === 'Last 7 days') {
@@ -47,7 +62,7 @@ function getPeriodRows(rows, period) {
   return rows;
 }
 
-function summarize(rows, rules) {
+function summarize(rows: LedgerEntry[], rules: FinanceRules) {
   const base = roundMoney(rows.reduce((total, row) => total + row.baseAmount, 0));
   const gst = roundMoney(base * rules.gstPercent / 100);
   const platform = roundMoney(base * rules.platformSplitPercent / 100);
@@ -55,9 +70,15 @@ function summarize(rows, rules) {
   return { base, gst, platform, astrologers, total: roundMoney(base + gst) };
 }
 
-export default function Finance({ activeTab, onTabChange }) {
+export default function Finance({
+  activeTab,
+  onTabChange,
+}: {
+  activeTab: FinanceTab;
+  onTabChange: (tab: FinanceTab) => void;
+}) {
   const [rules, setRules] = useState(initialRules);
-  const [draftRules, setDraftRules] = useState(initialRules);
+  const [draftRules, setDraftRules] = useState<DraftFinanceRules>(initialRules);
   const [editingRules, setEditingRules] = useState(false);
   const [period, setPeriod] = useState('Today');
   const [notice, setNotice] = useState('');
@@ -70,11 +91,14 @@ export default function Finance({ activeTab, onTabChange }) {
     (todayTotals.astrologers + todayTotals.platform) / sharesTotal * 100,
   ];
 
-  const saveRules = (event) => {
+  const saveRules = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextRules = Object.fromEntries(
-      Object.entries(draftRules).map(([key, value]) => [key, Number(value)]),
-    );
+    const nextRules: FinanceRules = {
+      baseRatePerMin: Number(draftRules.baseRatePerMin),
+      gstPercent: Number(draftRules.gstPercent),
+      platformSplitPercent: Number(draftRules.platformSplitPercent),
+      newUserOfferPrice: Number(draftRules.newUserOfferPrice),
+    };
     if (Object.values(nextRules).some((value) => !Number.isFinite(value) || value < 0)
       || nextRules.gstPercent > 100
       || nextRules.platformSplitPercent > 100) {
