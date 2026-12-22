@@ -12,8 +12,8 @@ interface SidebarProps {
   liveCount: number;
   flaggedCount: number;
   activeTab: NavTab;
-  onNavigate: (tab: NavTab) => void;
-  onOpenProfile: () => void;
+  onNavigate?: (tab: NavTab) => void;
+  onOpenProfile?: () => void;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string }[] = [
@@ -52,10 +52,12 @@ export function Sidebar({
           <nav className="sidebar-nav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const active = item.id === activeTab;
-              const navigable =
-                item.id === 'dashboard' ||
-                item.id === 'finance' ||
-                item.id === 'rankings';
+              const navigable = Boolean(onNavigate)
+                && (
+                  item.id === 'dashboard'
+                  || item.id === 'finance'
+                  || item.id === 'rankings'
+                );
               return (
                 <button
                   key={item.id}
@@ -64,7 +66,7 @@ export function Sidebar({
                   disabled={!navigable}
                   className={`sidebar-nav-item ${active ? 'sidebar-nav-item--active' : ''}`}
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => onNavigate(item.id)}
+                  onClick={() => onNavigate?.(item.id)}
                 >
                   <span className="sidebar-nav-left">
                     {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
@@ -101,18 +103,20 @@ export function Sidebar({
           <div className="sidebar-status-sub">Audio · Chat · Video channels</div>
         </div>
 
-        <button
-          type="button"
-          className="sidebar-profile-btn"
-          aria-label="Open admin profile Kamal Patel"
-          onClick={onOpenProfile}
-        >
-          <span className="avatar-btn">KP</span>
-          <div className="sidebar-profile-meta">
-            <div className="sidebar-profile-name">Kamal Patel</div>
-            <div className="sidebar-profile-role">Super Admin · Active</div>
-          </div>
-        </button>
+        {onOpenProfile && (
+          <button
+            type="button"
+            className="sidebar-profile-btn"
+            aria-label="Open admin profile Kamal Patel"
+            onClick={onOpenProfile}
+          >
+            <span className="avatar-btn">KP</span>
+            <div className="sidebar-profile-meta">
+              <div className="sidebar-profile-name">Kamal Patel</div>
+              <div className="sidebar-profile-role">Super Admin · Active</div>
+            </div>
+          </button>
+        )}
       </div>
     </aside>
   );
