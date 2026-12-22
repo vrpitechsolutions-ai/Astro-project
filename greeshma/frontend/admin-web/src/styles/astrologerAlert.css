@@ -1,130 +1,7 @@
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  min-height: 100%;
-  font-family: Arial, sans-serif;
-  color: #39372F;
-}
-
-body {
-  background: #F8F6F1;
-}
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-/* MAIN LAYOUT */
-
-.alerts-app {
-  display: flex;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  background: #F8F6F1;
-}
-
-/* SIDEBAR */
-
-.sidebar {
-  width: 260px;
-  min-width: 260px;
-  height: 100vh;
-  padding: 25px 16px;
-  display: flex;
-  flex-direction: column;
-  background: #F7F5EE;
-  border-right: 1px solid #E5E0D5;
-}
-
-.brand {
-  text-align: center;
-  margin-bottom: 55px;
-}
-
-.moon {
-  font-size: 43px;
-  color: #B8860B;
-  margin-bottom: 5px;
-}
-
-.brand h2 {
-  font-size: 21px;
-  color: #34332E;
-}
-
-.brand h2 span {
-  color: #B8860B;
-}
-
-.sidebar-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 15px;
-  background: transparent;
-  border: none;
-  border-radius: 10px;
-  text-align: left;
-  color: #514B40;
-  font-size: 15px;
-}
-
-.menu-item span {
-  font-size: 21px;
-}
-
-.menu-item:hover,
-.menu-item.menu-active {
-  background: #EDE3CE;
-  color: #805B19;
-  font-weight: bold;
-}
-
-.sidebar-logout {
-  margin-top: auto;
-  margin-bottom: 20px;
-  padding: 14px;
-  background: #F5E3B8;
-  border: 1px solid #DFC17E;
-  border-radius: 10px;
-  color: #805B19;
-  font-weight: bold;
-  font-size: 15px;
-}
-
-.sidebar-logout:hover {
-  background: #EBD39C;
-}
-
-.sidebar-footer {
-  font-size: 12px;
-  line-height: 1.8;
-  color: #827B6E;
-}
-
-/* RIGHT MAIN */
-
 .alerts-main {
-  flex: 1;
   min-width: 0;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -151,21 +28,6 @@ button {
 
 .header-title h2 {
   font-size: 23px;
-}
-
-.header-back {
-  font-size: 25px;
-  color: #48443B;
-}
-
-.admin-badge {
-  background: #D5EFE5;
-  color: #267B62;
-  border: 1px solid #B5DCCB;
-  padding: 10px 19px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: bold;
 }
 
 /* ALERT CONTENT */
@@ -462,29 +324,6 @@ button {
   color: #888175;
 }
 
-/* OTHER PAGE */
-
-.other-page {
-  padding: 40px;
-}
-
-.other-page h2 {
-  margin-bottom: 10px;
-}
-
-.other-page p {
-  color: #777065;
-  margin-bottom: 20px;
-}
-
-.other-page button {
-  padding: 12px 20px;
-  background: #C58B00;
-  color: white;
-  border: none;
-  border-radius: 8px;
-}
-
 /* ALERT POPUP */
 
 .modal-overlay {
@@ -560,11 +399,6 @@ button {
 /* TABLET */
 
 @media (max-width: 900px) {
-  .sidebar {
-    width: 220px;
-    min-width: 220px;
-  }
-
   .alerts-content {
     padding: 25px 22px;
   }
@@ -573,60 +407,8 @@ button {
 /* MOBILE */
 
 @media (max-width: 600px) {
-  .alerts-app {
-    flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
-  }
-
-  .sidebar {
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    padding: 10px;
-    border-right: none;
-    border-bottom: 1px solid #E5E0D5;
-  }
-
-  .brand {
-    margin-bottom: 10px;
-  }
-
-  .moon {
-    font-size: 25px;
-  }
-
-  .brand h2 {
-    font-size: 17px;
-  }
-
-  .sidebar-menu {
-    flex-direction: row;
-    gap: 5px;
-    overflow-x: auto;
-  }
-
-  .menu-item {
-    flex: 1;
-    min-width: max-content;
-    justify-content: center;
-    padding: 10px;
-    gap: 5px;
-    font-size: 11px;
-  }
-
-  .menu-item span {
-    font-size: 15px;
-  }
-
-  .sidebar-logout,
-  .sidebar-footer {
-    display: none;
-  }
-
   .alerts-main {
-    flex: 1;
-    height: auto;
+    height: 100dvh;
     min-height: 0;
   }
 
@@ -638,11 +420,6 @@ button {
 
   .header-title h2 {
     font-size: 18px;
-  }
-
-  .admin-badge {
-    padding: 7px 12px;
-    font-size: 11px;
   }
 
   .alerts-content {

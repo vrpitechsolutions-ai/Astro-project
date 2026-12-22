@@ -1,6 +1,12 @@
 
 import React, { useState } from "react";
+import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { Sidebar } from "../components/Sidebar";
 import "../../styles/astrologerAlert.css";
+
+interface AstrologerAlertProps {
+  onNavigate: (tab: NavTab) => void;
+}
 
 type AlertType = "Amber" | "Red";
 
@@ -57,32 +63,17 @@ const initialAlerts: AlertItem[] = [
   },
 ];
 
-export default function App() {
-  const [activePage, setActivePage] = useState("Alerts");
+export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
   const [activeTab, setActiveTab] = useState("Alerts");
   const [filter, setFilter] = useState("All");
   const [alerts, setAlerts] = useState(initialAlerts);
   const [selectedAlert, setSelectedAlert] =
     useState<AlertItem | null>(null);
 
-  const navigation = [
-    { icon: "▦", name: "Dashboard" },
-    { icon: "☎", name: "Live" },
-    { icon: "♧", name: "Astrologers" },
-    { icon: "▣", name: "Finance" },
-    { icon: "♧", name: "Alerts" },
-  ];
-
   const filteredAlerts = alerts.filter((alert) => {
     if (filter === "All") return true;
     return alert.type === filter;
   });
-
-  const handleLogout = () => {
-    if (window.confirm("Are you sure you want to logout?")) {
-      window.location.href = "/login";
-    }
-  };
 
   const clearAlert = (id: number) => {
     setAlerts((previous) =>
@@ -92,50 +83,13 @@ export default function App() {
   };
 
   return (
-    <div className="alerts-app">
-
-      {/* LEFT SIDEBAR */}
-
-      <aside className="sidebar">
-
-        <div className="brand">
-          <div className="moon">☾</div>
-          <h2>
-            Astro<span>Connect</span>
-          </h2>
-        </div>
-
-        <nav className="sidebar-menu">
-          {navigation.map((item) => (
-            <button
-              key={item.name}
-              className={`menu-item ${
-                activePage === item.name ? "menu-active" : ""
-              }`}
-              onClick={() => setActivePage(item.name)}
-            >
-              <span>{item.icon}</span>
-              {item.name}
-            </button>
-          ))}
-        </nav>
-
-        <button
-          className="sidebar-logout"
-          onClick={handleLogout}
-        >
-          ↪ Logout
-        </button>
-
-        <div className="sidebar-footer">
-          AstroConnect v1.0
-          <br />
-          December 2026
-        </div>
-
-      </aside>
-
-      {/* RIGHT MAIN CONTENT */}
+    <div className="web-shell">
+      <Sidebar
+        liveCount={86}
+        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        activeTab="alerts"
+        onNavigate={onNavigate}
+      />
 
       <main className="alerts-main">
 
@@ -143,16 +97,13 @@ export default function App() {
 
         <header className="alerts-header">
           <div className="header-title">
-            <span className="header-back">←</span>
-            <h2>{activePage}</h2>
+            <h2>Alerts</h2>
           </div>
 
           <span className="admin-badge">ADMIN</span>
         </header>
 
-        {activePage === "Alerts" ? (
-
-          <div className="alerts-content">
+        <div className="alerts-content">
 
             {/* TOP TABS */}
 
@@ -315,19 +266,7 @@ export default function App() {
 
             )}
 
-          </div>
-
-        ) : (
-
-          <div className="other-page">
-            <h2>{activePage}</h2>
-            <p>Selected {activePage} section.</p>
-            <button onClick={() => setActivePage("Alerts")}>
-              Back to Alerts
-            </button>
-          </div>
-
-        )}
+        </div>
 
       </main>
 

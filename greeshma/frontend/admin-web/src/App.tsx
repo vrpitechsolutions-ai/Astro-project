@@ -86,7 +86,7 @@ export function App() {
   if (screen === 'alerts') {
     return (
       <Suspense fallback={null}>
-        <AstrologerAlert />
+        <AstrologerAlert onNavigate={navigate} />
       </Suspense>
     );
   }
