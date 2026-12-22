@@ -1,4 +1,4 @@
-import type { Applicant, TierOption } from '../features/types/applicantReview.types'
+import type { Applicant, TierOption } from '../Features/types/applicantReview.types'
 
 // TODO: delete this mock data once the API calls the real backend.
 

@@ -1,16 +1,18 @@
 import { lazy, Suspense, useState } from 'react';
 import type { NavTab } from './data/mockData';
-import { AdminDashboard } from './features/screens/AdminDashboard';
-import Finance from './features/screens/Finance';
-import Livecalls from './features/screens/Livecalls';
-import PayoutsDue from './features/screens/PayoutsDue';
-import Ranking from './features/screens/Ranking';
+import { AdminDashboard } from './Features/screens/AdminDashboard';
+import Finance from './Features/screens/Finance';
+import Livecalls from './Features/screens/Livecalls';
+import PayoutsDue from './Features/screens/PayoutsDue';
+import Ranking from './Features/screens/Ranking';
+import Quotations from './Features/screens/Quotations';
+import PlatformSettings from './Features/screens/PlatformSettings';
 
-const Level = lazy(() => import('./features/screens/Level'));
-const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'));
-const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
+const Level = lazy(() => import('./Features/screens/Level'));
+const AstrologerAlert = lazy(() => import('./Features/screens/Astrologeralert'));
+const AstrologerDetails = lazy(() => import('./Features/screens/AstrologerDetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App() {
@@ -35,6 +37,8 @@ export function App() {
       setScreen('levels');
     } else if (tab === 'astrologers') {
       setScreen('astrologers');
+    } else if (tab === 'quotations' || tab === 'settings') {
+      setScreen(tab);
     }
   };
 
@@ -77,6 +81,10 @@ export function App() {
           }}
         />
       )
+      : screen === 'quotations'
+        ? <Quotations onBack={() => setScreen('dashboard')} />
+        : screen === 'settings'
+          ? <PlatformSettings onBack={() => setScreen('dashboard')} />
       : null;
 
   if (screen === 'ranking') {
@@ -97,7 +105,11 @@ export function App() {
 
   return (
     <AdminDashboard
-      activeNav={screen === 'dashboard' ? 'dashboard' : 'finance'}
+      activeNav={screen === 'dashboard'
+        ? 'dashboard'
+        : screen === 'finance' || screen === 'payouts'
+          ? 'finance'
+          : screen}
       onNavigate={navigate}
     >
       {screenContent}
