@@ -1,10 +1,12 @@
 import { NavTab } from '../../data/mockData';
 import {
+  BellIcon,
   AstrologersIcon,
   DashboardGridIcon,
   FinanceIcon,
   PhoneMonitorIcon,
   RankingsIcon,
+  StarIcon,
 } from './Icons';
 
 interface SidebarProps {
@@ -19,8 +21,10 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'monitor', label: 'Live Monitor' },
   { id: 'astrologers', label: 'Astrologers' },
+  { id: 'alerts', label: 'Alerts' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },
+  { id: 'levels', label: 'Levels' },
 ];
 
 export function Sidebar({
@@ -57,8 +61,11 @@ export function Sidebar({
                 && (
                   item.id === 'dashboard'
                   || item.id === 'monitor'
+                  || item.id === 'astrologers'
                   || item.id === 'finance'
+                  || item.id === 'alerts'
                   || item.id === 'rankings'
+                  || item.id === 'levels'
                 );
               return (
                 <button
@@ -74,8 +81,10 @@ export function Sidebar({
                     {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
                     {item.id === 'monitor' && <PhoneMonitorIcon active={active} />}
                     {item.id === 'astrologers' && <AstrologersIcon active={active} />}
+                    {item.id === 'alerts' && <BellIcon />}
                     {item.id === 'rankings' && <RankingsIcon active={active} />}
                     {item.id === 'finance' && <FinanceIcon active={active} />}
+                    {item.id === 'levels' && <StarIcon />}
                     <span className="sidebar-nav-label">{item.label}</span>
                   </span>
 

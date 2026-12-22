@@ -1,11 +1,15 @@
 
 import React, { useState } from "react";
-import { RATING_DROP_ASTROLOGERS } from "../../data/mockData";
+import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the app bundler
 import "../../styles/astrologerDetails.css";
 
-export default function AstrologerDetails() {
+export default function AstrologerDetails({
+  onNavigate,
+}: {
+  onNavigate: (tab: NavTab) => void;
+}) {
   const [level, setLevel] = useState("Senior");
   const [status, setStatus] = useState("Active");
   const [payout, setPayout] = useState("28.4");
@@ -53,6 +57,7 @@ export default function AstrologerDetails() {
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
         activeTab="astrologers"
+        onNavigate={onNavigate}
       />
 
       {/* MAIN CONTENT */}

@@ -7,21 +7,17 @@ import PayoutsDue from './features/screens/PayoutsDue';
 import Ranking from './features/screens/Ranking';
 
 const Levels = lazy(() => import('./features/screens/Levels'));
+const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'));
+const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App() {
-  const [screen, setScreen] = useState<AppScreen>('dashboard');
+  const [screen, setScreen] = useState<AppScreen>(() =>
+    window.location.pathname === '/levels' ? 'levels' : 'dashboard',
+  );
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
-
-  if (window.location.pathname === '/levels') {
-    return (
-      <Suspense fallback={null}>
-        <Levels />
-      </Suspense>
-    );
-  }
 
   const navigate = (tab: NavTab) => {
     if (tab === 'dashboard') {
@@ -33,8 +29,30 @@ export function App() {
       setFinanceTab('Overview');
     } else if (tab === 'rankings') {
       setScreen('ranking');
+    } else if (tab === 'alerts') {
+      setScreen('alerts');
+    } else if (tab === 'levels') {
+      setScreen('levels');
+    } else if (tab === 'astrologers') {
+      setScreen('astrologers');
     }
   };
+
+  if (screen === 'astrologers') {
+    return (
+      <Suspense fallback={null}>
+        <AstrologerDetails onNavigate={navigate} />
+      </Suspense>
+    );
+  }
+
+  if (screen === 'levels') {
+    return (
+      <Suspense fallback={null}>
+        <Levels />
+      </Suspense>
+    );
+  }
 
   const screenContent = screen === 'finance'
     ? (
@@ -63,6 +81,14 @@ export function App() {
 
   if (screen === 'ranking') {
     return <Ranking onNavigate={navigate} />;
+  }
+
+  if (screen === 'alerts') {
+    return (
+      <Suspense fallback={null}>
+        <AstrologerAlert />
+      </Suspense>
+    );
   }
 
   if (screen === 'monitor') {

@@ -1,4 +1,11 @@
-export type NavTab = 'dashboard' | 'monitor' | 'astrologers' | 'rankings' | 'finance';
+export type NavTab =
+  | 'dashboard'
+  | 'monitor'
+  | 'astrologers'
+  | 'alerts'
+  | 'rankings'
+  | 'finance'
+  | 'levels';
 
 export type CallChannel = 'Audio' | 'Chat' | 'Video (special)';
 
