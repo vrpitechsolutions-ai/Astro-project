@@ -55,6 +55,7 @@ export function Sidebar({
               const navigable = Boolean(onNavigate)
                 && (
                   item.id === 'dashboard'
+                  || item.id === 'monitor'
                   || item.id === 'finance'
                   || item.id === 'rankings'
                 );

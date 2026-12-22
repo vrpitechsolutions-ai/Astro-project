@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { NavTab } from './data/mockData';
 import { AdminDashboard } from './features/screens/AdminDashboard';
 import Finance from './features/screens/Finance';
+import Livecalls from './features/screens/Livecalls';
 import PayoutsDue from './features/screens/PayoutsDue';
 import Ranking from './features/screens/Ranking';
 
-type AppScreen = 'dashboard' | 'finance' | 'payouts' | 'ranking';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App() {
@@ -15,6 +16,8 @@ export function App() {
   const navigate = (tab: NavTab) => {
     if (tab === 'dashboard') {
       setScreen('dashboard');
+    } else if (tab === 'monitor') {
+      setScreen('monitor');
     } else if (tab === 'finance') {
       setScreen('finance');
       setFinanceTab('Overview');
@@ -50,6 +53,10 @@ export function App() {
 
   if (screen === 'ranking') {
     return <Ranking onNavigate={navigate} />;
+  }
+
+  if (screen === 'monitor') {
+    return <Livecalls onNavigate={navigate} />;
   }
 
   return (

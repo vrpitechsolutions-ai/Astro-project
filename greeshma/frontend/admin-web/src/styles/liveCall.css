@@ -1,0 +1,454 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  font-family: Arial, sans-serif;
+  color: #34332E;
+}
+
+body {
+  background: #F7F5EE;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* MAIN APP */
+
+.live-app {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  background: #F7F5EE;
+  padding-bottom: 0;
+}
+
+/* HEADER */
+
+.live-header {
+  height: 75px;
+  padding: 0 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #E5E0D5;
+}
+
+.live-header h2 {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.live-header .admin-badge {
+  background: #D5EFE5;
+  color: #267B62;
+  border: 1px solid #B5DCCB;
+  padding: 11px 20px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+/* CONTENT */
+
+.live-content {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 35px 30px;
+}
+
+/* LIVE HEADING */
+
+.live-heading {
+  margin-bottom: 25px;
+}
+
+.live-heading h1 {
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.live-heading .live-dot {
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  background: #D62828;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #D6282860;
+  animation: blink 1.3s infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* FILTERS */
+
+.filter-container {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 23px;
+  border-bottom: 1px solid #E5E0D5;
+}
+
+.filter-btn {
+  padding: 10px 23px;
+  border: 1px solid #DED9CD;
+  border-radius: 30px;
+  background: transparent;
+  color: #57534C;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.filter-btn.selected {
+  background: #292929;
+  border-color: #292929;
+  color: #FFFFFF;
+}
+
+/* REFRESH */
+
+.refresh-info {
+  display: block;
+  margin: 22px auto;
+  border: none;
+  background: transparent;
+  color: #77736B;
+  font-size: 15px;
+  padding: 5px;
+}
+
+.refresh-info:hover {
+  color: #A87808;
+}
+
+/* CALL CARDS */
+
+.call-list {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.call-card {
+  width: 100%;
+  min-height: 105px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px;
+  background: #FFFEFA;
+  border: 1px solid #E1DDD2;
+  border-radius: 18px;
+  text-align: left;
+  color: #34332E;
+  box-shadow: 0 2px 5px #00000005;
+  transition: 0.2s;
+}
+
+.call-card:hover {
+  border-color: #C7A75B;
+  transform: translateY(-2px);
+}
+
+/* CALL ICON */
+
+.call-icon {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  font-size: 25px;
+  color: #4D473B;
+  background: #F5F1E7;
+}
+
+.call-icon.video {
+  background: #F4DCA5;
+  color: #805B19;
+}
+
+.call-icon.chat {
+  background: #F5F1E7;
+}
+
+/* CUSTOMER INFO */
+
+.caller-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.caller-info h3 {
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+
+.caller-info p {
+  color: #77736B;
+  font-size: 15px;
+}
+
+/* DURATION */
+
+.call-duration {
+  font-size: 17px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* STATUS */
+
+.call-status {
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.call-status.normal {
+  background: #BCEBDD;
+  color: #176B57;
+}
+
+.call-status.low {
+  background: #F2D4CF;
+  color: #994E46;
+}
+
+.call-status.short {
+  background: #F5E3B8;
+  color: #805B19;
+}
+
+.arrow {
+  font-size: 28px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+  padding: 40px 15px;
+  text-align: center;
+  background: #FFFEFA;
+  border: 1px solid #E5E0D5;
+  border-radius: 15px;
+  color: #77736B;
+}
+
+/* POPUP */
+
+.popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #00000065;
+}
+
+.call-popup {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 30px;
+  background: #FFFEFA;
+  border-radius: 18px;
+}
+
+.call-popup h2 {
+  margin-bottom: 22px;
+}
+
+.close-popup {
+  position: absolute;
+  top: 12px;
+  right: 17px;
+  border: none;
+  background: none;
+  font-size: 28px;
+}
+
+.popup-details p {
+  margin-top: 13px;
+  color: #77736B;
+  font-size: 13px;
+}
+
+.popup-details h3 {
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.close-button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 25px;
+  border: none;
+  border-radius: 9px;
+  background: #C58B00;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+/* TOAST */
+
+.toast-message {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: #26775E;
+  color: white;
+  padding: 14px 20px;
+  border-radius: 10px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.toast-message button {
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 18px;
+}
+
+/* RESPONSIVE */
+
+@media (min-width: 1000px) {
+  .live-content {
+    max-width: 900px;
+  }
+
+  .call-card {
+    min-height: 105px;
+  }
+}
+
+@media (max-width: 600px) {
+  .live-header {
+    height: 65px;
+    padding: 0 18px;
+  }
+
+  .live-header h2 {
+    font-size: 19px;
+  }
+
+  .live-header .admin-badge {
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+
+  .live-content {
+    padding: 28px 16px;
+  }
+
+  .live-heading h1 {
+    font-size: 25px;
+  }
+
+  .filter-container {
+    gap: 8px;
+  }
+
+  .filter-btn {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+
+  .call-list {
+    gap: 14px;
+  }
+
+  .call-card {
+    min-height: 90px;
+    padding: 12px;
+    gap: 10px;
+    border-radius: 15px;
+  }
+
+  .call-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 21px;
+  }
+
+  .caller-info h3 {
+    font-size: 15px;
+  }
+
+  .caller-info p {
+    font-size: 12px;
+  }
+
+  .call-duration {
+    font-size: 13px;
+  }
+
+  .call-status {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
+  .arrow {
+    font-size: 22px;
+  }
+
+}
+
+@media (max-width: 380px) {
+  .call-card {
+    gap: 7px;
+    padding: 10px;
+  }
+
+  .call-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .call-status {
+    font-size: 10px;
+    padding: 6px;
+  }
+
+  .caller-info h3 {
+    font-size: 13px;
+  }
+
+  .caller-info p {
+    font-size: 11px;
+  }
+
+  .call-duration {
+    font-size: 12px;
+  }
+}
