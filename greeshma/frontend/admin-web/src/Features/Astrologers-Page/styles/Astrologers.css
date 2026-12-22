@@ -1,3 +1,4 @@
+
 .astrologers-page,
 .astrologers-page * {
   box-sizing: border-box;
@@ -9,7 +10,11 @@
   --gold: #c99b20;
   --text: #26241c;
 
+  width: 100%;
+  min-width: 0;
   min-height: 100vh;
+  margin: 0;
+  padding: 0;
   background: var(--background);
   color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
@@ -28,25 +33,28 @@
 
 /* Header */
 
-.astrologers-header {
+.astrologers-page .astrologers-header {
+  width: 100%;
+  min-width: 0;
   padding: 24px;
   border-bottom: 1px solid var(--border);
 }
 
-.page-header {
+.astrologers-page .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
-.page-header h1 {
+.astrologers-page .page-header h1 {
   margin: 0;
   font-size: 25px;
   font-weight: 700;
 }
 
-.admin-badge {
+.astrologers-page .admin-badge {
   background: #a5efe5;
   border: 1px solid #479d90;
   border-radius: 7px;
@@ -58,25 +66,28 @@
 
 /* Search */
 
-.search-section {
+.astrologers-page .search-section {
   display: flex;
   align-items: stretch;
   gap: 10px;
   margin-bottom: 14px;
+  width: 100%;
+  min-width: 0;
 }
 
-.search-box {
+.astrologers-page .search-box {
   display: flex;
   align-items: center;
   gap: 12px;
   flex: 1;
+  min-width: 0;
   padding: 12px;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 9px;
 }
 
-.search-box input {
+.astrologers-page .search-box input {
   border: none;
   outline: none;
   background: transparent;
@@ -85,12 +96,13 @@
   min-width: 0;
 }
 
-.search-box:focus-within {
+.astrologers-page .search-box:focus-within {
   border-color: var(--gold);
 }
 
-.filter-icon {
+.astrologers-page .filter-icon {
   width: 45px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -101,14 +113,14 @@
 
 /* Filters */
 
-.filter-tabs {
+.astrologers-page .filter-tabs {
   display: flex;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: thin;
 }
 
-.filter-tab {
+.astrologers-page .filter-tab {
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 30px;
@@ -116,15 +128,16 @@
   font-size: 13px;
   white-space: nowrap;
   color: #45433c;
+  flex-shrink: 0;
 }
 
-.filter-tab.active {
+.astrologers-page .filter-tab.active {
   background: #26241c;
   color: #ffffff;
   border-color: #26241c;
 }
 
-.sort-options {
+.astrologers-page .sort-options {
   padding: 12px;
   background: #ffffff;
   border: 1px solid var(--border);
@@ -132,7 +145,7 @@
   margin-bottom: 12px;
 }
 
-.sort-options label {
+.astrologers-page .sort-options label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -141,27 +154,33 @@
 
 /* Main content */
 
-.astrologers-content {
+.astrologers-page .astrologers-content {
+  width: 100%;
+  min-width: 0;
   padding: 20px 24px;
   flex: 1;
 }
 
-.astrologers-list {
+.astrologers-page .astrologers-list {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  width: 100%;
+  min-width: 0;
 }
 
 /* Astrologer card */
 
-.astrologer-card {
+.astrologers-page .astrologer-card {
+  width: 100%;
+  min-width: 0;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 18px;
 }
 
-.card-header {
+.astrologers-page .card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -170,13 +189,13 @@
   border-bottom: 1px solid var(--border);
 }
 
-.card-header h3 {
+.astrologers-page .card-header h3 {
   margin: 0 0 8px;
   font-size: 17px;
   font-weight: 600;
 }
 
-.astrologer-role {
+.astrologers-page .astrologer-role {
   margin: 0;
   font-size: 13px;
   color: #77736a;
@@ -184,7 +203,7 @@
 
 /* Status */
 
-.status-badge {
+.astrologers-page .status-badge {
   border-radius: 6px;
   padding: 5px 9px;
   font-size: 12px;
@@ -192,54 +211,55 @@
   white-space: nowrap;
 }
 
-.status-badge.active {
+.astrologers-page .status-badge.active {
   background: #a5efe5;
   color: #164b43;
 }
 
-.status-badge.pending-verification {
+.astrologers-page .status-badge.pending-verification {
   background: #fff0bf;
   color: #785a14;
 }
 
-.status-badge.suspended {
+.astrologers-page .status-badge.suspended {
   background: #fee2e2;
   color: #b42318;
 }
 
 /* Statistics */
 
-.card-stats {
+.astrologers-page .card-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 12px;
   padding-top: 15px;
 }
 
-.stat {
+.astrologers-page .stat {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
-.stat span {
+.astrologers-page .stat span {
   font-size: 12px;
   color: #77736a;
 }
 
-.stat strong {
+.astrologers-page .stat strong {
   font-size: 15px;
   font-weight: 600;
 }
 
-.rating {
+.astrologers-page .rating {
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
-.review-button {
+.astrologers-page .review-button {
   justify-self: end;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -251,13 +271,13 @@
 
 /* Add button */
 
-.add-button-container {
+.astrologers-page .add-button-container {
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
 }
 
-.add-astrologer-button {
+.astrologers-page .add-astrologer-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -272,60 +292,20 @@
   box-shadow: 0 3px 6px #00000015;
 }
 
-.add-astrologer-button:hover {
+.astrologers-page .add-astrologer-button:hover {
   background: #b98b18;
 }
 
-/* Bottom navigation */
+/* Hide duplicate navigation.
+   Sentinel common sidebar is used instead. */
 
-.astrologers-navigation {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  background: #ffffff;
-  border-top: 1px solid var(--border);
-  padding: 12px 8px;
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
-}
-
-.nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  background: transparent;
-  border: none;
-  color: #45433c;
-  font-size: 12px;
-}
-
-.nav-item:disabled {
-  opacity: 0.7;
-  cursor: default;
-}
-
-.nav-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px 14px;
-  border-radius: 20px;
-}
-
-.nav-item.selected {
-  color: #26241c;
-  font-weight: 600;
-}
-
-.nav-item.selected .nav-icon {
-  background: #ffe1a0;
+.astrologers-page .astrologers-navigation {
+  display: none;
 }
 
 /* Modal */
 
-.modal-overlay {
+.astrologers-page .modal-overlay {
   position: fixed;
   inset: 0;
   background: #00000055;
@@ -336,9 +316,11 @@
   z-index: 100;
 }
 
-.astrologer-modal {
+.astrologers-page .astrologer-modal {
   width: 100%;
   max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: #ffffff;
   border-radius: 16px;
   padding: 24px;
@@ -347,142 +329,107 @@
   gap: 16px;
 }
 
-.modal-header {
+.astrologers-page .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.modal-header h2 {
+.astrologers-page .modal-header h2 {
   margin: 0;
   font-size: 20px;
 }
 
-.modal-header button {
+.astrologers-page .modal-header button {
   border: none;
   background: transparent;
 }
 
-.astrologer-modal input {
+.astrologers-page .astrologer-modal input {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px;
   width: 100%;
 }
 
-.empty-message {
+.astrologers-page .empty-message {
   text-align: center;
   color: #77736a;
   padding: 30px;
 }
 
-.error-message {
+.astrologers-page .error-message {
   color: #b42318;
 }
 
-/* Desktop - Left Sidebar */
+/* Desktop layout */
 
 @media (min-width: 768px) {
   .astrologers-page {
-    padding-left: 240px;
-  }
-
-  .astrologers-header,
-  .astrologers-content {
     width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
+    padding-left: 0;
+    margin-left: 0;
   }
 
-  .astrologer-card {
+  .astrologers-page .astrologers-header,
+  .astrologers-page .astrologers-content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .astrologers-page .astrologer-card {
     padding: 22px;
   }
-
-  .astrologers-page .astrologers-navigation {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 240px;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-    gap: 12px;
-    padding: 24px 16px;
-    background: #ffffff;
-    border-top: none;
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-  }
-
-  .astrologers-page .nav-item {
-    width: 100%;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 14px 16px;
-    font-size: 15px;
-    border-radius: 10px;
-    text-align: left;
-  }
-
-  .astrologers-page .nav-icon {
-    padding: 0;
-    background: transparent;
-  }
-
-  .astrologers-page .nav-item.selected {
-    background: #ffe1a0;
-    color: #26241c;
-    font-weight: 600;
-  }
-
-  .astrologers-page .nav-item.selected .nav-icon {
-    background: transparent;
-  }
 }
-/* Mobile */
+
+/* Mobile layout */
 
 @media (max-width: 480px) {
-  .astrologers-header {
+  .astrologers-page .astrologers-header {
     padding: 20px 16px 16px;
   }
 
-  .astrologers-content {
+  .astrologers-page .astrologers-content {
     padding: 16px;
   }
 
-  .page-header h1 {
+  .astrologers-page .page-header h1 {
     font-size: 23px;
   }
 
-  .filter-tabs {
+  .astrologers-page .filter-tabs {
     gap: 5px;
   }
 
-  .filter-tab {
+  .astrologers-page .filter-tab {
     font-size: 11px;
     padding: 6px 9px;
   }
 
-  .astrologer-card {
+  .astrologers-page .astrologer-card {
     padding: 15px;
     border-radius: 16px;
   }
 
-  .card-header h3 {
+  .astrologers-page .card-header h3 {
     font-size: 15px;
   }
 
-  .status-badge {
+  .astrologers-page .status-badge {
     font-size: 10px;
   }
 
-  .nav-item {
-    font-size: 11px;
+  .astrologers-page .card-stats {
+    gap: 8px;
+  }
+
+  .astrologers-page .stat strong {
+    font-size: 13px;
+  }
+
+  .astrologers-page .add-astrologer-button {
+    padding: 11px 16px;
+    font-size: 13px;
   }
 }

@@ -1,5 +1,10 @@
+
 import { useEffect, useState } from "react";
-import { getAstrologers } from "../services/astrologerService";
+
+import {
+  getAstrologers,
+  saveAstrologers,
+} from "../services/astrologerService";
 
 import type {
   Astrologer,
@@ -12,6 +17,7 @@ export function useAstrologers() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const [search, setSearch] = useState("");
 
@@ -20,6 +26,8 @@ export function useAstrologers() {
 
   const [sortByRating, setSortByRating] =
     useState(true);
+
+  // Load astrologers from local storage or mock data
 
   useEffect(() => {
     let cancelled = false;
@@ -30,6 +38,7 @@ export function useAstrologers() {
 
         if (!cancelled) {
           setAstrologers(data);
+          setHasLoaded(true);
         }
       } catch {
         if (!cancelled) {
@@ -48,6 +57,20 @@ export function useAstrologers() {
       cancelled = true;
     };
   }, []);
+
+  // Save astrologers whenever the list changes
+
+  useEffect(() => {
+    if (!loading && hasLoaded) {
+      try {
+        saveAstrologers(astrologers);
+      } catch {
+        setError("Failed to save astrologers");
+      }
+    }
+  }, [astrologers, loading, hasLoaded]);
+
+  // Search, filter and sort astrologers
 
   const filteredAstrologers = astrologers
     .filter((astrologer) => {
