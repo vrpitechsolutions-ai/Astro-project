@@ -109,12 +109,12 @@ export const adminService = {
 
     const billableMinutes = Math.max(1, Math.ceil(durationSeconds / 60));
     const ratePerMin = consultation.ratePerMin > 0 ? consultation.ratePerMin : settings.baseRatePerMin;
-    const levels = await getLevels();
+       const levels = await getLevels();
 
-const payoutPerMin =
-  levels.find((item) => item.code === consultation.astrologer.level)?.payoutPerMin ??
-  levels.find((item) => item.code === 'ASSOCIATE')?.payoutPerMin ??
-  0;
+    const payoutPerMin =
+      levels.find((item) => item.code === consultation.astrologer.level)?.payoutPerMin ??
+      levels.find((item) => item.code === 'ASSOCIATE')?.payoutPerMin ??
+      0;
 
     const baseCharge = isOngoing ? +(billableMinutes * ratePerMin).toFixed(2) : consultation.baseCharge;
     const gstAmount = isOngoing
