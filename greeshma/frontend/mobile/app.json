@@ -1,19 +1,35 @@
-﻿{
+{
   "expo": {
     "name": "AstroConnect",
     "slug": "astroconnect-mobile",
     "version": "1.0.0",
     "scheme": "astroconnect",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
     "android": {
-      "package": "com.anonymous.astroconnectmobile"
+      "package": "com.anonymous.astroconnectmobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "ios": {
       "supportsTablet": true
     },
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": false }
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

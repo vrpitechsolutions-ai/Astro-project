@@ -67,7 +67,11 @@ export default function App() {
   const selectedUser = userMatch ? users.find((user) => user.id === userMatch[1]) : undefined;
   const isDashboard = pathname === '/' || pathname === '/dashboard';
   const isUsersPage = pathname === '/users';
-  const activePage = isDashboard ? 'dashboard' : 'users';
+  const activePage: 'dashboard' | 'users' | 'astrologers' | 'finance' | 'settings' =
+    isDashboard ? 'dashboard' :
+    pathname === '/astrologers' ? 'astrologers' :
+    pathname === '/finance' ? 'finance' :
+    pathname === '/settings' ? 'settings' : 'users';
 
   let page;
   if (isDashboard) {
@@ -82,6 +86,28 @@ export default function App() {
     page = <UserListScreen users={users} onSelectUser={(id) => navigate(`/users/${id}`)} />;
   } else if (selectedUser) {
     page = <UserDetailScreen key={selectedUser.id} user={selectedUser} onBack={() => navigate('/users')} />;
+  } else if (pathname === '/astrologers') {
+    page = (
+      <main>
+        <h1>Astrologer Management &amp; Ranking</h1>
+        <p>Approve pending applicants, assign levels (Associate / Senior / Expert), and monitor priority scores (40% Rating, 20% Avg 8m, 20% Calls, 20% Repeat).</p>
+      </main>
+    );
+  } else if (pathname === '/finance') {
+    page = (
+      <main>
+        <h1>Finance, GST &amp; Payouts</h1>
+        <p>Total GST Collected (18% from users): <strong>Rs 34,200</strong></p>
+        <button type="button">Export Monthly GST CSV</button>
+      </main>
+    );
+  } else if (pathname === '/settings') {
+    page = (
+      <main>
+        <h1>Rates, Slabs &amp; Video Access</h1>
+        <p>Base Rate: Rs 10/min | Split: 50/50 | GST: 18% | New User Offer: 5 min @ Rs 5</p>
+      </main>
+    );
   } else {
     page = (
       <main className="user-detail-page">

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 type Props = {
-  activePage: 'dashboard' | 'users';
+  activePage: 'dashboard' | 'users' | 'astrologers' | 'finance' | 'settings';
   children: ReactNode;
   onNavigate: (path: string) => void;
 };
@@ -9,6 +9,9 @@ type Props = {
 const navigation = [
   { label: 'Dashboard', path: '/dashboard', page: 'dashboard' },
   { label: 'Users', path: '/users', page: 'users' },
+  { label: 'Astrologers', path: '/astrologers', page: 'astrologers' },
+  { label: 'Finance', path: '/finance', page: 'finance' },
+  { label: 'Settings', path: '/settings', page: 'settings' },
 ] as const;
 
 export default function AdminLayout({ activePage, children, onNavigate }: Props) {
@@ -24,6 +27,7 @@ export default function AdminLayout({ activePage, children, onNavigate }: Props)
             onNavigate('/dashboard');
           }}
         >
+          <img className="admin-brand-logo" src="/logo.png" alt="" />
           <strong>Admin</strong>
           <span>AstroConnect</span>
         </a>

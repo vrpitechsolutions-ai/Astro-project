@@ -17,6 +17,10 @@ export default function DashboardScreen({ users, onSelectUser, onViewUsers }: Pr
     { label: 'Consultations', value: totalConsultations, detail: 'Across listed users' },
     { label: 'Special customers', value: specialUsers, detail: 'Video access enabled' },
     { label: 'New users', value: newUsers, detail: 'Recently joined' },
+    { label: 'Active users', value: '12,480', detail: 'Platform total' },
+    { label: 'Live calls', value: '86', detail: 'Currently in progress' },
+    { label: 'Revenue today', value: 'Rs 1.9L', detail: 'Today' },
+    { label: 'GST collected', value: 'Rs 34k', detail: 'Today' },
   ];
 
   return (

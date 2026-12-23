@@ -53,6 +53,15 @@ input {
   text-decoration: none;
 }
 
+.admin-brand-logo {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 5px;
+  border: 1.5px solid #c79613;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .admin-brand strong {
   color: #c79613;
   font-size: 25px;
