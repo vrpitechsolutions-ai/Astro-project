@@ -214,8 +214,9 @@ router.post('/ranking/recompute', async (_req, res) => {
       (1000 * 60 * 60 * 24);
     const recency = Math.max(0, 20 - days);
     const score = +(engagement + rating + onboarding + recency).toFixed(2);
-    const senior = levels.find(level => level.code === 'SENIOR');
-    const expert = levels.find(level => level.code === 'EXPERT');
+    const senior = levels.find((level: any) => level.code === 'SENIOR');
+    const expert = levels.find((level: any) => level.code === 'EXPERT');
+
     const targetLevel = expert && a.totalCalls >= expert.minCalls && a.rating >= expert.minRating
       ? 'EXPERT'
       : senior && a.totalCalls >= senior.minCalls && a.rating >= senior.minRating
