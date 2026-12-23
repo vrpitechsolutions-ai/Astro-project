@@ -1,0 +1,284 @@
+import React, { useMemo, useState, type FormEvent } from 'react';
+import { AdminProfileControl } from '../components/AdminProfileControl';
+import { downloadCsv } from '../../utils/csv.js';
+import '../../styles/finance.css';
+
+type FinanceTab = 'Overview' | 'Payouts' | 'GST';
+type FinanceRules = {
+  baseRatePerMin: number;
+  gstPercent: number;
+  platformSplitPercent: number;
+  newUserOfferPrice: number;
+};
+type DraftFinanceRules = { [Key in keyof FinanceRules]: number | string };
+type LedgerEntry = {
+  id: string;
+  date: string;
+  user: string;
+  baseAmount: number;
+};
+
+const tabs: FinanceTab[] = ['Overview', 'Payouts', 'GST'];
+const initialRules: FinanceRules = {
+  baseRatePerMin: 10,
+  gstPercent: 18,
+  platformSplitPercent: 50,
+  newUserOfferPrice: 5,
+};
+
+function dateOffset(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+const ledger: LedgerEntry[] = [
+  { id: 'TXN-1001', date: dateOffset(0), user: 'Demo customer 1', baseAmount: 70000 },
+  { id: 'TXN-1002', date: dateOffset(0), user: 'Demo customer 2', baseAmount: 60000 },
+  { id: 'TXN-1003', date: dateOffset(0), user: 'Demo customer 3', baseAmount: 60000 },
+  { id: 'TXN-1004', date: dateOffset(3), user: 'Demo customer 4', baseAmount: 50000 },
+  { id: 'TXN-1005', date: dateOffset(12), user: 'Demo customer 5', baseAmount: 40000 },
+];
+
+const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const formatRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', {
+  minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+  maximumFractionDigits: 2,
+})}`;
+const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('en-IN');
+
+function getPeriodRows(rows: LedgerEntry[], period: string): LedgerEntry[] {
+  const today = dateOffset(0);
+  if (period === 'Today') return rows.filter((row) => row.date === today);
+  if (period === 'Last 7 days') {
+    const earliest = dateOffset(6);
+    return rows.filter((row) => row.date >= earliest && row.date <= today);
+  }
+  if (period === 'This month') {
+    const monthStart = `${today.slice(0, 7)}-01`;
+    return rows.filter((row) => row.date >= monthStart && row.date <= today);
+  }
+  return rows;
+}
+
+function summarize(rows: LedgerEntry[], rules: FinanceRules) {
+  const base = roundMoney(rows.reduce((total, row) => total + row.baseAmount, 0));
+  const gst = roundMoney(base * rules.gstPercent / 100);
+  const platform = roundMoney(base * rules.platformSplitPercent / 100);
+  const astrologers = roundMoney(base - platform);
+  return { base, gst, platform, astrologers, total: roundMoney(base + gst) };
+}
+
+export default function Finance({
+  activeTab,
+  onTabChange,
+  onLogout,
+}: {
+  activeTab: FinanceTab;
+  onTabChange: (tab: FinanceTab) => void;
+  onLogout: () => void;
+}) {
+  const [rules, setRules] = useState(initialRules);
+  const [draftRules, setDraftRules] = useState<DraftFinanceRules>(initialRules);
+  const [editingRules, setEditingRules] = useState(false);
+  const [period, setPeriod] = useState('Today');
+  const [notice, setNotice] = useState('');
+  const reportRows = useMemo(() => getPeriodRows(ledger, period), [period]);
+  const todayTotals = useMemo(() => summarize(getPeriodRows(ledger, 'Today'), rules), [rules]);
+  const reportTotals = useMemo(() => summarize(reportRows, rules), [reportRows, rules]);
+  const sharesTotal = todayTotals.total || 1;
+  const chartStops = [
+    todayTotals.astrologers / sharesTotal * 100,
+    (todayTotals.astrologers + todayTotals.platform) / sharesTotal * 100,
+  ];
+
+  const saveRules = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextRules: FinanceRules = {
+      baseRatePerMin: Number(draftRules.baseRatePerMin),
+      gstPercent: Number(draftRules.gstPercent),
+      platformSplitPercent: Number(draftRules.platformSplitPercent),
+      newUserOfferPrice: Number(draftRules.newUserOfferPrice),
+    };
+    if (Object.values(nextRules).some((value) => !Number.isFinite(value) || value < 0)
+      || nextRules.gstPercent > 100
+      || nextRules.platformSplitPercent > 100) {
+      setNotice('Enter valid non-negative rates. GST and platform split cannot exceed 100%.');
+      return;
+    }
+    setRules(nextRules);
+    setEditingRules(false);
+    setNotice('Rate rules updated. Finance totals have been recalculated.');
+  };
+
+  const exportReport = () => {
+    const rows = reportRows.map((row) => {
+      const gst = roundMoney(row.baseAmount * rules.gstPercent / 100);
+      return [row.id, row.date, row.user, row.baseAmount, gst, roundMoney(row.baseAmount + gst)];
+    });
+    downloadCsv(
+      `gst-report-${period.toLowerCase().replace(/ /g, '-')}.csv`,
+      ['Transaction ID', 'Date', 'Customer', 'Taxable amount (INR)', 'GST amount (INR)', 'Total paid (INR)'],
+      rows,
+    );
+    setNotice(`GST report downloaded for ${period}.`);
+  };
+
+  return (
+    <div className="finance-screen">
+      <header className="finance-header">
+        <h1>Finance</h1>
+        <AdminProfileControl onLogout={onLogout} />
+      </header>
+
+      <div className="finance-tabs" role="tablist" aria-label="Finance sections">
+        {tabs.map((tab) => (
+          <button
+            aria-selected={activeTab === tab}
+            className={`finance-tab${activeTab === tab ? ' finance-tab-active' : ''}`}
+            key={tab}
+            onClick={() => onTabChange(tab)}
+            role="tab"
+            type="button"
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      <main className="finance-content">
+        {activeTab === 'Overview' ? (
+          <>
+            <section className="panel revenue-panel">
+              <h2>Revenue split (today)</h2>
+              <p className="panel-subtitle">Taxable billing and GST calculated from the sample ledger</p>
+              <div className="revenue-breakdown">
+                <div
+                  className="revenue-donut"
+                  role="img"
+                  aria-label={`Total billed ${formatRupees(todayTotals.total)}: Astrologers ${formatRupees(todayTotals.astrologers)}, Platform ${formatRupees(todayTotals.platform)}, GST ${formatRupees(todayTotals.gst)}`}
+                  style={{
+                    background: `conic-gradient(#006f69 0 ${chartStops[0]}%, #d09a16 ${chartStops[0]}% ${chartStops[1]}%, #6b30d8 ${chartStops[1]}% 100%)`,
+                  }}
+                >
+                  <div className="donut-center">
+                    <span>Total billed</span>
+                    <strong>{formatRupees(todayTotals.total)}</strong>
+                  </div>
+                </div>
+                <ul className="revenue-legend">
+                  <li><span className="legend-dot legend-astrologers" />Astrologers <strong>{formatRupees(todayTotals.astrologers)}</strong></li>
+                  <li><span className="legend-dot legend-platform" />Platform <strong>{formatRupees(todayTotals.platform)}</strong></li>
+                  <li><span className="legend-dot legend-gst" />GST ({rules.gstPercent}%) <strong>{formatRupees(todayTotals.gst)}</strong></li>
+                </ul>
+              </div>
+              <p className="calculation-note">
+                Taxable amount {formatRupees(todayTotals.base)} + GST {formatRupees(todayTotals.gst)} = total billed {formatRupees(todayTotals.total)}.
+              </p>
+            </section>
+
+            <section className="panel rate-panel">
+              <div className="panel-heading">
+                <h2>Active rate rules</h2>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setDraftRules(rules);
+                    setEditingRules((editing) => !editing);
+                    setNotice('');
+                  }}
+                  type="button"
+                >
+                  {editingRules ? 'Cancel' : 'Edit'}
+                </button>
+              </div>
+              {editingRules ? (
+                <form className="rate-form" onSubmit={saveRules}>
+                  <label>Base rate per minute (₹)
+                    <input min="0" onChange={(event) => setDraftRules({ ...draftRules, baseRatePerMin: event.target.value })} step="0.01" type="number" value={draftRules.baseRatePerMin} />
+                  </label>
+                  <label>GST (%)
+                    <input min="0" max="100" onChange={(event) => setDraftRules({ ...draftRules, gstPercent: event.target.value })} step="0.01" type="number" value={draftRules.gstPercent} />
+                  </label>
+                  <label>Platform share (%)
+                    <input min="0" max="100" onChange={(event) => setDraftRules({ ...draftRules, platformSplitPercent: event.target.value })} step="0.01" type="number" value={draftRules.platformSplitPercent} />
+                  </label>
+                  <label>New user offer (₹/min)
+                    <input min="0" onChange={(event) => setDraftRules({ ...draftRules, newUserOfferPrice: event.target.value })} step="0.01" type="number" value={draftRules.newUserOfferPrice} />
+                  </label>
+                  <button className="button button-gold" type="submit">Save rates</button>
+                </form>
+              ) : (
+                <p>
+                  Rate {formatRupees(rules.baseRatePerMin)}/min | GST {rules.gstPercent}% | Platform share {rules.platformSplitPercent}% | New user offer {formatRupees(rules.newUserOfferPrice)}/min
+                </p>
+              )}
+            </section>
+
+            <section className="panel gst-panel">
+              <div className="panel-heading">
+                <h2>GST report</h2>
+                <span className="today-badge">Today</span>
+              </div>
+              <p>Collected GST: {formatRupees(todayTotals.gst)} ({rules.gstPercent}% of {formatRupees(todayTotals.base)})</p>
+              <button className="button button-gold export-button" onClick={exportReport} type="button">
+                <span aria-hidden="true">▤</span>
+                Export report CSV
+              </button>
+              <p className="sample-data-note">Sample ledger data only; the CSV matches these sample records.</p>
+            </section>
+          </>
+        ) : (
+          <section className="panel gst-report-panel">
+            <div className="panel-heading">
+              <div>
+                <h2>GST report</h2>
+                <p>Taxable amount + GST = total paid</p>
+              </div>
+              <label className="period-filter">Period
+                <select onChange={(event) => setPeriod(event.target.value)} value={period}>
+                  {['Today', 'Last 7 days', 'This month', 'All time'].map((option) => <option key={option}>{option}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="gst-summary">
+              <div><span>Taxable amount</span><strong>{formatRupees(reportTotals.base)}</strong></div>
+              <div><span>GST ({rules.gstPercent}%)</span><strong>{formatRupees(reportTotals.gst)}</strong></div>
+              <div><span>Total paid</span><strong>{formatRupees(reportTotals.total)}</strong></div>
+            </div>
+            {reportRows.length ? (
+              <div className="report-table-wrap">
+                <table className="report-table">
+                  <thead><tr><th>Date</th><th>Transaction</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead>
+                  <tbody>
+                    {reportRows.map((row) => {
+                      const gst = roundMoney(row.baseAmount * rules.gstPercent / 100);
+                      return (
+                        <tr key={row.id}>
+                          <td>{formatDate(row.date)}</td>
+                          <td>{row.id}</td>
+                          <td>{formatRupees(row.baseAmount)}</td>
+                          <td>{formatRupees(gst)}</td>
+                          <td>{formatRupees(row.baseAmount + gst)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p>No GST records for this period.</p>}
+            <button className="button button-gold export-button" disabled={!reportRows.length} onClick={exportReport} type="button">
+              <span aria-hidden="true">▤</span>
+              Export filtered report CSV
+            </button>
+            <p className="sample-data-note">Sample ledger data only. This preview is not connected to a live account ledger.</p>
+          </section>
+        )}
+        {notice && <p className="finance-notice" role="status">{notice}</p>}
+      </main>
+    </div>
+  );
+}

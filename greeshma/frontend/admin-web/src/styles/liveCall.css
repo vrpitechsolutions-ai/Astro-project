@@ -1,0 +1,828 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  font-family: Arial, sans-serif;
+  color: #34332E;
+}
+
+body {
+  background: #F7F5EE;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* MAIN APP */
+
+.live-app {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  background: #F7F5EE;
+  padding-bottom: 0;
+}
+
+/* HEADER */
+
+.live-header {
+  height: 75px;
+  padding: 0 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #E5E0D5;
+}
+
+.live-header h2 {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.live-header .admin-badge {
+  background: #D5EFE5;
+  color: #267B62;
+  border: 1px solid #B5DCCB;
+  padding: 11px 20px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+/* CONTENT */
+
+.live-content {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 35px 30px;
+}
+
+/* LIVE HEADING */
+
+.live-heading {
+  margin-bottom: 25px;
+}
+
+.live-heading h1 {
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.live-heading .live-dot {
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  background: #D62828;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #D6282860;
+  animation: blink 1.3s infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* FILTERS */
+
+.filter-container {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 23px;
+  border-bottom: 1px solid #E5E0D5;
+}
+
+.filter-btn {
+  padding: 10px 23px;
+  border: 1px solid #DED9CD;
+  border-radius: 30px;
+  background: transparent;
+  color: #57534C;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.filter-btn.selected {
+  background: #292929;
+  border-color: #292929;
+  color: #FFFFFF;
+}
+
+/* REFRESH */
+
+.refresh-info {
+  display: block;
+  margin: 22px auto;
+  border: none;
+  background: transparent;
+  color: #77736B;
+  font-size: 15px;
+  padding: 5px;
+}
+
+.refresh-info:hover {
+  color: #A87808;
+}
+
+/* CALL CARDS */
+
+.call-list {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.call-card {
+  width: 100%;
+  min-height: 105px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px;
+  background: #FFFEFA;
+  border: 1px solid #E1DDD2;
+  border-radius: 18px;
+  text-align: left;
+  color: #34332E;
+  box-shadow: 0 2px 5px #00000005;
+  transition: 0.2s;
+}
+
+.call-card:hover {
+  border-color: #C7A75B;
+  transform: translateY(-2px);
+}
+
+/* CALL ICON */
+
+.call-icon {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  font-size: 25px;
+  color: #4D473B;
+  background: #F5F1E7;
+}
+
+.call-icon.video {
+  background: #F4DCA5;
+  color: #805B19;
+}
+
+.call-icon.chat {
+  background: #F5F1E7;
+}
+
+/* CUSTOMER INFO */
+
+.caller-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.caller-info h3 {
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+
+.caller-info p {
+  color: #77736B;
+  font-size: 15px;
+}
+
+/* DURATION */
+
+.call-duration {
+  font-size: 17px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* STATUS */
+
+.call-status {
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.call-status.normal {
+  background: #BCEBDD;
+  color: #176B57;
+}
+
+.call-status.low {
+  background: #F2D4CF;
+  color: #994E46;
+}
+
+.call-status.short {
+  background: #F5E3B8;
+  color: #805B19;
+}
+
+.arrow {
+  font-size: 28px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+  padding: 40px 15px;
+  text-align: center;
+  background: #FFFEFA;
+  border: 1px solid #E5E0D5;
+  border-radius: 15px;
+  color: #77736B;
+}
+
+/* POPUP */
+
+.popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #00000065;
+}
+
+.call-popup {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 30px;
+  background: #FFFEFA;
+  border-radius: 18px;
+}
+
+.call-popup h2 {
+  margin-bottom: 22px;
+}
+
+.close-popup {
+  position: absolute;
+  top: 12px;
+  right: 17px;
+  border: none;
+  background: none;
+  font-size: 28px;
+}
+
+.popup-details p {
+  margin-top: 13px;
+  color: #77736B;
+  font-size: 13px;
+}
+
+.popup-details h3 {
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.close-button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 25px;
+  border: none;
+  border-radius: 9px;
+  background: #C58B00;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+/* TOAST */
+
+.toast-message {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: #26775E;
+  color: white;
+  padding: 14px 20px;
+  border-radius: 10px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.toast-message button {
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 18px;
+}
+
+/* RESPONSIVE */
+
+@media (min-width: 1000px) {
+  .live-content {
+    max-width: 1600px;
+  }
+
+  .call-card {
+    min-height: 105px;
+  }
+}
+
+@media (max-width: 600px) {
+  .live-header {
+    height: 65px;
+    padding: 0 18px;
+  }
+
+  .live-header h2 {
+    font-size: 19px;
+  }
+
+  .live-header .admin-badge {
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+
+  .live-content {
+    padding: 28px 16px;
+  }
+
+  .live-heading h1 {
+    font-size: 25px;
+  }
+
+  .filter-container {
+    gap: 8px;
+  }
+
+  .filter-btn {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+
+  .call-list {
+    gap: 14px;
+  }
+
+  .call-card {
+    min-height: 90px;
+    padding: 12px;
+    gap: 10px;
+    border-radius: 15px;
+  }
+
+  .call-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 21px;
+  }
+
+  .caller-info h3 {
+    font-size: 15px;
+  }
+
+  .caller-info p {
+    font-size: 12px;
+  }
+
+  .call-duration {
+    font-size: 13px;
+  }
+
+  .call-status {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
+  .arrow {
+    font-size: 22px;
+  }
+
+}
+
+@media (max-width: 380px) {
+  .call-card {
+    gap: 7px;
+    padding: 10px;
+  }
+
+  .call-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .call-status {
+    font-size: 10px;
+    padding: 6px;
+  }
+
+  .caller-info h3 {
+    font-size: 13px;
+  }
+
+  .caller-info p {
+    font-size: 11px;
+  }
+
+  .call-duration {
+    font-size: 12px;
+  }
+}
+
+.live-content {
+  max-width: 1600px;
+  padding: 28px 30px 40px;
+}
+
+.live-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.live-heading h1 {
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+
+.live-updated {
+  color: #77736b;
+  font-size: 13px;
+}
+
+.live-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.live-summary-card {
+  min-height: 112px;
+  padding: 17px 19px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #e8e1d5;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 2px 8px #00000005;
+}
+
+.live-summary-card > span:first-child {
+  color: #77736b;
+  font-size: 13px;
+}
+
+.live-summary-card strong {
+  color: #34332e;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.live-summary-card .live-summary-caption {
+  color: #8a847a;
+  font-size: 11px;
+}
+
+.live-toolbar {
+  min-height: 54px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.filter-container {
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  border: 0;
+}
+
+.filter-btn {
+  min-height: 38px;
+  padding: 8px 17px;
+  border-color: #e1d9ca;
+  background: #fffefa;
+  font-size: 13px;
+}
+
+.filter-btn.selected {
+  border-color: #34332e;
+  background: #34332e;
+}
+
+.refresh-info {
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 13px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  border: 1px solid #e1d9ca;
+  border-radius: 9px;
+  background: #fffefa;
+  font-size: 13px;
+}
+
+.live-table-card {
+  overflow: hidden;
+  border: 1px solid #e8e1d5;
+  border-radius: 15px;
+  background: #fffefa;
+  box-shadow: 0 2px 8px #00000005;
+}
+
+.live-table-heading {
+  min-height: 78px;
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee8df;
+}
+
+.live-table-heading h2 {
+  color: #34332e;
+  font-size: 16px;
+}
+
+.live-table-heading p {
+  margin-top: 5px;
+  color: #77736b;
+  font-size: 12px;
+}
+
+.live-table-scroll {
+  overflow-x: auto;
+}
+
+.live-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.live-table th {
+  padding: 12px 18px;
+  background: #f8f5ef;
+  color: #77736b;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.live-table td {
+  padding: 13px 18px;
+  border-top: 1px solid #eee8df;
+  color: #34332e;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.live-table tbody tr:hover {
+  background: #fdfbf7;
+}
+
+.live-session-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-session-person .call-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.live-session-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.live-session-name strong {
+  color: #34332e;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.live-session-name > span {
+  color: #77736b;
+  font-size: 12px;
+}
+
+.live-channel-pill {
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e4ddcf;
+  border-radius: 999px;
+  background: #f8f5ef;
+  color: #514b40;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.live-channel-pill.video {
+  border-color: #f0dbab;
+  background: #fff4d9;
+  color: #805b19;
+}
+
+.live-table-duration {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.live-table-action {
+  text-align: right;
+}
+
+.live-table-action button {
+  padding: 7px 11px;
+  border: 1px solid #e1d9ca;
+  border-radius: 8px;
+  background: #fffefa;
+  color: #514b40;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.live-table-action button:hover {
+  border-color: #c7a75b;
+  background: #fff8e8;
+}
+
+.live-table-card > .empty-state {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.live-table-card .call-list {
+  display: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1100px) {
+  .live-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .live-content {
+    padding: 24px 22px 36px;
+  }
+}
+
+@media (max-width: 760px) {
+  .live-content {
+    padding: 22px 16px 32px;
+  }
+
+  .live-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .live-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filter-container {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 3px;
+  }
+
+  .filter-btn {
+    flex: 0 0 auto;
+  }
+
+  .refresh-info {
+    align-self: flex-start;
+  }
+
+  .live-table-scroll {
+    display: none;
+  }
+
+  .live-table-card .call-list {
+    padding: 14px;
+    display: flex;
+    gap: 12px;
+  }
+
+  .live-table-card .call-card {
+    min-height: 78px;
+    padding: 12px;
+    gap: 10px;
+    border-radius: 11px;
+  }
+
+  .live-table-card .call-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 19px;
+  }
+
+  .live-table-card .caller-info h3 {
+    font-size: 14px;
+  }
+
+  .live-table-card .caller-info p {
+    font-size: 12px;
+  }
+
+  .live-table-card .call-duration {
+    font-size: 13px;
+  }
+
+  .live-table-card .call-status {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .live-header {
+    height: 64px;
+    padding: 0 14px;
+  }
+
+  .live-content {
+    padding: 18px 12px 28px;
+  }
+
+  .live-summary-grid {
+    gap: 9px;
+  }
+
+  .live-summary-card {
+    min-height: 96px;
+    padding: 12px;
+  }
+
+  .live-summary-card strong {
+    font-size: 22px;
+  }
+
+  .live-table-heading {
+    min-height: 68px;
+    padding: 14px;
+  }
+
+  .live-table-card .call-list {
+    padding: 10px;
+  }
+}
