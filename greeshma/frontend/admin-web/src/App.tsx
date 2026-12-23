@@ -16,9 +16,7 @@ type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | '
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App() {
-  const [screen, setScreen] = useState<AppScreen>(() =>
-    window.location.pathname === '/levels' ? 'levels' : 'dashboard',
-  );
+  const [screen, setScreen] = useState<AppScreen>('monitor');
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
 
   const navigate = (tab: NavTab) => {
