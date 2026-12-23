@@ -249,5 +249,11 @@ router.post('/ranking/recompute', async (_req, res) => {
 
   res.json({ message: 'Ranking recomputed', count: astros.length });
 });
-
+router.get('/finance/overview', async (_req, res) => {
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const s = await prisma.consultation.aggregate({ where: { createdAt: { gte: start }, status: { in: ['ACTIVE', 'COMPLETED'] } }, _sum: { baseCharge: true, gstAmount: true, astrologerEarning: true } });
+  const base = s._sum.baseCharge ?? 0, gst = s._sum.gstAmount ?? 0, astro = s._sum.astrologerEarning ?? 0;
+  res.json({ astrologers: astro, platform: base - astro, gst, total: base + gst });
+});
+ 
 export default router;
