@@ -68,18 +68,15 @@ export default function AstrologerDetails({
 
         <header className="header">
           <h2>Astrologer Details</h2>
-          <div className="header-admin-actions">
-            <span className="admin">ADMIN</span>
-            <button
-              type="button"
-              className="header-profile-chip"
-              aria-label="Open admin profile Kamal Patel"
-              onClick={() => setShowAdminProfile(true)}
-            >
-              <span className="avatar-btn">KP</span>
-              <span className="header-profile-name">Kamal Patel</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="header-profile-chip"
+            aria-label="Open admin profile Kamal Patel"
+            onClick={() => setShowAdminProfile(true)}
+          >
+            <span className="avatar-btn">KP</span>
+            <span className="header-profile-name">Kamal Patel</span>
+          </button>
         </header>
 
         <main className="container">
