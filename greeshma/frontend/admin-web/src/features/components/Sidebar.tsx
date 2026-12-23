@@ -8,7 +8,7 @@ import {
   RankingsIcon,
   StarIcon,
 } from './Icons';
-import { FileText, Settings } from 'lucide-react';
+import { FileText, Settings, UsersRound } from 'lucide-react';
 
 interface SidebarProps {
   liveCount: number;
@@ -26,6 +26,7 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },
   { id: 'levels', label: 'Levels' },
+  { id: 'users', label: 'User List' },
   { id: 'quotations', label: 'Quotations' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -80,6 +81,7 @@ export function Sidebar({
                     {item.id === 'levels' && <StarIcon />}
                     {item.id === 'quotations' && <FileText size={18} strokeWidth={1.8} />}
                     {item.id === 'settings' && <Settings size={18} strokeWidth={1.8} />}
+                    {item.id === 'users' && <UsersRound size={18} strokeWidth={1.8} />}
                     <span className="sidebar-nav-label">{item.label}</span>
                   </span>
 

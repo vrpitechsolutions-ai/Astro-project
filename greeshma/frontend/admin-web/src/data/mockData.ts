@@ -7,7 +7,8 @@ export type NavTab =
   | 'finance'
   | 'levels'
   | 'quotations'
-  | 'settings';
+  | 'settings'
+  | 'users';
 
 export type CallChannel = 'Audio' | 'Chat' | 'Video (special)';
 
