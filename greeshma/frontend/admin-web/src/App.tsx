@@ -12,7 +12,7 @@ import UserListScreen from './features/screens/Userlist';
 const Level = lazy(() => import('./Features/screens/Level'));
 const AstrologerAlert = lazy(() => import('./Features/screens/Astrologeralert'));
 const AstrologerDetails = lazy(() => import('./Features/screens/AstrologerDetails'));
-const UserDetailScreen = lazy(() => import('./Features/screens/Userdetails'));
+const UserDetailScreen = lazy(() => import('./features/screens/Userdetails'));
 
 type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'users' | 'user-details' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
@@ -20,7 +20,7 @@ type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 export function App({ onLogout }: { onLogout: () => void }) {
   const [screen, setScreen] = useState<AppScreen>('monitor');
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(USER_PROFILES[0] ?? null);
 
   const navigate = (tab: NavTab) => {
     if (tab === 'dashboard') {
@@ -40,6 +40,8 @@ export function App({ onLogout }: { onLogout: () => void }) {
       setScreen('astrologers');
     } else if (tab === 'users') {
       setScreen('users');
+    } else if (tab === 'user-details') {
+      setScreen('user-details');
     } else if (tab === 'quotations' || tab === 'settings') {
       setScreen(tab);
     }
@@ -50,18 +52,12 @@ export function App({ onLogout }: { onLogout: () => void }) {
     setScreen('user-details');
   };
 
-  const backToUsers = () => {
-    setSelectedUser(null);
-    setScreen('users');
-  };
-
   if (screen === 'user-details' && selectedUser) {
     return (
       <Suspense fallback={null}>
         <UserDetailScreen
           user={selectedUser}
           onNavigate={navigate}
-          onBack={backToUsers}
           onLogout={onLogout}
         />
       </Suspense>
@@ -146,7 +142,7 @@ export function App({ onLogout }: { onLogout: () => void }) {
         : screen === 'finance' || screen === 'payouts'
           ? 'finance'
           : screen === 'user-details'
-            ? 'users'
+            ? 'user-details'
             : screen}
       onNavigate={navigate}
       onLogout={onLogout}

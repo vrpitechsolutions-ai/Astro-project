@@ -1,7 +1,8 @@
 
 import { useState } from "react";
-import type { NavTab, UserProfile } from "../../data/mockData";
+import { RATING_DROP_ASTROLOGERS, type NavTab, type UserProfile } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
+import { Sidebar } from "../components/Sidebar";
 import "../../styles/userDetails.css";
 
 type Tab = "Overview" | "Consultations" | "Transactions";
@@ -17,12 +18,10 @@ const statusLabels: Record<UserProfile["status"], string> = {
 export default function UserDetailScreen({
   user,
   onNavigate,
-  onBack,
   onLogout,
 }: {
   user: UserProfile;
   onNavigate: (tab: NavTab) => void;
-  onBack: () => void;
   onLogout: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
@@ -37,50 +36,13 @@ export default function UserDetailScreen({
   };
 
   return (
-    <div className="user-portal">
-      <aside className="user-sidebar">
-        <div className="user-brand">
-          <div className="brand-moon">☾</div>
-          <h2>Astro<span>Connect</span></h2>
-          <small>ADMIN PORTAL</small>
-        </div>
-
-        <div className="user-sidebar-menu">
-          <button type="button" onClick={() => onNavigate("dashboard")}>
-            <span>▦</span> Dashboard
-          </button>
-
-          <button type="button" onClick={() => onNavigate("monitor")}>
-            <span>◉</span> Live Monitor
-          </button>
-
-          <button type="button" onClick={() => onNavigate("astrologers")}>
-            <span>♙</span> Astrologers
-          </button>
-
-          <button type="button" className="sidebar-selected" onClick={onBack}>
-            <span>♧</span> Users
-          </button>
-
-          <button type="button" onClick={() => onNavigate("finance")}>
-            <span>▣</span> Finance & GST
-          </button>
-
-          <button type="button" onClick={() => onNavigate("settings")}>
-            <span>⚙</span> Settings
-          </button>
-        </div>
-
-        <div className="user-sidebar-bottom">
-          <button type="button" onClick={onLogout}>
-            ↪ Logout
-          </button>
-
-          <p>AstroConnect v1.0</p>
-          <p>December 2026</p>
-        </div>
-
-      </aside>
+    <div className="user-portal web-shell">
+      <Sidebar
+        liveCount={86}
+        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        activeTab="user-details"
+        onNavigate={onNavigate}
+      />
 
       <div className="user-main">
         <header className="user-header">

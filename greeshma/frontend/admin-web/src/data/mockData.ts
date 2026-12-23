@@ -8,7 +8,8 @@ export type NavTab =
   | 'levels'
   | 'quotations'
   | 'settings'
-  | 'users';
+  | 'users'
+  | 'user-details';
 
 export type CallChannel = 'Audio' | 'Chat' | 'Video (special)';
 

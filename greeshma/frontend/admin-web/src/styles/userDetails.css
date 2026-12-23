@@ -1,6 +1,5 @@
 
-.user-portal,
-.user-portal * {
+:where(.user-portal, .user-portal *) {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -9,123 +8,21 @@
 .user-portal {
   width: 100%;
   min-height: 100vh;
-  display: flex;
   background: #F8F7F2;
   color: #302E2A;
-  font-family: Arial, sans-serif;
-}
-
-/* SIDEBAR */
-
-.user-sidebar {
-  width: 250px;
-  min-width: 250px;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  background: #F3F0E7;
-  border-right: 1px solid #E5DFD2;
-  display: flex;
-  flex-direction: column;
-  padding: 25px 16px;
-}
-
-.user-brand {
-  text-align: center;
-  margin-bottom: 55px;
-}
-
-.brand-moon {
-  font-size: 43px;
-  color: #BB8C17;
-  margin-bottom: 8px;
-}
-
-.user-brand h2 {
-  font-size: 22px;
-}
-
-.user-brand h2 span {
-  color: #B88919;
-}
-
-.user-brand small {
-  display: block;
-  margin-top: 8px;
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: #8A8375;
-}
-
-.user-sidebar-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.user-sidebar-menu button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 15px 13px;
-  background: transparent;
-  border: none;
-  border-radius: 10px;
-  text-align: left;
-  color: #5D574C;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.user-sidebar-menu button span {
-  font-size: 19px;
-}
-
-.user-sidebar-menu button:hover {
-  background: #EDE5D5;
-}
-
-.user-sidebar-menu .sidebar-selected {
-  background: #EDE3CE;
-  color: #805B19;
-  font-weight: bold;
-}
-
-.user-sidebar-bottom {
-  margin-top: auto;
-}
-
-.user-sidebar-bottom button {
-  width: 100%;
-  padding: 13px;
-  margin-bottom: 22px;
-  background: #F5E3B8;
-  border: 1px solid #DFC17E;
-  color: #805B19;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.user-sidebar-bottom p {
-  font-size: 11px;
-  line-height: 1.7;
-  color: #827B6E;
+  font-family: var(--font-sans);
 }
 
 /* MAIN */
 
 .user-main {
-  flex: 1;
   min-width: 0;
   min-height: 100vh;
 }
 
 .user-header {
   min-height: 85px;
-  padding: 18px 35px;
+  padding: 18px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -157,27 +54,32 @@
 
 .user-content {
   width: 100%;
-  max-width: 1250px;
-  padding: 32px 40px 55px;
+  max-width: var(--content-max-width);
+  padding: 22px 28px 36px;
   margin: 0 auto;
 }
 
 /* PROFILE CARD */
 
 .user-profile-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 24px;
   background: #FFFFFF;
   border: 1px solid #E2CBAE;
-  border-radius: 22px;
-  padding: 30px;
-  margin-bottom: 25px;
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
 }
 
 .user-profile-top {
   display: flex;
   align-items: center;
   gap: 22px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid #E7D6C0;
+  min-width: 0;
+  padding-right: 20px;
+  border-right: 1px solid #E7D6C0;
 }
 
 .user-avatar {
@@ -231,25 +133,24 @@
 .user-wallet-section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  padding-top: 22px;
+  gap: 14px;
 }
 
 .wallet-box {
-  padding: 25px;
+  padding: 18px;
   background: #F5F1EA;
-  border-radius: 20px;
-  min-height: 120px;
+  border-radius: 14px;
+  min-height: 96px;
 }
 
 .wallet-box p {
-  font-size: 17px;
+  font-size: 14px;
   color: #625C53;
-  margin-bottom: 17px;
+  margin-bottom: 9px;
 }
 
 .wallet-box h2 {
-  font-size: 29px;
+  font-size: 24px;
   color: #282620;
 }
 
@@ -261,14 +162,14 @@
   gap: 8px;
   background: #F0ECE3;
   border: 1px solid #E0C8A9;
-  border-radius: 19px;
+  border-radius: 14px;
   padding: 8px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 
 .user-tabs button {
   flex: 1;
-  min-height: 57px;
+  min-height: 48px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 12px;
@@ -292,16 +193,21 @@
 /* SECTION CARDS */
 
 .overview-content {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: 18px;
 }
 
 .user-section-card {
   background: #FFFFFF;
   border: 1px solid #E2CBAE;
-  border-radius: 22px;
-  padding: 28px;
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.account-card {
+  grid-column: 1 / -1;
 }
 
 /* VIDEO ACCESS */
@@ -311,7 +217,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 135px;
+  min-height: 144px;
 }
 
 .section-left h3 {
@@ -365,7 +271,7 @@
 /* SUMMARY */
 
 .summary-card {
-  min-height: 140px;
+  min-height: 144px;
 }
 
 .summary-header {
@@ -407,14 +313,14 @@
 
 .account-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 15px;
-  margin-top: 25px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
 }
 
 .account-grid div {
   background: #F5F1EA;
-  padding: 18px;
+  padding: 16px;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -489,13 +395,8 @@
 /* TABLET */
 
 @media (max-width: 1000px) {
-  .user-sidebar {
-    width: 210px;
-    min-width: 210px;
-  }
-
   .user-content {
-    padding: 25px 22px;
+    padding: 20px 18px 28px;
   }
 
   .account-grid {
@@ -503,45 +404,30 @@
   }
 }
 
+@media (max-width: 760px) {
+  .user-profile-card {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .user-profile-top {
+    padding: 0 0 18px;
+    border-right: 0;
+    border-bottom: 1px solid #E7D6C0;
+  }
+
+  .overview-content {
+    grid-template-columns: 1fr;
+  }
+
+  .account-card {
+    grid-column: auto;
+  }
+}
+
 /* MOBILE */
 
 @media (max-width: 650px) {
-  .user-portal {
-    flex-direction: column;
-  }
-
-  .user-sidebar {
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    position: relative;
-    padding: 12px;
-  }
-
-  .user-brand {
-    margin-bottom: 12px;
-  }
-
-  .user-brand .brand-moon,
-  .user-brand small {
-    display: none;
-  }
-
-  .user-sidebar-menu {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-
-  .user-sidebar-menu button {
-    min-width: max-content;
-    padding: 10px;
-    font-size: 12px;
-  }
-
-  .user-sidebar-bottom {
-    display: none;
-  }
-
   .user-header {
     padding: 15px;
   }
@@ -551,11 +437,11 @@
   }
 
   .user-content {
-    padding: 20px 14px;
+    padding: 16px 14px 24px;
   }
 
   .user-profile-card {
-    padding: 20px;
+    padding: 18px;
   }
 
   .user-avatar {
@@ -570,6 +456,7 @@
 
   .user-wallet-section {
     gap: 10px;
+    grid-template-columns: 1fr;
   }
 
   .wallet-box {
