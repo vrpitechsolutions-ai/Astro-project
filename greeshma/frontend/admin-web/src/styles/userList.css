@@ -376,25 +376,23 @@
 .users-page {
   width: 100%;
   max-width: var(--content-max-width);
+  min-width: 0;
   min-height: 100%;
   margin: 0;
-  padding: 0 0 80px;
+  padding: 0 24px 80px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   background: transparent;
 }
 
-.users-page .users-page-header {
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
 .users-page .users-page-heading {
   min-width: 0;
+}
+
+.users-page .users-page-header {
+  margin-right: -24px;
+  margin-left: -24px;
 }
 
 .users-page .users-breadcrumb {
@@ -403,14 +401,6 @@
   gap: 6px;
   color: var(--ink-muted);
   font-size: 11px;
-}
-
-.users-page .users-page-heading h1 {
-  margin: 0;
-  color: var(--ink-primary);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
 }
 
 .users-header-actions {
@@ -577,5 +567,28 @@
   .users-summary-card {
     min-height: 82px;
     padding: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .users-page {
+    padding: 15px 12px 90px;
+  }
+
+  .users-page .users-page-header {
+    margin-right: -12px;
+    margin-left: -12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .users-page {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .users-page .users-page-header {
+    margin-right: -10px;
+    margin-left: -10px;
   }
 }

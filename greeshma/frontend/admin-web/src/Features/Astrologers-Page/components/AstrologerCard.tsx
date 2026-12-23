@@ -4,17 +4,27 @@ import type { Astrologer } from "../types/astrologer";
 interface Props {
   astrologer: Astrologer;
   onReview: (astrologer: Astrologer) => void;
+  onSelect: (astrologer: Astrologer) => void;
 }
 
 export default function AstrologerCard({
   astrologer,
   onReview,
+  onSelect,
 }: Props) {
   return (
     <article className="astrologer-card">
       <div className="card-header">
         <div>
-          <h3>{astrologer.name}</h3>
+          <h3>
+            <button
+              type="button"
+              className="astrologer-name-button"
+              onClick={() => onSelect(astrologer)}
+            >
+              {astrologer.name}
+            </button>
+          </h3>
 
           <p className="astrologer-role">
             {astrologer.role}

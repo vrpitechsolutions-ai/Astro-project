@@ -14,7 +14,7 @@ export interface ButtonProps {
   variant: ButtonVariant
   size?: ButtonSize
   icon?: string
-  /** On/off buttons (Verified / Reject): sets aria-pressed. */
+  /** Decision buttons: sets aria-pressed. */
   pressed?: boolean
   disabled?: boolean
   type?: 'button' | 'submit'

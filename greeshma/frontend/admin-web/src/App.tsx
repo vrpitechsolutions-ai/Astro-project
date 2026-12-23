@@ -8,12 +8,13 @@ import {
 import { AdminDashboard } from './features/screens/AdminDashboard';
 import Finance from './features/screens/Finance';
 import Livecalls from './features/screens/Livecalls';
-import PayoutsDue from './features/screens/PayoutsDue';
+
 import Ranking from './features/screens/Ranking';
 import Quotations from './features/screens/Quotations';
 import PlatformSettings from './features/screens/PlatformSettings';
 import UserListScreen from './features/screens/Userlist';
 import Astrologers from './features/Astrologers-Page/Screens/Astrologers';
+import type { Astrologer } from './features/Astrologers-Page/types/astrologer';
 import { ApplicantReviewPage } from './features/screens/ApplicantReviewPage';
 import { Sidebar } from './features/components/Sidebar';
 
@@ -22,13 +23,14 @@ const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'))
 const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
 const UserDetailScreen = lazy(() => import('./features/screens/Userdetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'applicant-review' | 'users' | 'user-details' | 'quotations' | 'settings';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'astrologer-details' | 'applicant-review' | 'users' | 'user-details' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App({ onLogout }: { onLogout: () => void }) {
   const [screen, setScreen] = useState<AppScreen>('monitor');
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(USER_PROFILES[0] ?? null);
+  const [selectedAstrologer, setSelectedAstrologer] = useState<Astrologer | null>(null);
 
   const navigate = (tab: NavTab) => {
     if (tab === 'dashboard') {
@@ -64,6 +66,11 @@ export function App({ onLogout }: { onLogout: () => void }) {
     setScreen('user-details');
   };
 
+  const showAstrologerDetails = (astrologer: Astrologer) => {
+    setSelectedAstrologer(astrologer);
+    setScreen('astrologer-details');
+  };
+
   if (screen === 'user-details' && selectedUser) {
     return (
       <Suspense fallback={null}>
@@ -76,27 +83,34 @@ export function App({ onLogout }: { onLogout: () => void }) {
     );
   }
 
-  if (screen === 'astrologers') {
+  if (screen === 'astrologer-details' && selectedAstrologer) {
+    return (
+      <Suspense fallback={null}>
+        <AstrologerDetails
+          astrologer={selectedAstrologer}
+          onNavigate={navigate}
+          onLogout={onLogout}
+        />
+      </Suspense>
+    );
+  }
+
+  if (screen === 'astrologers' || screen === 'detail-astrologer') {
     return (
       <div className="web-shell">
         <Sidebar
           liveCount={86}
           flaggedCount={RATING_DROP_ASTROLOGERS.length}
-          activeTab="astrologers"
+          activeTab={screen === 'detail-astrologer' ? 'astrologers' : screen}
           onNavigate={navigate}
         />
         <div className="web-workspace">
-          <Astrologers />
+          <Astrologers
+            onLogout={onLogout}
+            onSelectAstrologer={showAstrologerDetails}
+          />
         </div>
       </div>
-    );
-  }
-
-  if (screen === 'detail-astrologer') {
-    return (
-      <Suspense fallback={null}>
-        <AstrologerDetails onNavigate={navigate} onLogout={onLogout} />
-      </Suspense>
     );
   }
 
@@ -130,31 +144,16 @@ export function App({ onLogout }: { onLogout: () => void }) {
     );
   }
 
-  const screenContent = screen === 'finance'
-    ? (
-      <Finance
-        activeTab={financeTab}
-        onLogout={onLogout}
-        onTabChange={(tab) => {
-          if (tab === 'Payouts') {
-            setFinanceTab(tab);
-            setScreen('payouts');
-            return;
-          }
-          setFinanceTab(tab);
-        }}
-      />
-    )
-    : screen === 'payouts'
-      ? (
-        <PayoutsDue
-          onLogout={onLogout}
-          onBack={() => {
-            setScreen('finance');
-            setFinanceTab('Overview');
-          }}
-        />
-      )
+  
+const screenContent = screen === 'finance'
+  ? (
+    <Finance
+      activeTab={financeTab}
+      onLogout={onLogout}
+      onTabChange={setFinanceTab}
+    />
+  )
+ 
       : screen === 'quotations'
         ? <Quotations onBack={() => setScreen('dashboard')} onLogout={onLogout} />
         : screen === 'settings'
@@ -189,10 +188,12 @@ export function App({ onLogout }: { onLogout: () => void }) {
     <AdminDashboard
       activeNav={screen === 'dashboard'
         ? 'dashboard'
-        : screen === 'finance' || screen === 'payouts'
+        : screen === 'finance'
           ? 'finance'
           : screen === 'user-details'
-            ? 'user-details'
+            ? 'users'
+            : screen === 'astrologer-details'
+              ? 'astrologers'
             : screen}
       onNavigate={navigate}
       onLogout={onLogout}

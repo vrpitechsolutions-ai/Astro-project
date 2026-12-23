@@ -2,7 +2,7 @@ import React, { useMemo, useState, type FormEvent } from 'react';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
 import '../../styles/finance.css';
-
+ 
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 type FinanceRules = {
   baseRatePerMin: number;
@@ -17,7 +17,16 @@ type LedgerEntry = {
   user: string;
   baseAmount: number;
 };
-
+ 
+type Payout = {
+  id: string;
+  name: string;
+  minutes: number;
+  rate: number;
+  amount: number;
+  status: 'Pending' | 'Paid';
+};
+ 
 const tabs: FinanceTab[] = ['Overview', 'Payouts', 'GST'];
 const initialRules: FinanceRules = {
   baseRatePerMin: 10,
@@ -25,7 +34,13 @@ const initialRules: FinanceRules = {
   platformSplitPercent: 50,
   newUserOfferPrice: 5,
 };
-
+ 
+const initialPayouts: Payout[] = [
+  { id: 'ravi', name: 'Acharya Ravi', minutes: 11640, rate: 6, amount: 69840, status: 'Pending' },
+  { id: 'meena', name: 'Pt. Meena Devi', minutes: 6880, rate: 5, amount: 34400, status: 'Pending' },
+  { id: 'kiran', name: 'Sri Kiran', minutes: 1536, rate: 4, amount: 6144, status: 'Pending' },
+];
+ 
 function dateOffset(days: number) {
   const date = new Date();
   date.setDate(date.getDate() - days);
@@ -34,7 +49,7 @@ function dateOffset(days: number) {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
-
+ 
 const ledger: LedgerEntry[] = [
   { id: 'TXN-1001', date: dateOffset(0), user: 'Demo customer 1', baseAmount: 70000 },
   { id: 'TXN-1002', date: dateOffset(0), user: 'Demo customer 2', baseAmount: 60000 },
@@ -42,14 +57,14 @@ const ledger: LedgerEntry[] = [
   { id: 'TXN-1004', date: dateOffset(3), user: 'Demo customer 4', baseAmount: 50000 },
   { id: 'TXN-1005', date: dateOffset(12), user: 'Demo customer 5', baseAmount: 40000 },
 ];
-
+ 
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const formatRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', {
   minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
   maximumFractionDigits: 2,
 })}`;
 const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('en-IN');
-
+ 
 function getPeriodRows(rows: LedgerEntry[], period: string): LedgerEntry[] {
   const today = dateOffset(0);
   if (period === 'Today') return rows.filter((row) => row.date === today);
@@ -63,7 +78,7 @@ function getPeriodRows(rows: LedgerEntry[], period: string): LedgerEntry[] {
   }
   return rows;
 }
-
+ 
 function summarize(rows: LedgerEntry[], rules: FinanceRules) {
   const base = roundMoney(rows.reduce((total, row) => total + row.baseAmount, 0));
   const gst = roundMoney(base * rules.gstPercent / 100);
@@ -71,7 +86,7 @@ function summarize(rows: LedgerEntry[], rules: FinanceRules) {
   const astrologers = roundMoney(base - platform);
   return { base, gst, platform, astrologers, total: roundMoney(base + gst) };
 }
-
+ 
 export default function Finance({
   activeTab,
   onTabChange,
@@ -85,6 +100,8 @@ export default function Finance({
   const [draftRules, setDraftRules] = useState<DraftFinanceRules>(initialRules);
   const [editingRules, setEditingRules] = useState(false);
   const [period, setPeriod] = useState('Today');
+  const [payouts, setPayouts] = useState<Payout[]>(initialPayouts);
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => initialPayouts.map(({ id }) => id));
   const [notice, setNotice] = useState('');
   const reportRows = useMemo(() => getPeriodRows(ledger, period), [period]);
   const todayTotals = useMemo(() => summarize(getPeriodRows(ledger, 'Today'), rules), [rules]);
@@ -94,7 +111,14 @@ export default function Finance({
     todayTotals.astrologers / sharesTotal * 100,
     (todayTotals.astrologers + todayTotals.platform) / sharesTotal * 100,
   ];
-
+ 
+  const pendingPayouts = payouts.filter((payout) => payout.status === 'Pending');
+  const allSelected = pendingPayouts.length > 0
+    && pendingPayouts.every((payout) => selectedIds.includes(payout.id));
+  const selectedPayouts = pendingPayouts.filter((payout) => selectedIds.includes(payout.id));
+  const selectedTotal = selectedPayouts.reduce((total, payout) => total + payout.amount, 0);
+  const pendingTotal = pendingPayouts.reduce((total, payout) => total + payout.amount, 0);
+ 
   const saveRules = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextRules: FinanceRules = {
@@ -113,7 +137,7 @@ export default function Finance({
     setEditingRules(false);
     setNotice('Rate rules updated. Finance totals have been recalculated.');
   };
-
+ 
   const exportReport = () => {
     const rows = reportRows.map((row) => {
       const gst = roundMoney(row.baseAmount * rules.gstPercent / 100);
@@ -126,14 +150,55 @@ export default function Finance({
     );
     setNotice(`GST report downloaded for ${period}.`);
   };
-
+ 
+  const togglePayout = (id: string) => {
+    setSelectedIds((current) => current.includes(id)
+      ? current.filter((selectedId) => selectedId !== id)
+      : [...current, id]);
+  };
+ 
+  const toggleAll = () => {
+    setSelectedIds(allSelected ? [] : pendingPayouts.map((payout) => payout.id));
+  };
+ 
+  const processSelected = () => {
+    if (!selectedPayouts.length) return;
+ 
+    const confirmed = window.confirm(
+      `Mark ${selectedPayouts.length} payout${selectedPayouts.length === 1 ? '' : 's'} (${formatRupees(selectedTotal)}) as paid?\n\nThis does not transfer money.`,
+    );
+    if (!confirmed) return;
+ 
+    setPayouts((current) => current.map((payout) =>
+      selectedIds.includes(payout.id) && payout.status === 'Pending'
+        ? { ...payout, status: 'Paid' }
+        : payout));
+    setSelectedIds([]);
+    setNotice(`${selectedPayouts.length} payout${selectedPayouts.length === 1 ? '' : 's'} marked as paid. No money was transferred.`);
+  };
+ 
+  const downloadPayoutSheet = () => {
+    const rowsToExport = selectedIds.length ? selectedPayouts : pendingPayouts;
+    if (!rowsToExport.length) {
+      setNotice('No pending payouts are available to download.');
+      return;
+    }
+ 
+    downloadCsv(
+      'payout-sheet.csv',
+      ['Astrologer', 'Minutes', 'Rate per minute (INR)', 'Amount (INR)', 'Status'],
+      rowsToExport.map(({ name, minutes, rate, amount, status }) => [name, minutes, rate, amount, status]),
+    );
+    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'}.`);
+  };
+ 
   return (
     <div className="finance-screen">
       <header className="finance-header">
         <h1>Finance</h1>
         <AdminProfileControl onLogout={onLogout} />
       </header>
-
+ 
       <div className="finance-tabs" role="tablist" aria-label="Finance sections">
         {tabs.map((tab) => (
           <button
@@ -148,7 +213,7 @@ export default function Finance({
           </button>
         ))}
       </div>
-
+ 
       <main className="finance-content">
         {activeTab === 'Overview' ? (
           <>
@@ -179,7 +244,7 @@ export default function Finance({
                 Taxable amount {formatRupees(todayTotals.base)} + GST {formatRupees(todayTotals.gst)} = total billed {formatRupees(todayTotals.total)}.
               </p>
             </section>
-
+ 
             <section className="panel rate-panel">
               <div className="panel-heading">
                 <h2>Active rate rules</h2>
@@ -217,7 +282,7 @@ export default function Finance({
                 </p>
               )}
             </section>
-
+ 
             <section className="panel gst-panel">
               <div className="panel-heading">
                 <h2>GST report</h2>
@@ -231,6 +296,82 @@ export default function Finance({
               <p className="sample-data-note">Sample ledger data only; the CSV matches these sample records.</p>
             </section>
           </>
+        ) : activeTab === 'Payouts' ? (
+          <section className="panel payouts-section">
+            <div className="panel-heading">
+              <div>
+                <h2>Payouts due</h2>
+                <p>Cycle: 14 Dec – 20 Dec</p>
+              </div>
+              <span className="verified-label">Verified bank accounts</span>
+            </div>
+ 
+            <div className="gst-summary">
+              <div><span>Pending payouts</span><strong>{pendingPayouts.length}</strong></div>
+              <div><span>Total pending amount</span><strong>{formatRupees(pendingTotal)}</strong></div>
+              <div><span>Selected amount</span><strong>{formatRupees(selectedTotal)}</strong></div>
+            </div>
+ 
+            <div className="selection-row">
+              <label className="checkbox-label select-all-label">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  disabled={!pendingPayouts.length}
+                  onChange={toggleAll}
+                />
+                <span>Select all ({pendingPayouts.length} pending)</span>
+              </label>
+            </div>
+ 
+            <div className="payout-list">
+              {payouts.map((payout) => (
+                <label className="payout-card" key={payout.id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(payout.id)}
+                    disabled={payout.status === 'Paid'}
+                    onChange={() => togglePayout(payout.id)}
+                  />
+                  <span className="payout-details">
+                    <strong>{payout.name}</strong>
+                    <span>
+                      {payout.minutes.toLocaleString('en-IN')} min · ₹{payout.rate}/min · {payout.status}
+                    </span>
+                  </span>
+                  <strong className="payout-amount">{formatRupees(payout.amount)}</strong>
+                </label>
+              ))}
+            </div>
+ 
+            <div className="payout-footer">
+              <div className="payout-totals">
+                <span>{selectedPayouts.length} astrologers selected</span>
+                <span>Total <strong>{formatRupees(selectedTotal)}</strong></span>
+              </div>
+              <p className="sample-data-note">
+                Sample payouts only. Marking paid here does not initiate a bank transfer.
+              </p>
+              <button
+                className="button button-gold process-button"
+                type="button"
+                disabled={!selectedPayouts.length}
+                onClick={processSelected}
+              >
+                <span aria-hidden="true">▣</span>
+                Mark selected as paid
+              </button>
+              <button
+                className="button button-outline download-button"
+                type="button"
+                disabled={!pendingPayouts.length}
+                onClick={downloadPayoutSheet}
+              >
+                <span aria-hidden="true">▤</span>
+                Download payout sheet
+              </button>
+            </div>
+          </section>
         ) : (
           <section className="panel gst-report-panel">
             <div className="panel-heading">
@@ -282,3 +423,4 @@ export default function Finance({
     </div>
   );
 }
+ 

@@ -1,6 +1,13 @@
 
-import { useMemo, useState } from "react";
-import type { NavTab } from "../../data/mockData";
+import {
+    useMemo,
+    useState,
+    type FormEvent,
+} from "react";
+import {
+    RATING_DROP_ASTROLOGERS,
+    type NavTab,
+} from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the Vite bundler.
@@ -27,6 +34,18 @@ type RankingCardProps = {
     rank: number;
     activeView: RankingView;
 };
+
+type RankingWeights = {
+    rating: number;
+    averageTime: number;
+    calls: number;
+    repeatRate: number;
+};
+
+type RankingWeightDraft = Record<
+    keyof RankingWeights,
+    string
+>;
 
 
 
@@ -130,6 +149,50 @@ const rankingViews: {
     { id: "rating", label: "Rating" },
     { id: "performance", label: "Performance" },
 ];
+
+const defaultWeights: RankingWeights = {
+    rating: 40,
+    averageTime: 20,
+    calls: 20,
+    repeatRate: 20,
+};
+
+const weightFields: {
+    key: keyof RankingWeights;
+    label: string;
+}[] = [
+    { key: "rating", label: "Customer rating" },
+    { key: "averageTime", label: "Average time" },
+    { key: "calls", label: "Calls" },
+    { key: "repeatRate", label: "Repeat rate" },
+];
+
+const maxCalls = Math.max(
+    ...sampleProviders.map((provider) => provider.calls)
+);
+
+const maxAverageMinutes = Math.max(
+    ...sampleProviders.map(
+        (provider) => provider.avgMinutes
+    )
+);
+
+function calculatePriorityScore(
+    provider: Provider,
+    weights: RankingWeights
+) {
+    const ratingScore = (provider.rating / 5) * 100;
+    const averageTimeScore =
+        (provider.avgMinutes / maxAverageMinutes) * 100;
+    const callsScore = (provider.calls / maxCalls) * 100;
+
+    return Math.round(
+        ratingScore * (weights.rating / 100) +
+            averageTimeScore * (weights.averageTime / 100) +
+            callsScore * (weights.calls / 100) +
+            provider.repeatRate * (weights.repeatRate / 100)
+    );
+}
 
 
 
@@ -298,13 +361,35 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
     const [showFormula, setShowFormula] =
         useState(false);
 
+    const [weights, setWeights] =
+        useState<RankingWeights>(defaultWeights);
+
+    const [weightDraft, setWeightDraft] =
+        useState<RankingWeightDraft>(() => ({
+            rating: String(defaultWeights.rating),
+            averageTime: String(defaultWeights.averageTime),
+            calls: String(defaultWeights.calls),
+            repeatRate: String(defaultWeights.repeatRate),
+        }));
+
+    const [weightError, setWeightError] = useState("");
+
     // --------------------------------------
     // SORTING
     // --------------------------------------
 
     const rankedProviders = useMemo(() => {
 
-        const sorted = [...sampleProviders];
+        const sorted =
+            activeView === "priority"
+                ? sampleProviders.map((provider) => ({
+                      ...provider,
+                      priorityScore: calculatePriorityScore(
+                          provider,
+                          weights
+                      ),
+                  }))
+                : [...sampleProviders];
 
         switch (activeView) {
 
@@ -333,7 +418,54 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
         return sorted;
 
-    }, [activeView]);
+    }, [activeView, weights]);
+
+
+    const applyWeights = (
+        event: FormEvent<HTMLFormElement>
+    ) => {
+        event.preventDefault();
+
+        const nextWeights = {
+            rating: Number(weightDraft.rating),
+            averageTime: Number(weightDraft.averageTime),
+            calls: Number(weightDraft.calls),
+            repeatRate: Number(weightDraft.repeatRate),
+        };
+
+        if (
+            Object.values(weightDraft).some(
+                (value) => value.trim() === ""
+            ) ||
+            Object.values(nextWeights).some(
+                (value) =>
+                    !Number.isFinite(value) ||
+                    value < 0 ||
+                    value > 100
+            )
+        ) {
+            setWeightError(
+                "Enter a value from 0 to 100 for every weight."
+            );
+            return;
+        }
+
+        const totalWeight =
+            Object.values(nextWeights).reduce(
+                (total, value) => total + value,
+                0
+            );
+
+        if (totalWeight !== 100) {
+            setWeightError(
+                "Ranking weights must add up to 100%."
+            );
+            return;
+        }
+
+        setWeights(nextWeights);
+        setWeightError("");
+    };
 
 
     // --------------------------------------
@@ -376,7 +508,7 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
     const formulaDescriptions: Record<RankingView, string> = {
         priority:
-            "Priority = Rating (40%) + Average time (20%) + Calls (20%) + Repeat (20%).",
+            `Priority = Rating (${weights.rating}%) + Average time (${weights.averageTime}%) + Calls (${weights.calls}%) + Repeat (${weights.repeatRate}%).`,
         rating:
             "Providers are sorted by customer rating. Call volume breaks ties.",
         performance:
@@ -393,8 +525,8 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
         <div className="web-shell">
 
             <Sidebar
-                liveCount={0}
-                flaggedCount={0}
+                liveCount={86}
+                flaggedCount={RATING_DROP_ASTROLOGERS.length}
                 activeTab="rankings"
                 onNavigate={onNavigate}
             />
@@ -664,35 +796,78 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
                             {showFormula && (
 
-                                <div className="formulaDetails">
+                                <form
+                                    className="formulaDetails"
+                                    onSubmit={applyWeights}
+                                >
+                                    {weightFields.map(
+                                        ({ key, label }) => (
+                                            <label
+                                                className="weightInputRow"
+                                                key={key}
+                                            >
+                                                <span>{label}</span>
 
-                                    <div>
-                                        <span>Customer rating</span>
-                                        <strong>40%</strong>
-                                    </div>
+                                                <span className="weightInput">
+                                                    <input
+                                                        aria-label={`${label} weight`}
+                                                        max="100"
+                                                        min="0"
+                                                        step="1"
+                                                        type="number"
+                                                        value={
+                                                            weightDraft[
+                                                                key
+                                                            ]
+                                                        }
+                                                        onChange={(
+                                                            event
+                                                        ) => {
+                                                            setWeightDraft(
+                                                                (
+                                                                    current
+                                                                ) => ({
+                                                                    ...current,
+                                                                    [key]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                })
+                                                            );
+                                                            setWeightError(
+                                                                ""
+                                                            );
+                                                        }}
+                                                    />
+                                                    <span>%</span>
+                                                </span>
+                                            </label>
+                                        )
+                                    )}
 
-                                    <div>
-                                        <span>Average time</span>
-                                        <strong>20%</strong>
-                                    </div>
+                                    {weightError && (
+                                        <p
+                                            className="weightError"
+                                            role="alert"
+                                        >
+                                            {weightError}
+                                        </p>
+                                    )}
 
-                                    <div>
-                                        <span>Calls</span>
-                                        <strong>20%</strong>
-                                    </div>
-
-                                    <div>
-                                        <span>Repeat rate</span>
-                                        <strong>20%</strong>
-                                    </div>
+                                    <button
+                                        className="applyWeightsButton"
+                                        type="submit"
+                                    >
+                                        Apply weights
+                                    </button>
 
                                     <p>
-                                        Illustrative sample weights.
-                                        Editing weights and recalculating
-                                        scores are not implemented yet.
+                                        Weights must add up to 100%.
+                                        Applying them recalculates
+                                        priority scores.
                                     </p>
 
-                                </div>
+                                </form>
 
                             )}
 

@@ -195,6 +195,25 @@
   font-weight: 600;
 }
 
+.astrologers-page .astrologer-name-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.astrologers-page .astrologer-name-button:hover {
+  text-decoration: underline;
+}
+
+.astrologers-page .astrologer-name-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .astrologers-page .astrologer-role {
   margin: 0;
   font-size: 13px;

@@ -1,4 +1,4 @@
-import { Chip } from '../Chip'
+import { AdminProfileControl } from '../AdminProfileControl'
 import { Icon } from '../Icon'
 
 export interface PageHeaderProps {
@@ -33,11 +33,7 @@ export function PageHeader({ title, backHref, backLabel, onBack, onLogout }: Pag
         <h1 className="ar-header__title">{title}</h1>
       </div>
       <div className="ar-header__end">
-        <Chip tone="admin">Admin</Chip>
-        <button type="button" className="ar-header__logout" onClick={onLogout}>
-          <Icon name="logout" bold />
-          <span className="ar-header__logout-text">Log out</span>
-        </button>
+        <AdminProfileControl onLogout={onLogout} />
       </div>
     </header>
   )

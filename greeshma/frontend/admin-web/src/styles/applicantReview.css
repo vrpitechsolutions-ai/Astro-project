@@ -1,6 +1,4 @@
-/* Applicant review styles. Every selector starts with .applicant-review or .ar- so other screens are not affected. */
 
-/* ===================== Page ===================== */
 
 .applicant-review {
   min-height: 100vh;
@@ -197,6 +195,8 @@
 
 /* ===================== Button ===================== */
 
+/* ===================== Button ===================== */
+
 .ar-button {
   --ar-icon-size: var(--ar-icon-btn);
 
@@ -207,9 +207,9 @@
   width: 100%;
   margin: 0;
   padding: 0 var(--ar-space-4);
-  border: var(--ar-border-width) solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--ar-radius-control);
-  background: transparent;
+  background: #ffffff;
   font-family: var(--ar-font-body);
   font-size: var(--ar-text-body);
   font-weight: var(--ar-weight-semibold);
@@ -223,8 +223,13 @@
   cursor: not-allowed;
 }
 
-.ar-button--main { min-height: var(--ar-btn-main); }
-.ar-button--tall { min-height: var(--ar-btn-reason); }
+.ar-button--main {
+  min-height: var(--ar-btn-main);
+}
+
+.ar-button--tall {
+  min-height: var(--ar-btn-reason);
+}
 
 .ar-button--doc {
   min-height: var(--ar-btn-doc);
@@ -233,28 +238,31 @@
   line-height: var(--ar-line-small);
 }
 
+/* Primary */
 .ar-button--primary {
   border-color: transparent;
-  border-width: 0;
   background: var(--ar-color-gold);
   color: var(--ar-color-on-gold);
 }
 
+/* Reject - Default White */
 .ar-button--danger-outline {
-  border-color: var(--ar-color-red);
-  background: var(--ar-color-card);
-  color: var(--ar-color-red);
+  border: 1px solid #dc2626;
+  background: #ffffff;
+  color: #b91c1c;
 }
 
+/* Verified - Default White */
 .ar-button--success-tonal {
-  border-color: var(--ar-color-teal);
-  background: var(--ar-color-teal-light);
-  color: var(--ar-color-on-teal-light);
+  border: 1px solid #00796f;
+  background: #ffffff;
+  color: #00796f;
 }
 
+/* Secondary */
 .ar-button--secondary {
-  border-color: var(--ar-color-teal);
-  background: var(--ar-color-card);
+  border: 1px solid var(--ar-color-teal);
+  background: #ffffff;
   color: var(--ar-color-teal);
 }
 
@@ -266,18 +274,19 @@
   text-decoration: underline;
 }
 
+/* Verified Selected - Green */
 .ar-button--success-tonal[aria-pressed='true'] {
-  background: var(--ar-color-teal);
-  color: var(--ar-color-on-teal);
+  background: #00796f;
+  border-color: #00796f;
+  color: #ffffff;
 }
 
+/* Reject Selected - Red */
 .ar-button--danger-outline[aria-pressed='true'] {
-  background: var(--ar-color-red);
-  color: var(--ar-color-on-red);
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
 }
-
-/* ===================== PageHeader ===================== */
-
 .ar-header {
   display: flex;
   align-items: center;
@@ -318,63 +327,6 @@
   align-items: center;
   gap: var(--ar-space-2);
   flex-shrink: 0;
-}
-
-.ar-header__logout {
-  --ar-icon-size: var(--ar-icon-back);
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ar-space-2);
-  min-width: var(--ar-back-size);
-  height: var(--ar-back-size);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ar-radius-full);
-  background: transparent;
-  color: var(--ar-color-text);
-  font-family: var(--ar-font-body);
-  font-size: var(--ar-text-body);
-  font-weight: var(--ar-weight-semibold);
-  line-height: var(--ar-line-body);
-  letter-spacing: var(--ar-tracking-button);
-  cursor: pointer;
-}
-
-.ar-header__logout:hover {
-  background: var(--ar-color-muted);
-}
-
-.ar-header__logout-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (min-width: 1024px) {
-  .ar-header__end {
-    gap: var(--ar-space-3);
-  }
-
-  .ar-header__logout {
-    padding: 0 var(--ar-space-3);
-    border: var(--ar-border-width) solid var(--ar-color-border);
-    border-radius: var(--ar-radius-control);
-    background: var(--ar-color-card);
-  }
-
-  .ar-header__logout-text {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
 }
 
 .ar-header__title {

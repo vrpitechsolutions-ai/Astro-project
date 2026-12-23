@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { UserProfile } from '../../data/mockData';
 import { AdminProfileControl } from '../components/AdminProfileControl';
+import '../../styles/userDetails.css';
 import '../../styles/userList.css';
 
 type UserFilter = 'all' | 'new' | 'low-balance' | 'special';
@@ -57,7 +58,7 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
   return (
     <>
       <section className="users-page" aria-labelledby="users-page-title">
-        <header className="users-page-header">
+        <header className="user-header users-page-header">
           <div className="users-page-heading">
             <div className="users-breadcrumb">
               <span>AstroConnect</span>

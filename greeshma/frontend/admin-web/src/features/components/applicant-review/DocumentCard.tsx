@@ -35,7 +35,7 @@ export function DocumentCard({ document, onDecide, disabled = false }: DocumentC
           disabled={disabled}
           onClick={() => onDecide(id, 'verified')}
         >
-          Verified
+          {decision === 'verified' ? 'Verified' : 'Verify'}
         </Button>
         <Button
           variant="danger-outline"
@@ -45,7 +45,7 @@ export function DocumentCard({ document, onDecide, disabled = false }: DocumentC
           disabled={disabled}
           onClick={() => onDecide(id, 'rejected')}
         >
-          Reject
+          {decision === 'rejected' ? 'Rejected' : 'Reject'}
         </Button>
       </div>
     </Card>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 
+import { AdminProfileControl } from "../../components/AdminProfileControl";
 import AstrologerCard from "../components/AstrologerCard";
 import AstrologerSearch from "../components/AstrologerSearch";
 import AstrologerFilters from "../components/AstrologerFilters";
@@ -11,7 +12,15 @@ import type { Astrologer } from "../types/astrologer";
 
 import "../styles/Astrologers.css";
 
-export default function Astrologers() {
+interface AstrologersProps {
+  onLogout: () => void;
+  onSelectAstrologer: (astrologer: Astrologer) => void;
+}
+
+export default function Astrologers({
+  onLogout,
+  onSelectAstrologer,
+}: AstrologersProps) {
   const {
     setAstrologers,
     filteredAstrologers,
@@ -76,7 +85,7 @@ export default function Astrologers() {
       <header className="astrologers-header">
         <div className="page-header">
           <h1>Astrologers</h1>
-          <span className="admin-badge">ADMIN</span>
+          <AdminProfileControl onLogout={onLogout} />
         </div>
 
         <AstrologerSearch
@@ -122,6 +131,7 @@ export default function Astrologers() {
               key={astrologer.id}
               astrologer={astrologer}
               onReview={setSelectedAstrologer}
+              onSelect={onSelectAstrologer}
             />
           ))}
         </section>

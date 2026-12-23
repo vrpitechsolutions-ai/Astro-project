@@ -8,7 +8,7 @@ import {
   RankingsIcon,
   StarIcon,
 } from './Icons';
-import { FileText, Settings, UserCheck, UserRound, UsersRound } from 'lucide-react';
+import { FileText, Settings, UserCheck, UsersRound } from 'lucide-react';
 
 interface SidebarProps {
   liveCount: number;
@@ -21,14 +21,12 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'monitor', label: 'Live Monitor' },
   { id: 'astrologers', label: 'Astrologers' },
-  { id: 'detail-astrologer', label: 'detail-astrologer' },
   { id: 'applicant-review', label: 'Applicant Review' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },
   { id: 'levels', label: 'Levels' },
   { id: 'users', label: 'User List' },
-  { id: 'user-details', label: 'User Details' },
   { id: 'quotations', label: 'Quotations' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -56,9 +54,7 @@ export function Sidebar({
         <span className="sidebar-nav-left">
           {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
           {item.id === 'monitor' && <PhoneMonitorIcon active={active} />}
-          {(item.id === 'astrologers' || item.id === 'detail-astrologer') && (
-            <AstrologersIcon active={active} />
-          )}
+          {item.id === 'astrologers' && <AstrologersIcon active={active} />}
           {item.id === 'applicant-review' && <UserCheck size={18} strokeWidth={1.8} />}
           {item.id === 'alerts' && <BellIcon />}
           {item.id === 'rankings' && <RankingsIcon active={active} />}
@@ -67,7 +63,6 @@ export function Sidebar({
           {item.id === 'quotations' && <FileText size={18} strokeWidth={1.8} />}
           {item.id === 'settings' && <Settings size={18} strokeWidth={1.8} />}
           {item.id === 'users' && <UsersRound size={18} strokeWidth={1.8} />}
-          {item.id === 'user-details' && <UserRound size={18} strokeWidth={1.8} />}
           <span className="sidebar-nav-label">{item.label}</span>
         </span>
 

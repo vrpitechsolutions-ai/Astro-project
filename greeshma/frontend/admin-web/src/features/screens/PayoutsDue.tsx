@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
+import { dateOffset, filterRowsByPeriod, REPORT_PERIODS, type ReportPeriod } from '../../utils/periodFilter';
 import '../../styles/finance.css';
 
 type Payout = {
   id: string;
   name: string;
+  date: string;
   minutes: number;
   rate: number;
   amount: number;
@@ -13,9 +15,9 @@ type Payout = {
 };
 
 const initialPayouts: Payout[] = [
-  { id: 'ravi', name: 'Acharya Ravi', minutes: 11640, rate: 6, amount: 69840, status: 'Pending' },
-  { id: 'meena', name: 'Pt. Meena Devi', minutes: 6880, rate: 5, amount: 34400, status: 'Pending' },
-  { id: 'kiran', name: 'Sri Kiran', minutes: 1536, rate: 4, amount: 6144, status: 'Pending' },
+  { id: 'ravi', name: 'Acharya Ravi', date: dateOffset(0), minutes: 11640, rate: 6, amount: 69840, status: 'Pending' },
+  { id: 'meena', name: 'Pt. Meena Devi', date: dateOffset(3), minutes: 6880, rate: 5, amount: 34400, status: 'Pending' },
+  { id: 'kiran', name: 'Sri Kiran', date: dateOffset(12), minutes: 1536, rate: 4, amount: 6144, status: 'Pending' },
 ];
 
 const formatRupees = (amount: number) => amount.toLocaleString('en-IN');
@@ -29,7 +31,9 @@ export default function PayoutsDue({
 }) {
   const [payouts, setPayouts] = useState<Payout[]>(initialPayouts);
   const [selectedIds, setSelectedIds] = useState<string[]>(() => initialPayouts.map(({ id }) => id));
+  const [period, setPeriod] = useState<ReportPeriod>('Today');
   const [notice, setNotice] = useState('');
+  const visiblePayouts = filterRowsByPeriod(payouts, period);
   const pendingPayouts = payouts.filter(({ status }) => status === 'Pending');
   const allSelected = pendingPayouts.length > 0 && selectedIds.length === pendingPayouts.length;
   const selectedTotal = payouts
@@ -97,11 +101,19 @@ export default function PayoutsDue({
             <input checked={allSelected} disabled={!pendingPayouts.length} onChange={toggleAll} type="checkbox" />
             <span>Select all ({pendingPayouts.length} pending)</span>
           </label>
+          <label className="period-filter payout-period-filter">Period
+            <select onChange={(event) => {
+              const nextPeriod = REPORT_PERIODS.find((option) => option === event.target.value);
+              if (nextPeriod) setPeriod(nextPeriod);
+            }} value={period}>
+              {REPORT_PERIODS.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </label>
           <span className="verified-label">Verified bank accounts</span>
         </div>
 
         <div className="payout-list">
-          {payouts.map((payout) => {
+          {visiblePayouts.length ? visiblePayouts.map((payout) => {
             const checked = selectedIds.includes(payout.id);
             return (
               <label className="payout-card" key={payout.id}>
@@ -118,7 +130,7 @@ export default function PayoutsDue({
                 <strong className="payout-amount">₹{formatRupees(payout.amount)}</strong>
               </label>
             );
-          })}
+          }) : <p>No payouts for this period.</p>}
         </div>
       </main>
 

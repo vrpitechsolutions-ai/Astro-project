@@ -40,7 +40,7 @@ export default function UserDetailScreen({
       <Sidebar
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
-        activeTab="user-details"
+        activeTab="users"
         onNavigate={onNavigate}
       />
 
