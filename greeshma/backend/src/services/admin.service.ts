@@ -11,6 +11,7 @@ import {
   UserStatus,
 } from '@prisma/client';
 import { adminRepository } from '../repositories/admin.repository';
+import { getLevels } from './platform-settings.service';
 
 export type LiveFilter = 'ALL' | 'AUDIO' | 'CHAT' | 'VIDEO' | 'FLAGGED';
 export type HealthBadge = 'Normal' | 'Low balance' | 'Short call';
@@ -108,12 +109,12 @@ export const adminService = {
 
     const billableMinutes = Math.max(1, Math.ceil(durationSeconds / 60));
     const ratePerMin = consultation.ratePerMin > 0 ? consultation.ratePerMin : settings.baseRatePerMin;
-    const payoutPerMin =
-      consultation.astrologer.level === 'EXPERT'
-        ? settings.expertPayout
-        : consultation.astrologer.level === 'SENIOR'
-        ? settings.seniorPayout
-        : settings.associatePayout;
+    const levels = await getLevels();
+
+const payoutPerMin =
+  levels.find((item) => item.code === consultation.astrologer.level)?.payoutPerMin ??
+  levels.find((item) => item.code === 'ASSOCIATE')?.payoutPerMin ??
+  0;
 
     const baseCharge = isOngoing ? +(billableMinutes * ratePerMin).toFixed(2) : consultation.baseCharge;
     const gstAmount = isOngoing
@@ -183,10 +184,22 @@ export const adminService = {
     return { message: 'Consultation force-ended by admin', consultation: updated };
   },
 
-  listAstrologers: async (status?: AstrologerStatus, q?: string) => {
-    const items = await adminRepository.listAstrologers({ status, q });
-    return { total: items.length, items };
-  },
+listAstrologers: async (params: {
+  status?: AstrologerStatus;
+  level?: AstrologerLevel;
+  search?: string;
+  limit?: number;
+  cursor?: string;
+}) => {
+  const result = await adminRepository.listAstrologers(params);
+
+  return {
+    total: result.items.length,
+    items: result.items,
+    nextCursor: result.nextCursor,
+  };
+},
+
 
   getAstrologerDetails: async (id: string) => {
     const astro = await adminRepository.getAstrologerById(id);

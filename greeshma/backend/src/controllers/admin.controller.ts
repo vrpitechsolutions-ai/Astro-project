@@ -1,5 +1,6 @@
 import {
   AstrologerStatus,
+  AstrologerLevel,
   DocumentStatus,
   LedgerDirection,
   PayoutStatus,
@@ -53,15 +54,65 @@ export const adminController = {
   },
 
   listAstrologers: async (req: Request, res: Response) => {
-    try {
-      const status = req.query.status ? (String(req.query.status).toUpperCase() as AstrologerStatus) : undefined;
-      const q = req.query.q ? String(req.query.q) : undefined;
-      const data = await adminService.listAstrologers(status, q);
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(500).json({ error: err.message || 'Failed to list astrologers' });
+  try {
+    const status = req.query.status
+      ? String(req.query.status).toUpperCase()
+      : undefined;
+
+    const level = req.query.level
+      ? String(req.query.level).toUpperCase()
+      : undefined;
+
+    const search = req.query.search
+      ? String(req.query.search)
+      : req.query.q
+        ? String(req.query.q)
+        : undefined;
+
+    const limit = req.query.limit !== undefined
+      ? Number(req.query.limit)
+      : undefined;
+
+    const cursor = req.query.cursor
+      ? String(req.query.cursor)
+      : undefined;
+
+    if (
+      status &&
+      !['PENDING', 'ACTIVE', 'REJECTED', 'INACTIVE'].includes(status)
+    ) {
+      return res.status(400).json({ error: 'Invalid astrologer status' });
     }
-  },
+
+    if (
+      level &&
+      !['ASSOCIATE', 'SENIOR', 'EXPERT'].includes(level)
+    ) {
+      return res.status(400).json({ error: 'Invalid astrologer level' });
+    }
+
+    if (
+      limit !== undefined &&
+      (!Number.isInteger(limit) || limit <= 0)
+    ) {
+      return res.status(400).json({ error: 'Invalid pagination limit' });
+    }
+
+    const data = await adminService.listAstrologers({
+      status: status as AstrologerStatus | undefined,
+      level: level as AstrologerLevel | undefined,
+      search,
+      limit,
+      cursor,
+    });
+
+    return res.json(data);
+  } catch (err: any) {
+    return res.status(500).json({
+      error: err.message || 'Failed to list astrologers',
+    });
+  }
+},
 
   getAstrologerDetails: async (req: Request, res: Response) => {
     try {

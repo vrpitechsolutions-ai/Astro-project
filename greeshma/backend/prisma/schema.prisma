@@ -176,7 +176,6 @@ model User {
   avatarUrl       String?
   city            String?
   status          UserStatus         @default(ACTIVE)
-  city            String?
   preferredLanguage String?
   timezone        String             @default("Asia/Kolkata")
   dob             String?

@@ -13,6 +13,12 @@ import {
 } from '@prisma/client';
 import { prisma } from '../config/database.config';
 
+import {
+  buildNextCursor,
+  cursorWhere,
+  parsePagination,
+} from '../lib/http';
+
 export const adminRepository = {
   createAuditLog: async (data: {
     actorId?: string;
@@ -152,27 +158,105 @@ export const adminRepository = {
     });
   },
 
-  listAstrologers: async (params: { status?: AstrologerStatus; q?: string }) => {
-    return prisma.astrologer.findMany({
-      where: {
-        ...(params.status ? { status: params.status } : {}),
-        ...(params.q
-          ? {
-              OR: [
-                { name: { contains: params.q, mode: 'insensitive' } },
-                { mobile: { contains: params.q } },
-                { expertId: { contains: params.q, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: [{ priorityScore: 'desc' }, { createdAt: 'desc' }],
+  listAstrologers: async (params: {
+  status?: AstrologerStatus;
+  level?: AstrologerLevel;
+  search?: string;
+  q?: string;
+  limit?: number;
+  cursor?: string;
+}) => {
+  const { limit, cursor } = parsePagination(
+    {
+      limit: params.limit,
+      cursor: params.cursor,
+    },
+    20,
+    100
+  );
+
+  const search = params.search?.trim() || params.q?.trim();
+
+  const filters: Prisma.AstrologerWhereInput[] = [];
+
+  if (params.status) {
+    filters.push({ status: params.status });
+  }
+
+  if (params.level) {
+    filters.push({ level: params.level });
+  }
+
+  if (search) {
+    filters.push({
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { mobile: { contains: search } },
+        { email: { contains: search, mode: 'insensitive' } },
+        { expertId: { contains: search, mode: 'insensitive' } },
+      ],
+    });
+  }
+
+  const paginationFilter = cursorWhere(cursor);
+
+  if (paginationFilter) {
+    filters.push(paginationFilter);
+  }
+
+  const where: Prisma.AstrologerWhereInput = filters.length
+    ? { AND: filters }
+    : {};
+
+  const [rankedAstrologers, fetchedItems] = await Promise.all([
+    prisma.astrologer.findMany({
+      orderBy: [
+        { priorityScore: 'desc' },
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
+      select: { id: true },
+    }),
+
+    prisma.astrologer.findMany({
+      where,
+      orderBy: [
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
+      take: limit + 1,
       include: {
         documents: true,
-        _count: { select: { consultations: true, payouts: true } },
+        _count: {
+          select: {
+            consultations: true,
+            payouts: true,
+          },
+        },
       },
-    });
-  },
+    }),
+  ]);
+
+  const priorityMap = new Map(
+    rankedAstrologers.map((astro, index) => [
+      astro.id,
+      `P${index + 1}`,
+    ])
+  );
+
+  const hasMore = fetchedItems.length > limit;
+  const items = fetchedItems.slice(0, limit);
+
+  return {
+    items: items.map((astro) => ({
+      ...astro,
+      priority: priorityMap.get(astro.id) ?? null,
+    })),
+    nextCursor: hasMore
+      ? buildNextCursor(items, limit)
+      : null,
+  };
+},
 
   getAstrologerById: async (id: string) => {
     return prisma.astrologer.findUnique({
