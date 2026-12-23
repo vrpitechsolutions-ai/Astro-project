@@ -43,6 +43,71 @@ function isPlatformSettings(value: unknown): value is PlatformSettingsValues {
     && typeof settings.lowBalanceWarning === 'string';
 }
 
+function settingsFromDraft(draft: SettingsDraft): PlatformSettingsValues {
+  return {
+    baseRatePerMin: Number(draft.baseRatePerMin),
+    gstPercent: Number(draft.gstPercent),
+    astrologerSharePercent: Number(draft.astrologerSharePercent),
+    gstInclusive: Boolean(draft.gstInclusive),
+    newUserOfferPrice: Number(draft.newUserOfferPrice),
+    newUserOfferMinutes: Number(draft.newUserOfferMinutes),
+    firstCallOffer: String(draft.firstCallOffer).trim(),
+    lowBalanceWarning: String(draft.lowBalanceWarning).trim(),
+  };
+}
+
+function validateSettingsDraft(draft: SettingsDraft): string | null {
+  const rawNumericValues = [
+    draft.baseRatePerMin,
+    draft.gstPercent,
+    draft.astrologerSharePercent,
+    draft.newUserOfferPrice,
+    draft.newUserOfferMinutes,
+  ];
+  if (rawNumericValues.some((value) => String(value).trim() === '')) {
+    return 'Enter a value for every numeric setting.';
+  }
+
+  const settings = settingsFromDraft(draft);
+  const numericValues = [
+    settings.baseRatePerMin,
+    settings.gstPercent,
+    settings.astrologerSharePercent,
+    settings.newUserOfferPrice,
+    settings.newUserOfferMinutes,
+  ];
+  if (numericValues.some((value) => !Number.isFinite(value) || value < 0)) {
+    return 'Rates and percentages must be valid non-negative numbers.';
+  }
+  if (settings.gstPercent > 100 || settings.astrologerSharePercent > 100) {
+    return 'GST and astrologer share cannot exceed 100%.';
+  }
+  const hasValidStep = (value: number, step: number) =>
+    Math.abs(value / step - Math.round(value / step)) < 1e-8;
+  if (!hasValidStep(settings.baseRatePerMin, 0.01)
+    || !hasValidStep(settings.gstPercent, 0.01)
+    || !hasValidStep(settings.newUserOfferPrice, 0.01)
+    || !Number.isInteger(settings.astrologerSharePercent)
+    || !Number.isInteger(settings.newUserOfferMinutes)) {
+    return 'Use up to two decimal places for rates and whole numbers for share and offer minutes.';
+  }
+  if (settings.newUserOfferMinutes < 1) {
+    return 'Offer minutes must be at least 1.';
+  }
+  if (!settings.firstCallOffer) {
+    return 'Enter a first-call offer.';
+  }
+  if (!/^\d{1,2}:[0-5]\d$/.test(settings.lowBalanceWarning)) {
+    return 'The low-balance alert time must use mm:ss format.';
+  }
+  return null;
+}
+
+function settingsAreEqual(left: PlatformSettingsValues, right: PlatformSettingsValues) {
+  return (Object.keys(left) as (keyof PlatformSettingsValues)[])
+    .every((key) => left[key] === right[key]);
+}
+
 function loadSettings(): { value: PlatformSettingsValues; warning: string } {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -69,46 +134,48 @@ export default function PlatformSettings({
   onLogout: () => void;
 }) {
   const [initialSettings] = useState(loadSettings);
+  const [savedSettings, setSavedSettings] = useState(initialSettings.value);
   const [draft, setDraft] = useState<SettingsDraft>(initialSettings.value);
   const [notice, setNotice] = useState(initialSettings.warning);
+  const [isEditing, setIsEditing] = useState(false);
 
   const updateDraft = <Key extends keyof SettingsDraft>(key: Key, value: SettingsDraft[Key]) => {
+    setNotice('');
     setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const normalizedDraft = settingsFromDraft(draft);
+  const validationError = isEditing ? validateSettingsDraft(draft) : null;
+  const hasValidChanges = isEditing
+    && !settingsAreEqual(normalizedDraft, savedSettings)
+    && validationError === null;
+
+  const toggleEditing = () => {
+    setNotice('');
+    if (isEditing) {
+      setDraft(savedSettings);
+      setIsEditing(false);
+      return;
+    }
+    setDraft(savedSettings);
+    setIsEditing(true);
   };
 
   const saveSettings = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextSettings: PlatformSettingsValues = {
-      baseRatePerMin: Number(draft.baseRatePerMin),
-      gstPercent: Number(draft.gstPercent),
-      astrologerSharePercent: Number(draft.astrologerSharePercent),
-      gstInclusive: Boolean(draft.gstInclusive),
-      newUserOfferPrice: Number(draft.newUserOfferPrice),
-      newUserOfferMinutes: Number(draft.newUserOfferMinutes),
-      firstCallOffer: String(draft.firstCallOffer).trim(),
-      lowBalanceWarning: String(draft.lowBalanceWarning).trim(),
-    };
-    const numericValues = [
-      nextSettings.baseRatePerMin,
-      nextSettings.gstPercent,
-      nextSettings.astrologerSharePercent,
-      nextSettings.newUserOfferPrice,
-      nextSettings.newUserOfferMinutes,
-    ];
-    const warningTimeIsValid = /^\d{1,2}:[0-5]\d$/.test(nextSettings.lowBalanceWarning);
-
-    if (numericValues.some((value) => !Number.isFinite(value) || value < 0)
-      || nextSettings.gstPercent > 100
-      || nextSettings.astrologerSharePercent > 100
-      || !nextSettings.firstCallOffer
-      || !warningTimeIsValid) {
-      setNotice('Check the values: rates must be non-negative, percentages at most 100%, and the alert time must be mm:ss.');
+    if (!isEditing) return;
+    const validationMessage = validateSettingsDraft(draft);
+    if (validationMessage) {
+      setNotice(validationMessage);
       return;
     }
 
+    const nextSettings = settingsFromDraft(draft);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSettings));
+      setSavedSettings(nextSettings);
       setDraft(nextSettings);
+      setIsEditing(false);
       setNotice('Settings saved on this device.');
     } catch {
       setNotice('Unable to save settings in this browser. Check your storage permissions and try again.');
@@ -151,6 +218,8 @@ export default function PlatformSettings({
                   min="0"
                   step="0.01"
                   type="number"
+                  required
+                  disabled={!isEditing}
                   value={draft.baseRatePerMin}
                   onChange={(event) => updateDraft('baseRatePerMin', event.target.value)}
                 />
@@ -162,6 +231,8 @@ export default function PlatformSettings({
                   max="100"
                   step="0.01"
                   type="number"
+                  required
+                  disabled={!isEditing}
                   value={draft.gstPercent}
                   onChange={(event) => updateDraft('gstPercent', event.target.value)}
                 />
@@ -178,6 +249,8 @@ export default function PlatformSettings({
                 max="100"
                 step="1"
                 type="number"
+                required
+                disabled={!isEditing}
                 value={draft.astrologerSharePercent}
                 onChange={(event) => updateDraft('astrologerSharePercent', event.target.value)}
               />
@@ -186,7 +259,7 @@ export default function PlatformSettings({
               <span>Astrologer: {draft.astrologerSharePercent}%</span>
               <span>Platform: {100 - Number(draft.astrologerSharePercent || 0)}%</span>
             </div>
-            <label className="settings-toggle-row">
+            <label className={`settings-toggle-row${isEditing ? '' : ' settings-toggle-row--disabled'}`}>
               <span>
                 <strong>Rate is GST-inclusive</strong>
                 <small>Off · GST added on top at checkout</small>
@@ -196,6 +269,7 @@ export default function PlatformSettings({
                 checked={Boolean(draft.gstInclusive)}
                 onChange={(event) => updateDraft('gstInclusive', event.target.checked)}
                 type="checkbox"
+                disabled={!isEditing}
               />
             </label>
           </section>
@@ -210,6 +284,8 @@ export default function PlatformSettings({
                   min="0"
                   step="0.01"
                   type="number"
+                  required
+                  disabled={!isEditing}
                   value={draft.newUserOfferPrice}
                   onChange={(event) => updateDraft('newUserOfferPrice', event.target.value)}
                 />
@@ -219,6 +295,8 @@ export default function PlatformSettings({
                   min="1"
                   step="1"
                   type="number"
+                  required
+                  disabled={!isEditing}
                   value={draft.newUserOfferMinutes}
                   onChange={(event) => updateDraft('newUserOfferMinutes', event.target.value)}
                 />
@@ -229,6 +307,8 @@ export default function PlatformSettings({
               <span>New astrologer first-call</span>
               <input
                 type="text"
+                required
+                disabled={!isEditing}
                 value={draft.firstCallOffer}
                 onChange={(event) => updateDraft('firstCallOffer', event.target.value)}
               />
@@ -243,6 +323,8 @@ export default function PlatformSettings({
                 inputMode="numeric"
                 pattern="[0-9]{1,2}:[0-5][0-9]"
                 type="text"
+                required
+                disabled={!isEditing}
                 value={draft.lowBalanceWarning}
                 onChange={(event) => updateDraft('lowBalanceWarning', event.target.value)}
               />
@@ -251,11 +333,18 @@ export default function PlatformSettings({
         </div>
 
         <footer className="settings-footer">
-          {notice && <p className="settings-notice" role="status">{notice}</p>}
-          <button className="settings-save-button" type="submit">
-            <Save size={15} aria-hidden="true" />
-            Save changes
-          </button>
+          {validationError
+            ? <p className="settings-notice" role="alert">{validationError}</p>
+            : notice && <p className="settings-notice" role="status">{notice}</p>}
+          <div className="settings-footer-actions">
+            <button className="settings-edit-button" type="button" onClick={toggleEditing}>
+              {isEditing ? 'Cancel' : 'Edit'}
+            </button>
+            <button className="settings-save-button" type="submit" disabled={!hasValidChanges}>
+              <Save size={15} aria-hidden="true" />
+              Save changes
+            </button>
+          </div>
         </footer>
       </form>
     </section>

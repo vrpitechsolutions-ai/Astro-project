@@ -15,6 +15,8 @@ export interface ApplicantReviewPageProps {
   /** Left space for a sidebar on desktop (px). Use 0 if the team's layout already has a sidebar. */
   sidebarWidth?: number
   sidebar?: ReactNode
+  /** Called by the back arrow. Without it, the arrow opens /admin/astrologers. */
+  onBack?: () => void
   /** TODO: pass the real logout (clear token, go to login). Default just opens LOGIN_PATH. */
   onLogout?: () => void
 }
@@ -31,6 +33,7 @@ export function ApplicantReviewPage({
   applicantId,
   sidebarWidth = 220,
   sidebar,
+  onBack,
   onLogout = goToLogin,
 }: ApplicantReviewPageProps) {
   const review = useApplicantReview(applicantId)
@@ -49,6 +52,7 @@ export function ApplicantReviewPage({
           title="Applicant review"
           backHref="/admin/astrologers"
           backLabel="Back to astrologers"
+          onBack={onBack}
           onLogout={onLogout}
         />
 

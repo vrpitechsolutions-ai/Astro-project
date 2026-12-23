@@ -341,6 +341,15 @@
   background: #006a63;
 }
 
+.settings-toggle-row--disabled {
+  cursor: default;
+}
+
+.settings-toggle-row input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .settings-input-affix {
   display: flex;
   align-items: center;
@@ -401,7 +410,7 @@
   font-weight: 600;
 }
 
-.settings-save-button:hover {
+.settings-save-button:hover:not(:disabled) {
   background: #b98912;
 }
 
@@ -575,6 +584,7 @@
 .quotation-filter--active {
   border-color: var(--ink-primary);
   background: var(--ink-primary);
+  color: var(--bg-card);
 }
 
 .quotation-table-card {
@@ -705,12 +715,39 @@
   margin: 0 auto;
   padding: 12px 28px 16px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   border-top: 1px solid var(--border-card);
   background: rgb(250 248 245 / 94%);
   backdrop-filter: blur(10px);
+}
+
+.settings-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.settings-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid #c9971a;
+  border-radius: 10px;
+  background: transparent;
+  color: #8a650f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-edit-button:hover {
+  background: #f6eed9;
 }
 
 .settings-notice {
@@ -725,6 +762,11 @@
   background: #c9971a;
   color: #201b13;
   font-size: 12px;
+}
+
+.settings-save-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 @media (max-width: 1120px) {
@@ -790,7 +832,15 @@
     padding: 10px 12px 14px;
   }
 
+  .settings-footer-actions {
+    gap: 8px;
+  }
+
+  .settings-edit-button,
   .settings-save-button {
-    min-width: 130px;
+    min-width: 0;
+    flex: 1;
+    padding-right: 8px;
+    padding-left: 8px;
   }
 }
