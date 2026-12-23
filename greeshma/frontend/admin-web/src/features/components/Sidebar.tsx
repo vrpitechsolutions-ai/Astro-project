@@ -21,6 +21,7 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'monitor', label: 'Live Monitor' },
   { id: 'astrologers', label: 'Astrologers' },
+  { id: 'detail-astrologer', label: 'detail-astrologer' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },
@@ -54,7 +55,9 @@ export function Sidebar({
         <span className="sidebar-nav-left">
           {item.id === 'dashboard' && <DashboardGridIcon active={active} />}
           {item.id === 'monitor' && <PhoneMonitorIcon active={active} />}
-          {item.id === 'astrologers' && <AstrologersIcon active={active} />}
+          {(item.id === 'astrologers' || item.id === 'detail-astrologer') && (
+            <AstrologersIcon active={active} />
+          )}
           {item.id === 'alerts' && <BellIcon />}
           {item.id === 'rankings' && <RankingsIcon active={active} />}
           {item.id === 'finance' && <FinanceIcon active={active} />}

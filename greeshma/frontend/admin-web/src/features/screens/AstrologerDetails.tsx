@@ -59,7 +59,7 @@ export default function AstrologerDetails({
       <Sidebar
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
-        activeTab="astrologers"
+        activeTab="detail-astrologer"
         onNavigate={onNavigate}
       />
 

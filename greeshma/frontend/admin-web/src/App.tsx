@@ -18,9 +18,10 @@ import { Sidebar } from './features/components/Sidebar';
 
 const Level = lazy(() => import('./features/screens/Level'));
 const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'));
+const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
 const UserDetailScreen = lazy(() => import('./features/screens/Userdetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'users' | 'user-details' | 'quotations' | 'settings';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'users' | 'user-details' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App({ onLogout }: { onLogout: () => void }) {
@@ -44,6 +45,8 @@ export function App({ onLogout }: { onLogout: () => void }) {
       setScreen('levels');
     } else if (tab === 'astrologers') {
       setScreen('astrologers');
+    } else if (tab === 'detail-astrologer') {
+      setScreen('detail-astrologer');
     } else if (tab === 'users') {
       setScreen('users');
     } else if (tab === 'user-details') {
@@ -83,6 +86,14 @@ export function App({ onLogout }: { onLogout: () => void }) {
           <Astrologers />
         </div>
       </div>
+    );
+  }
+
+  if (screen === 'detail-astrologer') {
+    return (
+      <Suspense fallback={null}>
+        <AstrologerDetails onNavigate={navigate} onLogout={onLogout} />
+      </Suspense>
     );
   }
 

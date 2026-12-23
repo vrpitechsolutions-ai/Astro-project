@@ -2,6 +2,7 @@ export type NavTab =
   | 'dashboard'
   | 'monitor'
   | 'astrologers'
+  | 'detail-astrologer'
   | 'alerts'
   | 'rankings'
   | 'finance'
