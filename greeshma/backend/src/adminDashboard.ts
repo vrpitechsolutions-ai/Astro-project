@@ -132,7 +132,7 @@ export function createDashboardRouter(db: PrismaClient) {
       ]);
 
       const admin: any = res.locals.admin;
-      await db.auditLog.create({
+      await (db as any).auditLog?.create({
         data: {
           action: "VIEW_DASHBOARD",
           actorId: admin?.id,
