@@ -1,17 +1,23 @@
 import { lazy, Suspense, useState } from 'react';
-import { USER_PROFILES, type NavTab, type UserProfile } from './data/mockData';
-import { AdminDashboard } from './Features/screens/AdminDashboard';
-import Finance from './Features/screens/Finance';
-import Livecalls from './Features/screens/Livecalls';
-import PayoutsDue from './Features/screens/PayoutsDue';
-import Ranking from './Features/screens/Ranking';
-import Quotations from './Features/screens/Quotations';
-import PlatformSettings from './Features/screens/PlatformSettings';
+import {
+  RATING_DROP_ASTROLOGERS,
+  USER_PROFILES,
+  type NavTab,
+  type UserProfile,
+} from './data/mockData';
+import { AdminDashboard } from './features/screens/AdminDashboard';
+import Finance from './features/screens/Finance';
+import Livecalls from './features/screens/Livecalls';
+import PayoutsDue from './features/screens/PayoutsDue';
+import Ranking from './features/screens/Ranking';
+import Quotations from './features/screens/Quotations';
+import PlatformSettings from './features/screens/PlatformSettings';
 import UserListScreen from './features/screens/Userlist';
+import Astrologers from './features/Astrologers-Page/Screens/Astrologers';
+import { Sidebar } from './features/components/Sidebar';
 
-const Level = lazy(() => import('./Features/screens/Level'));
-const AstrologerAlert = lazy(() => import('./Features/screens/Astrologeralert'));
-const AstrologerDetails = lazy(() => import('./Features/screens/AstrologerDetails'));
+const Level = lazy(() => import('./features/screens/Level'));
+const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'));
 const UserDetailScreen = lazy(() => import('./features/screens/Userdetails'));
 
 type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'users' | 'user-details' | 'quotations' | 'settings';
@@ -66,9 +72,17 @@ export function App({ onLogout }: { onLogout: () => void }) {
 
   if (screen === 'astrologers') {
     return (
-      <Suspense fallback={null}>
-        <AstrologerDetails onNavigate={navigate} onLogout={onLogout} />
-      </Suspense>
+      <div className="web-shell">
+        <Sidebar
+          liveCount={86}
+          flaggedCount={RATING_DROP_ASTROLOGERS.length}
+          activeTab="astrologers"
+          onNavigate={navigate}
+        />
+        <div className="web-workspace">
+          <Astrologers />
+        </div>
+      </div>
     );
   }
 
