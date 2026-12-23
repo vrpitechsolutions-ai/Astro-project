@@ -173,6 +173,7 @@ model User {
   mobile          String             @unique
   name            String?
   email           String?            @unique
+  city            String?
   avatarUrl       String?
   
   status          UserStatus         @default(ACTIVE)
