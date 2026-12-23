@@ -7,6 +7,7 @@ import { adminUserController } from '../controllers/adminUser.Controller';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 import { getLevels, getPlatformSettings } from '../services/platform-settings.service';
+import { adminQuotationController } from '../controllers/admin-quotation.controller';
 
 const router = Router();
 
@@ -175,27 +176,48 @@ router.get('/levels/promotions', async (_req, res) => {
       totalCalls: true,
     },
   });
+
   return res.json(promotions);
 });
 
 router.patch('/levels/promotions/:id', async (req, res) => {
   const parsed = promotionDecisionSchema.safeParse(req.body);
+
   if (!parsed.success) {
-    return res.status(400).json({ error: 'Invalid promotion decision', details: parsed.error.flatten().fieldErrors });
+    return res.status(400).json({
+      error: 'Invalid promotion decision',
+      details: parsed.error.flatten().fieldErrors,
+    });
   }
 
-  const astrologer = await prisma.astrologer.findUnique({ where: { id: req.params.id } });
-  if (!astrologer) return res.status(404).json({ error: 'Astrologer not found' });
+  const astrologer = await prisma.astrologer.findUnique({
+    where: { id: req.params.id },
+  });
+
+  if (!astrologer) {
+    return res.status(404).json({ error: 'Astrologer not found' });
+  }
+
   if (astrologer.status !== 'ACTIVE' || !astrologer.pendingLevel) {
-    return res.status(409).json({ error: 'Astrologer has no pending level promotion' });
+    return res.status(409).json({
+      error: 'Astrologer has no pending level promotion',
+    });
   }
 
   const updated = await prisma.astrologer.update({
     where: { id: astrologer.id },
     data: parsed.data.decision === 'APPROVE'
-      ? { level: astrologer.pendingLevel, pendingLevel: null, rejectedPromotionLevel: null }
-      : { pendingLevel: null, rejectedPromotionLevel: astrologer.pendingLevel },
+      ? {
+          level: astrologer.pendingLevel,
+          pendingLevel: null,
+          rejectedPromotionLevel: null,
+        }
+      : {
+          pendingLevel: null,
+          rejectedPromotionLevel: astrologer.pendingLevel,
+        },
   });
+
   return res.json(updated);
 });
 
@@ -210,10 +232,13 @@ router.post('/ranking/recompute', async (_req, res) => {
     const engagement = Math.min(a.totalCalls / 100, 1) * 40;
     const rating = (a.rating / 5) * 20;
     const onboarding = (a.name && a.email ? 20 : 10);
+
     const days = (Date.now() - a.updatedAt.getTime()) /
       (1000 * 60 * 60 * 24);
+
     const recency = Math.max(0, 20 - days);
     const score = +(engagement + rating + onboarding + recency).toFixed(2);
+
     const senior = levels.find((level: any) => level.code === 'SENIOR');
     const expert = levels.find((level: any) => level.code === 'EXPERT');
 
@@ -226,8 +251,10 @@ router.post('/ranking/recompute', async (_req, res) => {
     let level = a.level;
     let pendingLevel = a.pendingLevel;
     let rejectedPromotionLevel = a.rejectedPromotionLevel;
+
     if (a.status !== 'ACTIVE' || levelRank(targetLevel) <= levelRank(a.level)) {
       pendingLevel = null;
+
       if (targetLevel === a.level || levelRank(targetLevel) < levelRank(a.level)) {
         rejectedPromotionLevel = null;
       }
@@ -235,6 +262,7 @@ router.post('/ranking/recompute', async (_req, res) => {
       if (rejectedPromotionLevel && levelRank(targetLevel) < levelRank(rejectedPromotionLevel)) {
         rejectedPromotionLevel = null;
       }
+
       pendingLevel = rejectedPromotionLevel === targetLevel ? null : targetLevel;
     } else {
       level = targetLevel;
@@ -244,17 +272,59 @@ router.post('/ranking/recompute', async (_req, res) => {
 
     await prisma.astrologer.update({
       where: { id: a.id },
-      data: { priorityScore: score, level, pendingLevel, rejectedPromotionLevel },
+      data: {
+        priorityScore: score,
+        level,
+        pendingLevel,
+        rejectedPromotionLevel,
+      },
     });
   }
 
   res.json({ message: 'Ranking recomputed', count: astros.length });
 });
+
+// ======================================
+// FINANCE OVERVIEW
+// ======================================
+
 router.get('/finance/overview', async (_req, res) => {
-  const start = new Date(); start.setHours(0, 0, 0, 0);
-  const s = await prisma.consultation.aggregate({ where: { createdAt: { gte: start }, status: { in: ['ACTIVE', 'COMPLETED'] } }, _sum: { baseCharge: true, gstAmount: true, astrologerEarning: true } });
-  const base = s._sum.baseCharge ?? 0, gst = s._sum.gstAmount ?? 0, astro = s._sum.astrologerEarning ?? 0;
-  res.json({ astrologers: astro, platform: base - astro, gst, total: base + gst });
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+
+  const s = await prisma.consultation.aggregate({
+    where: {
+      createdAt: { gte: start },
+      status: { in: ['ACTIVE', 'COMPLETED'] },
+    },
+    _sum: {
+      baseCharge: true,
+      gstAmount: true,
+      astrologerEarning: true,
+    },
+  });
+
+  const base = s._sum.baseCharge ?? 0;
+  const gst = s._sum.gstAmount ?? 0;
+  const astro = s._sum.astrologerEarning ?? 0;
+
+  res.json({
+    astrologers: astro,
+    platform: base - astro,
+    gst,
+    total: base + gst,
+  });
 });
- 
+
+// ======================================
+// ADMIN QUOTATIONS
+// ======================================
+
+router.get('/quotations', adminQuotationController.getQuotations);
+
+router.patch(
+  '/quotations/:id/status',
+  adminQuotationController.updateQuotationStatus
+);
+
 export default router;
