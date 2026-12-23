@@ -14,6 +14,7 @@ import Quotations from './features/screens/Quotations';
 import PlatformSettings from './features/screens/PlatformSettings';
 import UserListScreen from './features/screens/Userlist';
 import Astrologers from './features/Astrologers-Page/Screens/Astrologers';
+import { ApplicantReviewPage } from './features/screens/ApplicantReviewPage';
 import { Sidebar } from './features/components/Sidebar';
 
 const Level = lazy(() => import('./features/screens/Level'));
@@ -21,7 +22,7 @@ const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'))
 const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
 const UserDetailScreen = lazy(() => import('./features/screens/Userdetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'users' | 'user-details' | 'quotations' | 'settings';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'applicant-review' | 'users' | 'user-details' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App({ onLogout }: { onLogout: () => void }) {
@@ -47,6 +48,8 @@ export function App({ onLogout }: { onLogout: () => void }) {
       setScreen('astrologers');
     } else if (tab === 'detail-astrologer') {
       setScreen('detail-astrologer');
+    } else if (tab === 'applicant-review') {
+      setScreen('applicant-review');
     } else if (tab === 'users') {
       setScreen('users');
     } else if (tab === 'user-details') {
@@ -94,6 +97,28 @@ export function App({ onLogout }: { onLogout: () => void }) {
       <Suspense fallback={null}>
         <AstrologerDetails onNavigate={navigate} onLogout={onLogout} />
       </Suspense>
+    );
+  }
+
+  if (screen === 'applicant-review') {
+    return (
+      <div className="web-shell">
+        <Sidebar
+          liveCount={86}
+          flaggedCount={RATING_DROP_ASTROLOGERS.length}
+          activeTab="applicant-review"
+          onNavigate={navigate}
+        />
+        <div className="web-workspace">
+          {/* TODO: pass the applicant chosen on the Astrologers screen instead of the mock id. */}
+          <ApplicantReviewPage
+            applicantId="APP-1024"
+            sidebarWidth={0}
+            onBack={() => setScreen('astrologers')}
+            onLogout={onLogout}
+          />
+        </div>
+      </div>
     );
   }
 

@@ -8,7 +8,7 @@ import {
   RankingsIcon,
   StarIcon,
 } from './Icons';
-import { FileText, Settings, UserRound, UsersRound } from 'lucide-react';
+import { FileText, Settings, UserCheck, UserRound, UsersRound } from 'lucide-react';
 
 interface SidebarProps {
   liveCount: number;
@@ -22,6 +22,7 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'monitor', label: 'Live Monitor' },
   { id: 'astrologers', label: 'Astrologers' },
   { id: 'detail-astrologer', label: 'detail-astrologer' },
+  { id: 'applicant-review', label: 'Applicant Review' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },
@@ -58,6 +59,7 @@ export function Sidebar({
           {(item.id === 'astrologers' || item.id === 'detail-astrologer') && (
             <AstrologersIcon active={active} />
           )}
+          {item.id === 'applicant-review' && <UserCheck size={18} strokeWidth={1.8} />}
           {item.id === 'alerts' && <BellIcon />}
           {item.id === 'rankings' && <RankingsIcon active={active} />}
           {item.id === 'finance' && <FinanceIcon active={active} />}

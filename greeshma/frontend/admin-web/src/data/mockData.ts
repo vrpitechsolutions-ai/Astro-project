@@ -3,6 +3,7 @@ export type NavTab =
   | 'monitor'
   | 'astrologers'
   | 'detail-astrologer'
+  | 'applicant-review'
   | 'alerts'
   | 'rankings'
   | 'finance'
