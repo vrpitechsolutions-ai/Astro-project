@@ -176,7 +176,6 @@ model User {
   avatarUrl       String?
   city            String?
   status          UserStatus         @default(ACTIVE)
-  city            String?
   preferredLanguage String?
   timezone        String             @default("Asia/Kolkata")
   dob             String?
@@ -270,6 +269,10 @@ model Admin {
   twoFactorEnabled Boolean  @default(true)
   createdAt        DateTime @default(now())
   auditLogs        AdminAuditLog[]
+  totpSecret       String?
+  isActive         Boolean      @default(true)
+  lastTotpStep     Int          @default(0)
+  tokens           AdminToken[]
 }
 
 model AdminAuditLog {
@@ -670,4 +673,17 @@ model KundaliRecord {
   generatedAt DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+model AdminToken {
+  tokenHash String   @id
+  kind      String
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model AdminLoginAttempt {
+  email       String    @id
+  count       Int       @default(0)
+  lockedUntil DateTime?
 }
