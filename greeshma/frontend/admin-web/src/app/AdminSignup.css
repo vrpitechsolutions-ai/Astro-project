@@ -1,0 +1,5 @@
+.signup-error {
+  margin: 0;
+  color: #b42318;
+  font-size: clamp(8px, 2.4vw, 10px);
+}
