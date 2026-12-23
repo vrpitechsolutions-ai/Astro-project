@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import type { UserProfile } from '../../data/mockData';
 import { AdminProfileControl } from '../components/AdminProfileControl';
-import { DetailModal } from '../components/DetailModal';
 import '../../styles/userList.css';
 
 type UserFilter = 'all' | 'new' | 'low-balance' | 'special';
@@ -10,6 +9,7 @@ type UserFilter = 'all' | 'new' | 'low-balance' | 'special';
 type Props = {
   users: UserProfile[];
   onLogout: () => void;
+  onViewUser: (user: UserProfile) => void;
 };
 
 const filters: { label: string; value: UserFilter }[] = [
@@ -27,12 +27,10 @@ const statusLabels: Record<UserProfile['status'], string> = {
   blocked: 'Blocked',
 };
 
-export default function UserListScreen({ users, onLogout }: Props) {
+export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] =
     useState<UserFilter>('all');
-  const [selectedUser, setSelectedUser] =
-    useState<UserProfile | null>(null);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -129,7 +127,7 @@ export default function UserListScreen({ users, onLogout }: Props) {
               className="user-card"
               type="button"
               key={user.id}
-              onClick={() => setSelectedUser(user)}
+              onClick={() => onViewUser(user)}
             >
               {/* AVATAR */}
 
@@ -193,31 +191,6 @@ export default function UserListScreen({ users, onLogout }: Props) {
         <span>Add user</span>
       </button>
 
-      {selectedUser && (
-        <DetailModal
-          title={selectedUser.name}
-          onClose={() => setSelectedUser(null)}
-        >
-          <div className="user-detail-summary">
-            <div>
-              <span>City</span>
-              <strong>{selectedUser.city}</strong>
-            </div>
-            <div>
-              <span>Consultations</span>
-              <strong>{selectedUser.calls}</strong>
-            </div>
-            <div>
-              <span>Balance</span>
-              <strong>{selectedUser.balance}</strong>
-            </div>
-            <div>
-              <span>Status</span>
-              <strong>{statusLabels[selectedUser.status]}</strong>
-            </div>
-          </div>
-        </DetailModal>
-      )}
     </>
   );
 }
