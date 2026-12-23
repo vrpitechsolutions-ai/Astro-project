@@ -20,7 +20,7 @@ interface SidebarProps {
 const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'monitor', label: 'Live Monitor' },
-  { id: 'astrologers', label: 'Astrologers' },
+  { id: 'astrologers', label: 'astrologer-details' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'finance', label: 'Finance' },

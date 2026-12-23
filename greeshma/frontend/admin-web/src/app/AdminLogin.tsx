@@ -43,13 +43,8 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
           <div className="form-field">
             <label htmlFor="email">Email</label>
             <div className="input-wrap">
-              <svg className="field-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="2.25" y="3.5" width="11.5" height="9" rx="1.5" />
-                <path d="m3 4.5 5 4 5-4" />
-              </svg>
               <input
                 id="email"
-                className="email-input"
                 name="email"
                 type="email"
                 autoComplete="username"
