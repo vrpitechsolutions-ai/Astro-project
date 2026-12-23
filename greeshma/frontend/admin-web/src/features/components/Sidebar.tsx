@@ -33,7 +33,6 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
 export function Sidebar({
   liveCount,
   flaggedCount,
-  activeTab,
   onNavigate,
   onOpenProfile,
 }: SidebarProps) {
@@ -59,19 +58,8 @@ export function Sidebar({
           <div className="sidebar-section-label">ADMIN</div>
           <nav className="sidebar-nav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
-              const active = item.id === activeTab;
-              const navigable = Boolean(onNavigate)
-                && (
-                  item.id === 'dashboard'
-                  || item.id === 'monitor'
-                  || item.id === 'astrologers'
-                  || item.id === 'finance'
-                  || item.id === 'alerts'
-                  || item.id === 'rankings'
-                  || item.id === 'levels'
-                  || item.id === 'quotations'
-                  || item.id === 'settings'
-                );
+              const active = item.id === 'monitor';
+              const navigable = item.id === 'monitor' && Boolean(onNavigate);
               return (
                 <button
                   key={item.id}
