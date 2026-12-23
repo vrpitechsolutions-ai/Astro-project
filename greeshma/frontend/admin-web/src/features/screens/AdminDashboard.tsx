@@ -26,18 +26,18 @@ import type { NavTab } from '../../data/mockData';
 interface AdminDashboardProps {
   activeNav: NavTab;
   onNavigate: (tab: NavTab) => void;
+  onLogout: () => void;
   children?: ReactNode;
 }
 
 type ModalState =
   | { kind: 'rating-drops' }
   | { kind: 'notifications' }
-  | { kind: 'profile' }
   | { kind: 'astrologer'; data: AstrologerEntry }
   | { kind: 'call'; data: LiveCallEntry }
   | null;
 
-export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboardProps) {
+export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: AdminDashboardProps) {
   const [elapsedDelta, setElapsedDelta] = useState(0);
   const [modal, setModal] = useState<ModalState>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
@@ -62,7 +62,6 @@ export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboa
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
         activeTab={activeNav}
         onNavigate={onNavigate}
-        onOpenProfile={() => setModal({ kind: 'profile' })}
       />
 
       <div className="web-workspace">
@@ -70,7 +69,7 @@ export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboa
           <Header
             unreadCount={unreadCount}
             onOpenNotifications={() => setModal({ kind: 'notifications' })}
-            onOpenProfile={() => setModal({ kind: 'profile' })}
+            onLogout={onLogout}
           />
         )}
 
@@ -181,36 +180,6 @@ export function AdminDashboard({ activeNav, onNavigate, children }: AdminDashboa
               Mark all as read
             </button>
           )}
-        </DetailModal>
-      )}
-
-      {modal?.kind === 'profile' && (
-        <DetailModal title="Admin Profile" onClose={() => setModal(null)}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <span className="avatar-btn" style={{ width: 44, height: 44, fontSize: 15 }}>
-              KP
-            </span>
-            <div>
-              <div className="row-name" style={{ fontWeight: 700 }}>
-                Kamal Patel
-              </div>
-              <div className="subview-subtitle">AstroConnect Super Admin · Shift Active</div>
-            </div>
-          </div>
-          <div className="list-rows">
-            <div className="list-row">
-              <span className="subview-subtitle">Role clearance</span>
-              <span className="admin-badge">ADMIN</span>
-            </div>
-            <div className="list-row">
-              <span className="subview-subtitle">Application mode</span>
-              <span className="metric-sub">Admin Console</span>
-            </div>
-            <div className="list-row">
-              <span className="subview-subtitle">Monitored channels</span>
-              <span className="metric-sub">Audio, Chat, Video</span>
-            </div>
-          </div>
         </DetailModal>
       )}
 

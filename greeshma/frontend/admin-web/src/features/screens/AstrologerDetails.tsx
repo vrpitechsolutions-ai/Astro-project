@@ -1,22 +1,23 @@
 
 import React, { useState } from "react";
 import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
-import { DetailModal } from "../components/DetailModal";
+import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the app bundler
-import "../../styles/astrologerDetails.css";
+import "../../styles/astrologerDetailsPortal.css";
 
 export default function AstrologerDetails({
   onNavigate,
+  onLogout,
 }: {
   onNavigate: (tab: NavTab) => void;
+  onLogout: () => void;
 }) {
   const [level, setLevel] = useState("Senior");
   const [status, setStatus] = useState("Active");
   const [payout, setPayout] = useState("28.4");
   const [expanded, setExpanded] = useState("Performance trend");
   const [modal, setModal] = useState("");
-  const [showAdminProfile, setShowAdminProfile] = useState(false);
   const [toast, setToast] = useState("");
 
   const [newLevel, setNewLevel] = useState("Expert");
@@ -54,59 +55,59 @@ export default function AstrologerDetails({
   };
 
   return (
-    <div className="web-shell">
+    <div className="web-shell astrologer-details-page">
       <Sidebar
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
         activeTab="astrologers"
         onNavigate={onNavigate}
-        onOpenProfile={() => setShowAdminProfile(true)}
       />
 
-      {/* MAIN CONTENT */}
-      <div className="main-area">
-
-        <header className="header">
-          <h2>Astrologer Details</h2>
-          <button
-            type="button"
-            className="header-profile-chip"
-            aria-label="Open admin profile Kamal Patel"
-            onClick={() => setShowAdminProfile(true)}
-          >
-            <span className="avatar-btn">KP</span>
-            <span className="header-profile-name">Kamal Patel</span>
-          </button>
+      <div className="web-workspace">
+        <header className="top-header">
+          <div className="header-context">
+            <div className="header-breadcrumb">
+              <span>AstroConnect</span>
+              <span aria-hidden="true">/</span>
+              <span>Astrologers</span>
+            </div>
+            <h1 className="header-page-title">Astrologer Details</h1>
+          </div>
+          <div className="header-actions">
+            <div className="live-pill-btn tabular-nums">
+              <span className="live-dot live-dot--pulse" aria-hidden="true" />
+              <span>86 live calls</span>
+            </div>
+            <AdminProfileControl onLogout={onLogout} />
+          </div>
         </header>
 
-        <main className="container">
-
-          {/* PROFILE */}
-          <section className="profile">
-            <div className="avatar">👩🏻</div>
-
-            <div>
+        <main className="web-main astrologer-details-main">
+          <section className="astrologer-profile-card">
+            <div className="astrologer-avatar" aria-hidden="true">👩🏻</div>
+            <div className="astrologer-profile-copy">
               <h1>Pt. Meena Devi</h1>
-              <div className="tags">
-                <span className="senior">{level}</span>
-                <span className={status === "Active" ? "active" : "inactive"}>
+              <div className="astrologer-tags">
+                <span className="astrologer-level-tag">{level}</span>
+                <span className={`astrologer-status-tag ${status === "Active" ? "is-active" : "is-inactive"}`}>
                   {status}
                 </span>
               </div>
             </div>
           </section>
 
-          {/* PROMOTION */}
-          <section className="promotion">
-            <div className="promotion-info">
-              <span className="trend-icon">↗</span>
+          <section className="astrologer-promotion">
+            <div className="astrologer-promotion-copy">
+              <span className="astrologer-trend-icon" aria-hidden="true">↗</span>
               <p>
                 Eligible for Senior – Expert
-                <br /> promotion
+                <span>Promotion opportunity</span>
               </p>
             </div>
 
             <button
+              type="button"
+              className="astrologer-promote-btn"
               disabled={status === "Suspended"}
               onClick={() => setModal("promote")}
             >
@@ -114,8 +115,7 @@ export default function AstrologerDetails({
             </button>
           </section>
 
-          {/* STATS */}
-          <section className="stats">
+          <section className="astrologer-stats" aria-label="Astrologer performance summary">
             {[
               ["Calls", "860"],
               ["Avg min", "8.0"],
@@ -124,121 +124,118 @@ export default function AstrologerDetails({
               ["Minutes", "6,880"],
               ["Payout due", `₹${payout}k`]
             ].map(([name, value]) => (
-              <div className="stat" key={name}>
-                <p>{name}</p>
-                <h2>{value}</h2>
+              <div className="astrologer-stat" key={name}>
+                <span>{name}</span>
+                <strong>{value}</strong>
               </div>
             ))}
           </section>
 
-          {/* DETAILS */}
-          <section className="details">
-
-            {[
-              "Performance trend",
-              "Reviews",
-              "Payout history",
-              "Audit log"
-            ].map((name) => (
-              <div className="detail-item" key={name}>
-
-                <button
-                  className="detail-title"
-                  onClick={() => toggle(name)}
-                  aria-expanded={expanded === name}
-                >
-                  <h3>{name}</h3>
-                  <span>{expanded === name ? "⌃" : "⌄"}</span>
-                </button>
-
-                {expanded === name && (
-                  <div className="detail-content">
-
-                    {name === "Performance trend" && (
-                      <>
-                        <div className="data-row">
-                          <span>30-day repeat callers</span>
-                          <strong>64% (+6%)</strong>
-                        </div>
-                        <div className="data-row">
-                          <span>Missed call rate</span>
-                          <strong>1.8%</strong>
-                        </div>
-                      </>
-                    )}
-
-                    {name === "Reviews" && (
-                      <>
-                        <p>⭐ 4.7 Average rating</p>
-                        <p>128 customer reviews</p>
-                        <p>Excellent customer feedback</p>
-                      </>
-                    )}
-
-                    {name === "Payout history" && (
-                      <>
-                        <p>Last payout: ₹12,500</p>
-                        <p>Payment status: Paid</p>
-                        <p>Current due: ₹{payout}k</p>
-                      </>
-                    )}
-
-                    {name === "Audit log" && (
-                      <>
-                        <p>Profile updated by Admin</p>
-                        <p>Current level: {level}</p>
-                        <p>Account status: {status}</p>
-                      </>
-                    )}
-
-                  </div>
-                )}
+          <div className="astrologer-detail-grid">
+            <section className="astrologer-detail-card" aria-label="Astrologer details">
+              <div className="astrologer-section-heading">
+                <h2>Account insights</h2>
+                <span>Performance and account history</span>
               </div>
-            ))}
 
-          </section>
+              {["Performance trend", "Reviews", "Payout history", "Audit log"].map((name) => (
+                <div className="astrologer-detail-item" key={name}>
+                  <button
+                    type="button"
+                    className="astrologer-detail-toggle"
+                    onClick={() => toggle(name)}
+                    aria-expanded={expanded === name}
+                  >
+                    <span>{name}</span>
+                    <span className="astrologer-chevron" aria-hidden="true">
+                      {expanded === name ? "⌃" : "⌄"}
+                    </span>
+                  </button>
 
-          {/* ACTIONS */}
-          <section className="actions">
+                  {expanded === name && (
+                    <div className="astrologer-detail-content">
+                      {name === "Performance trend" && (
+                        <>
+                          <div className="astrologer-data-row">
+                            <span>30-day repeat callers</span>
+                            <strong>64% (+6%)</strong>
+                          </div>
+                          <div className="astrologer-data-row">
+                            <span>Missed call rate</span>
+                            <strong>1.8%</strong>
+                          </div>
+                        </>
+                      )}
+                      {name === "Reviews" && (
+                        <>
+                          <p>⭐ 4.7 Average rating</p>
+                          <p>128 customer reviews</p>
+                          <p>Excellent customer feedback</p>
+                        </>
+                      )}
+                      {name === "Payout history" && (
+                        <>
+                          <p>Last payout: ₹12,500</p>
+                          <p>Payment status: Paid</p>
+                          <p>Current due: ₹{payout}k</p>
+                        </>
+                      )}
+                      {name === "Audit log" && (
+                        <>
+                          <p>Profile updated by Admin</p>
+                          <p>Current level: {level}</p>
+                          <p>Account status: {status}</p>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </section>
 
-            <button
-              className="change"
-              disabled={status === "Suspended"}
-              onClick={() => {
-                setNewLevel(level);
-                setModal("level");
-              }}
-            >
-              Change level
-            </button>
-
-            <button
-              className="edit"
-              onClick={() => {
-                setNewPayout(payout);
-                setModal("payout");
-              }}
-            >
-              Edit payout slab
-            </button>
-
-            <button
-              className="suspend"
-              disabled={status === "Suspended"}
-              onClick={() => setModal("suspend")}
-            >
-              {status === "Suspended" ? "Suspended" : "Suspend"}
-            </button>
-
-            <button
-              className="recording"
-              onClick={() => setModal("recordings")}
-            >
-              🎙 View recordings (consent)
-            </button>
-
-          </section>
-
+            <section className="astrologer-actions-card" aria-label="Astrologer account actions">
+              <div className="astrologer-section-heading">
+                <h2>Account actions</h2>
+                <span>Manage this astrologer's account</span>
+              </div>
+              <button
+                type="button"
+                className="astrologer-action-btn astrologer-action-btn--primary"
+                disabled={status === "Suspended"}
+                onClick={() => {
+                  setNewLevel(level);
+                  setModal("level");
+                }}
+              >
+                Change level
+              </button>
+              <button
+                type="button"
+                className="astrologer-action-btn"
+                onClick={() => {
+                  setNewPayout(payout);
+                  setModal("payout");
+                }}
+              >
+                Edit payout slab
+              </button>
+              <button
+                type="button"
+                className="astrologer-action-btn astrologer-action-btn--danger"
+                disabled={status === "Suspended"}
+                onClick={() => setModal("suspend")}
+              >
+                {status === "Suspended" ? "Suspended" : "Suspend account"}
+              </button>
+              <button
+                type="button"
+                className="astrologer-recording-btn"
+                onClick={() => setModal("recordings")}
+              >
+                🎙 View recordings (consent)
+              </button>
+            </section>
+          </div>
         </main>
       </div>
 
@@ -249,7 +246,7 @@ export default function AstrologerDetails({
             className="modal-box"
             onClick={(e) => e.stopPropagation()}
           >
-            <button className="modal-close" onClick={() => setModal("")}>
+            <button type="button" className="modal-close" onClick={() => setModal("")}>
               ×
             </button>
 
@@ -257,7 +254,7 @@ export default function AstrologerDetails({
               <>
                 <h2>Promote Astrologer</h2>
                 <p>Promote Pt. Meena Devi to Expert level?</p>
-                <button className="modal-primary" onClick={saveAction}>
+                <button type="button" className="modal-primary" onClick={saveAction}>
                   Confirm Promotion
                 </button>
               </>
@@ -276,7 +273,7 @@ export default function AstrologerDetails({
                   <option>Expert</option>
                   <option>Master</option>
                 </select>
-                <button className="modal-primary" onClick={saveAction}>
+                <button type="button" className="modal-primary" onClick={saveAction}>
                   Save Changes
                 </button>
               </>
@@ -292,7 +289,7 @@ export default function AstrologerDetails({
                   value={newPayout}
                   onChange={(e) => setNewPayout(e.target.value)}
                 />
-                <button className="modal-primary" onClick={saveAction}>
+                <button type="button" className="modal-primary" onClick={saveAction}>
                   Update Payout
                 </button>
               </>
@@ -302,7 +299,7 @@ export default function AstrologerDetails({
               <>
                 <h2>Suspend Astrologer</h2>
                 <p>Are you sure you want to suspend this astrologer?</p>
-                <button className="modal-danger" onClick={saveAction}>
+                <button type="button" className="modal-danger" onClick={saveAction}>
                   Confirm Suspend
                 </button>
               </>
@@ -313,6 +310,7 @@ export default function AstrologerDetails({
                 <h2>View Recordings</h2>
                 <p>Recording access requires consent.</p>
                 <button
+                  type="button"
                   className="modal-primary"
                   onClick={() => {
                     notify("Recording service is not connected yet.");
@@ -328,43 +326,10 @@ export default function AstrologerDetails({
         </div>
       )}
 
-      {showAdminProfile && (
-        <DetailModal
-          title="Admin Profile"
-          onClose={() => setShowAdminProfile(false)}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-            <span className="avatar-btn" style={{ width: 44, height: 44, fontSize: 15 }}>
-              KP
-            </span>
-            <div>
-              <div className="row-name" style={{ fontWeight: 700 }}>
-                Kamal Patel
-              </div>
-              <div className="subview-subtitle">AstroConnect Super Admin · Shift Active</div>
-            </div>
-          </div>
-          <div className="list-rows">
-            <div className="list-row">
-              <span className="subview-subtitle">Role clearance</span>
-              <span className="admin-badge">ADMIN</span>
-            </div>
-            <div className="list-row">
-              <span className="subview-subtitle">Application mode</span>
-              <span className="metric-sub">Admin Console</span>
-            </div>
-            <div className="list-row">
-              <span className="subview-subtitle">Monitored channels</span>
-              <span className="metric-sub">Audio, Chat, Video</span>
-            </div>
-          </div>
-        </DetailModal>
-      )}
-
       {toast && (
         <div className="toast">
           ✓ {toast}
-          <button onClick={() => setToast("")}>×</button>
+          <button type="button" onClick={() => setToast("")}>×</button>
         </div>
       )}
 

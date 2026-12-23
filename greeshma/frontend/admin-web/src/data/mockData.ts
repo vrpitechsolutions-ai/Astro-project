@@ -12,6 +12,60 @@ export type NavTab =
 
 export type CallChannel = 'Audio' | 'Chat' | 'Video (special)';
 
+export interface UserProfile {
+  id: string;
+  name: string;
+  city: string;
+  calls: number;
+  balance: string;
+  status: 'active' | 'low-balance' | 'special' | 'new' | 'blocked';
+  avatar: 'mint' | 'neutral' | 'yellow' | 'pink';
+  initials: string;
+}
+
+export const USER_PROFILES: UserProfile[] = [
+  {
+    id: 'user-1',
+    name: 'Priya Sharma',
+    city: 'Mumbai',
+    calls: 12,
+    balance: '₹1,240',
+    status: 'active',
+    avatar: 'mint',
+    initials: 'PS',
+  },
+  {
+    id: 'user-2',
+    name: 'Arjun Mehta',
+    city: 'Pune',
+    calls: 4,
+    balance: '₹85',
+    status: 'low-balance',
+    avatar: 'pink',
+    initials: 'AM',
+  },
+  {
+    id: 'user-3',
+    name: 'Neha Kapoor',
+    city: 'Delhi',
+    calls: 8,
+    balance: '₹2,100',
+    status: 'special',
+    avatar: 'yellow',
+    initials: 'NK',
+  },
+  {
+    id: 'user-4',
+    name: 'Rohan Desai',
+    city: 'Ahmedabad',
+    calls: 1,
+    balance: '₹500',
+    status: 'new',
+    avatar: 'neutral',
+    initials: 'RD',
+  },
+];
+
 export interface KpiMetric {
   id: string;
   label: string;

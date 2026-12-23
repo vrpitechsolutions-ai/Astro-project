@@ -1,11 +1,13 @@
 
 import React, { useState } from "react";
 import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
-import "../../styles/astrologerAlert.css";
+import "../../styles/astrologerAlertPortal.css";
 
 interface AstrologerAlertProps {
   onNavigate: (tab: NavTab) => void;
+  onLogout: () => void;
 }
 
 type AlertType = "Amber" | "Red";
@@ -63,7 +65,7 @@ const initialAlerts: AlertItem[] = [
   },
 ];
 
-export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
+export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAlertProps) {
   const [activeTab, setActiveTab] = useState("Alerts");
   const [filter, setFilter] = useState("All");
   const [alerts, setAlerts] = useState(initialAlerts);
@@ -75,6 +77,9 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
     return alert.type === filter;
   });
 
+  const amberCount = alerts.filter((alert) => alert.type === "Amber").length;
+  const redCount = alerts.filter((alert) => alert.type === "Red").length;
+
   const clearAlert = (id: number) => {
     setAlerts((previous) =>
       previous.filter((alert) => alert.id !== id)
@@ -83,7 +88,7 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
   };
 
   return (
-    <div className="web-shell">
+    <div className="web-shell alerts-page">
       <Sidebar
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
@@ -91,25 +96,37 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
         onNavigate={onNavigate}
       />
 
-      <main className="alerts-main">
-
-        {/* HEADER */}
-
-        <header className="alerts-header">
-          <div className="header-title">
-            <h2>Alerts</h2>
+      <div className="web-workspace">
+        <header className="top-header">
+          <div className="header-context">
+            <div className="header-breadcrumb">
+              <span>AstroConnect</span>
+              <span aria-hidden="true">/</span>
+              <span>Alerts</span>
+            </div>
+            <h1 className="header-page-title">Alerts</h1>
           </div>
-
-          <span className="admin-badge">ADMIN</span>
+          <div className="header-actions">
+            <div className="live-pill-btn tabular-nums">
+              <span className="live-dot live-dot--pulse" aria-hidden="true" />
+              <span>86 live calls</span>
+            </div>
+            <AdminProfileControl onLogout={onLogout} />
+          </div>
         </header>
 
-        <div className="alerts-content">
-
-            {/* TOP TABS */}
-
-            <div className="top-tabs">
-
+        <main className="web-main alerts-main">
+          <div className="alerts-content">
+            <div className="alerts-overview-header">
+              <div className="alerts-section-copy">
+                <h2>Alert center</h2>
+                <p>Monitor quality, account risk, and recent admin activity.</p>
+              </div>
+              <div className="top-tabs" role="tablist" aria-label="Alert views">
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "Alerts"}
                 className={
                   activeTab === "Alerts" ? "tab-active" : ""
                 }
@@ -117,8 +134,10 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
               >
                 Alerts
               </button>
-
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "Audit log"}
                 className={
                   activeTab === "Audit log" ? "tab-active" : ""
                 }
@@ -126,18 +145,33 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
               >
                 Audit log
               </button>
-
+              </div>
             </div>
 
+            <section className="alert-summary-grid" aria-label="Alert summary">
+              <article className="alert-summary-card">
+                <span>Open alerts</span>
+                <strong>{alerts.length}</strong>
+                <span className="alert-summary-caption">Awaiting review</span>
+              </article>
+              <article className="alert-summary-card">
+                <span>Amber alerts</span>
+                <strong>{amberCount}</strong>
+                <span className="alert-summary-caption">Quality and trend warnings</span>
+              </article>
+              <article className="alert-summary-card">
+                <span>Red alerts</span>
+                <strong>{redCount}</strong>
+                <span className="alert-summary-caption">Requires administrator review</span>
+              </article>
+            </section>
+
             {activeTab === "Alerts" ? (
-
               <>
-
-                {/* FILTERS */}
-
                 <div className="alert-filters">
-
                   <button
+                    type="button"
+                    aria-pressed={filter === "All"}
                     className={
                       filter === "All" ? "filter-active" : ""
                     }
@@ -145,53 +179,47 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
                   >
                     All ({alerts.length})
                   </button>
-
                   <button
+                    type="button"
+                    aria-pressed={filter === "Amber"}
                     className={
                       filter === "Amber" ? "amber-active" : ""
                     }
                     onClick={() => setFilter("Amber")}
                   >
                     <span className="amber-dot"></span>
-                    Amber ({alerts.filter(a => a.type === "Amber").length})
+                    Amber ({amberCount})
                   </button>
-
                   <button
+                    type="button"
+                    aria-pressed={filter === "Red"}
                     className={
                       filter === "Red" ? "red-active" : ""
                     }
                     onClick={() => setFilter("Red")}
                   >
                     <span className="red-dot"></span>
-                    Red ({alerts.filter(a => a.type === "Red").length})
+                    Red ({redCount})
                   </button>
-
                 </div>
 
-                {/* ALERT CARDS */}
-
-                <section className="alerts-list">
-
+                <section className="alerts-list" aria-label="Current alerts">
                   {filteredAlerts.length === 0 ? (
-
                     <div className="no-alerts">
                       <span>✓</span>
                       <h3>No alerts found</h3>
                       <p>There are no alerts in this category.</p>
                     </div>
-
                   ) : (
-
                     filteredAlerts.map((alert) => (
-
-                      <article
+                      <button
+                        type="button"
                         className="alert-card"
                         key={alert.id}
                         onClick={() => setSelectedAlert(alert)}
+                        aria-label={`View details for ${alert.title}`}
                       >
-
                         <div className="alert-card-top">
-
                           <div className="alert-title">
                             <span
                               className={`alert-icon ${alert.type.toLowerCase()}`}
@@ -201,90 +229,65 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
 
                             <h3>{alert.title}</h3>
                           </div>
-
                           <span
                             className={`alert-badge ${alert.type.toLowerCase()}`}
                           >
                             {alert.type}
                           </span>
-
                         </div>
-
                         <p className="alert-description">
                           {alert.description}
                         </p>
-
                         <div className="alert-card-footer">
                           <span>{alert.category}</span>
                           <span>{alert.time}</span>
                         </div>
-
-                      </article>
-
+                      </button>
                     ))
-
                   )}
-
                 </section>
-
               </>
-
             ) : (
-
-              /* AUDIT LOG */
-
               <section className="audit-list">
-
                 <div className="audit-heading">
-                  <h3>Recent activity</h3>
+                  <div>
+                    <h2>Recent activity</h2>
+                    <p>Administrative changes and automated events.</p>
+                  </div>
                   <span>{alerts.length} records</span>
                 </div>
-
                 {alerts.map((alert) => (
-
                   <div className="audit-card" key={alert.id}>
-
                     <div className="audit-symbol">◷</div>
-
                     <div className="audit-info">
                       <h3>{alert.title}</h3>
                       <p>{alert.category}</p>
                       <span>{alert.time}</span>
                     </div>
-
                     <span
                       className={`alert-badge ${alert.type.toLowerCase()}`}
                     >
                       {alert.type}
                     </span>
-
                   </div>
-
                 ))}
-
               </section>
-
             )}
-
-        </div>
-
-      </main>
-
-      {/* ALERT DETAILS POPUP */}
+          </div>
+        </main>
+      </div>
 
       {selectedAlert && (
-
         <div
           className="modal-overlay"
           onClick={() => setSelectedAlert(null)}
         >
-
           <div
             className="alert-modal"
             onClick={(e) => e.stopPropagation()}
           >
-
             <button
+              type="button"
               className="modal-close"
               onClick={() => setSelectedAlert(null)}
             >
@@ -302,25 +305,20 @@ export default function AstrologerAlert({ onNavigate }: AstrologerAlertProps) {
             <h3>{selectedAlert.title}</h3>
 
             <p>{selectedAlert.description}</p>
-
             <div className="modal-meta">
               <span>Source: {selectedAlert.category}</span>
               <span>Time: {selectedAlert.time}</span>
             </div>
-
             <button
+              type="button"
               className="dismiss-btn"
               onClick={() => clearAlert(selectedAlert.id)}
             >
               Dismiss Alert
             </button>
-
           </div>
-
         </div>
-
       )}
-
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, type FormEvent } from 'react';
+import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
 import '../../styles/finance.css';
 
@@ -74,9 +75,11 @@ function summarize(rows: LedgerEntry[], rules: FinanceRules) {
 export default function Finance({
   activeTab,
   onTabChange,
+  onLogout,
 }: {
   activeTab: FinanceTab;
   onTabChange: (tab: FinanceTab) => void;
+  onLogout: () => void;
 }) {
   const [rules, setRules] = useState(initialRules);
   const [draftRules, setDraftRules] = useState<DraftFinanceRules>(initialRules);
@@ -128,7 +131,7 @@ export default function Finance({
     <div className="finance-screen">
       <header className="finance-header">
         <h1>Finance</h1>
-        <span className="admin-badge">ADMIN</span>
+        <AdminProfileControl onLogout={onLogout} />
       </header>
 
       <div className="finance-tabs" role="tablist" aria-label="Finance sections">

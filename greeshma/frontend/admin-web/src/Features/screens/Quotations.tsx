@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { AdminProfileControl } from '../components/AdminProfileControl';
 import '../../styles/quotationSettings.css';
 
 type QuotationStatus = 'Sent on WhatsApp' | 'Paid' | 'Pending';
@@ -44,12 +45,21 @@ type QuotationFilter = (typeof filters)[number];
 
 const formatAmount = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
-export default function Quotations({ onBack }: { onBack: () => void }) {
+export default function Quotations({
+  onBack,
+  onLogout,
+}: {
+  onBack: () => void;
+  onLogout: () => void;
+}) {
   const [filter, setFilter] = useState<QuotationFilter>('All');
   const [quotations, setQuotations] = useState(initialQuotations);
   const visibleQuotations = quotations.filter((quotation) => (
     filter === 'All' || quotation.status === filter
   ));
+  const paidCount = quotations.filter((quotation) => quotation.status === 'Paid').length;
+  const pendingCount = quotations.filter((quotation) => quotation.status === 'Pending').length;
+  const sentCount = quotations.filter((quotation) => quotation.status === 'Sent on WhatsApp').length;
 
   const markAsPaid = (quotationId: string) => {
     setQuotations((current) => current.map((quotation) => (
@@ -64,12 +74,40 @@ export default function Quotations({ onBack }: { onBack: () => void }) {
           <button className="quotation-back-button" type="button" aria-label="Back to dashboard" onClick={onBack}>
             <ArrowLeft size={19} aria-hidden="true" />
           </button>
-          <h1>Quotations</h1>
+          <div>
+            <div className="quotation-breadcrumb">
+              <span>AstroConnect</span>
+              <span aria-hidden="true">/</span>
+              <span>Operations</span>
+            </div>
+            <h1>Quotations</h1>
+          </div>
         </div>
-        <span className="admin-badge">ADMIN</span>
+        <div className="quotation-header-actions">
+          <div className="live-pill-btn tabular-nums">
+            <span className="live-dot live-dot--pulse" aria-hidden="true" />
+            <span>86 live calls</span>
+          </div>
+          <AdminProfileControl onLogout={onLogout} />
+        </div>
       </header>
 
       <div className="quotation-content">
+        <section className="quotation-summary-grid" aria-label="Quotation summary">
+          {[
+            { label: 'Total quotations', value: quotations.length },
+            { label: 'Awaiting payment', value: pendingCount },
+            { label: 'Paid', value: paidCount },
+            { label: 'Sent via WhatsApp', value: sentCount },
+          ].map(({ label, value }) => (
+            <article className="quotation-summary-card" key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+              <span className="quotation-summary-caption">Current quotation records</span>
+            </article>
+          ))}
+        </section>
+
         <div className="quotation-filters" role="tablist" aria-label="Filter quotations">
           {filters.map((item) => (
             <button
@@ -84,6 +122,64 @@ export default function Quotations({ onBack }: { onBack: () => void }) {
             </button>
           ))}
         </div>
+
+        <section className="quotation-table-card" aria-label="Quotation records">
+          <div className="quotation-table-heading">
+            <div>
+              <h2>Recent quotations</h2>
+              <p>{visibleQuotations.length} records in the current view</p>
+            </div>
+          </div>
+          {visibleQuotations.length > 0 && (
+            <div className="quotation-table-scroll">
+              <table className="quotation-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Quotation</th>
+                    <th scope="col">Remedy</th>
+                    <th scope="col">Astrologer</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleQuotations.map((quotation) => (
+                    <tr key={quotation.id}>
+                      <td className="quotation-code">{quotation.id}</td>
+                      <td className="quotation-table-remedy">{quotation.remedy}</td>
+                      <td>{quotation.astrologer}</td>
+                      <td>{quotation.customer}</td>
+                      <td className="quotation-amount">{formatAmount(quotation.amount)}</td>
+                      <td>
+                        {quotation.status === 'Pending' ? (
+                          <button
+                            className="quotation-status quotation-status--pending quotation-status-button"
+                            onClick={() => markAsPaid(quotation.id)}
+                            type="button"
+                            aria-label={`Mark ${quotation.id} as paid`}
+                          >
+                            Mark as paid
+                          </button>
+                        ) : (
+                          <span className={`quotation-status ${quotation.status === 'Paid'
+                            ? 'quotation-status--paid'
+                            : 'quotation-status--sent'}`}
+                          >
+                            {quotation.status}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {visibleQuotations.length === 0 && (
+            <p className="quotation-empty">No quotations match this filter.</p>
+          )}
+        </section>
 
         <div className="quotation-list" aria-live="polite">
           {visibleQuotations.map((quotation) => (
@@ -117,9 +213,6 @@ export default function Quotations({ onBack }: { onBack: () => void }) {
               </div>
             </article>
           ))}
-          {visibleQuotations.length === 0 && (
-            <p className="quotation-empty">No quotations match this filter.</p>
-          )}
         </div>
       </div>
     </section>

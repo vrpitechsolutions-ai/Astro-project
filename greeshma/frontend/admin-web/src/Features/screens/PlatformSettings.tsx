@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Save } from 'lucide-react';
+import { AdminProfileControl } from '../components/AdminProfileControl';
 import '../../styles/quotationSettings.css';
 
 type PlatformSettingsValues = {
@@ -60,7 +61,13 @@ function loadSettings(): { value: PlatformSettingsValues; warning: string } {
   }
 }
 
-export default function PlatformSettings({ onBack }: { onBack: () => void }) {
+export default function PlatformSettings({
+  onBack,
+  onLogout,
+}: {
+  onBack: () => void;
+  onLogout: () => void;
+}) {
   const [initialSettings] = useState(loadSettings);
   const [draft, setDraft] = useState<SettingsDraft>(initialSettings.value);
   const [notice, setNotice] = useState(initialSettings.warning);
@@ -116,11 +123,21 @@ export default function PlatformSettings({ onBack }: { onBack: () => void }) {
             <ArrowLeft size={19} aria-hidden="true" />
           </button>
           <div>
+            <div className="quotation-breadcrumb">
+              <span>AstroConnect</span>
+              <span aria-hidden="true">/</span>
+              <span>Operations</span>
+            </div>
             <h1>Settings</h1>
-            <p>Platform rules &amp; thresholds</p>
           </div>
         </div>
-        <span className="admin-badge">ADMIN</span>
+        <div className="quotation-header-actions">
+          <div className="live-pill-btn tabular-nums">
+            <span className="live-dot live-dot--pulse" aria-hidden="true" />
+            <span>86 live calls</span>
+          </div>
+          <AdminProfileControl onLogout={onLogout} />
+        </div>
       </header>
 
       <form className="settings-form" onSubmit={saveSettings}>

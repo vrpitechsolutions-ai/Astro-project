@@ -1,6 +1,7 @@
 
 import { useMemo, useState } from "react";
 import type { NavTab } from "../../data/mockData";
+import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the Vite bundler.
 import "../../styles/Ranking.css";
@@ -286,9 +287,10 @@ function RankingCard({
 
 interface RankingProps {
     onNavigate: (tab: NavTab) => void;
+    onLogout: () => void;
 }
 
-export default function Ranking({ onNavigate }: RankingProps) {
+export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
     const [activeView, setActiveView] =
         useState<RankingView>("priority");
@@ -393,7 +395,6 @@ export default function Ranking({ onNavigate }: RankingProps) {
             <Sidebar
                 liveCount={0}
                 flaggedCount={0}
-                onOpenProfile={() => undefined}
                 activeTab="rankings"
                 onNavigate={onNavigate}
             />
@@ -426,10 +427,7 @@ export default function Ranking({ onNavigate }: RankingProps) {
                         </div>
 
 
-                        <span className="liveChip">
-                            <span className="liveDot" />
-                            ADMIN
-                        </span>
+                        <AdminProfileControl onLogout={onLogout} />
 
                     </div>
 

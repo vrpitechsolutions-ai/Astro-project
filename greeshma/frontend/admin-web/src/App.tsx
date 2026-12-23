@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import type { NavTab } from './data/mockData';
+import { USER_PROFILES, type NavTab } from './data/mockData';
 import { AdminDashboard } from './Features/screens/AdminDashboard';
 import Finance from './Features/screens/Finance';
 import Livecalls from './Features/screens/Livecalls';
@@ -7,15 +7,16 @@ import PayoutsDue from './Features/screens/PayoutsDue';
 import Ranking from './Features/screens/Ranking';
 import Quotations from './Features/screens/Quotations';
 import PlatformSettings from './Features/screens/PlatformSettings';
+import UserListScreen from './features/screens/Userlist';
 
 const Level = lazy(() => import('./Features/screens/Level'));
 const AstrologerAlert = lazy(() => import('./Features/screens/Astrologeralert'));
 const AstrologerDetails = lazy(() => import('./Features/screens/AstrologerDetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'quotations' | 'settings';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'payouts' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'users' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
-export function App() {
+export function App({ onLogout }: { onLogout: () => void }) {
   const [screen, setScreen] = useState<AppScreen>('monitor');
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
 
@@ -35,6 +36,8 @@ export function App() {
       setScreen('levels');
     } else if (tab === 'astrologers') {
       setScreen('astrologers');
+    } else if (tab === 'users') {
+      setScreen('users');
     } else if (tab === 'quotations' || tab === 'settings') {
       setScreen(tab);
     }
@@ -43,7 +46,7 @@ export function App() {
   if (screen === 'astrologers') {
     return (
       <Suspense fallback={null}>
-        <AstrologerDetails onNavigate={navigate} />
+        <AstrologerDetails onNavigate={navigate} onLogout={onLogout} />
       </Suspense>
     );
   }
@@ -51,7 +54,7 @@ export function App() {
   if (screen === 'levels') {
     return (
       <Suspense fallback={null}>
-        <Level onNavigate={navigate} />
+        <Level onNavigate={navigate} onLogout={onLogout} />
       </Suspense>
     );
   }
@@ -60,6 +63,7 @@ export function App() {
     ? (
       <Finance
         activeTab={financeTab}
+        onLogout={onLogout}
         onTabChange={(tab) => {
           if (tab === 'Payouts') {
             setFinanceTab(tab);
@@ -73,6 +77,7 @@ export function App() {
     : screen === 'payouts'
       ? (
         <PayoutsDue
+          onLogout={onLogout}
           onBack={() => {
             setScreen('finance');
             setFinanceTab('Overview');
@@ -80,25 +85,27 @@ export function App() {
         />
       )
       : screen === 'quotations'
-        ? <Quotations onBack={() => setScreen('dashboard')} />
+        ? <Quotations onBack={() => setScreen('dashboard')} onLogout={onLogout} />
         : screen === 'settings'
-          ? <PlatformSettings onBack={() => setScreen('dashboard')} />
+          ? <PlatformSettings onBack={() => setScreen('dashboard')} onLogout={onLogout} />
+          : screen === 'users'
+            ? <UserListScreen users={USER_PROFILES} onLogout={onLogout} />
       : null;
 
   if (screen === 'ranking') {
-    return <Ranking onNavigate={navigate} />;
+    return <Ranking onNavigate={navigate} onLogout={onLogout} />;
   }
 
   if (screen === 'alerts') {
     return (
       <Suspense fallback={null}>
-        <AstrologerAlert onNavigate={navigate} />
+        <AstrologerAlert onNavigate={navigate} onLogout={onLogout} />
       </Suspense>
     );
   }
 
   if (screen === 'monitor') {
-    return <Livecalls onNavigate={navigate} />;
+    return <Livecalls onNavigate={navigate} onLogout={onLogout} />;
   }
 
   return (
@@ -109,6 +116,7 @@ export function App() {
           ? 'finance'
           : screen}
       onNavigate={navigate}
+      onLogout={onLogout}
     >
       {screenContent}
     </AdminDashboard>

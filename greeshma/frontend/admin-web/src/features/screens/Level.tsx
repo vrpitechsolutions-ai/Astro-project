@@ -1,8 +1,9 @@
 
 import React, { useState } from "react";
 import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
-import "../../styles/level.css";
+import "../../styles/levelPortal.css";
 
 interface Level {
   id: number;
@@ -14,6 +15,7 @@ interface Level {
 
 interface LevelProps {
   onNavigate: (tab: NavTab) => void;
+  onLogout: () => void;
 }
 
 const initialLevels: Level[] = [
@@ -40,7 +42,7 @@ const initialLevels: Level[] = [
   },
 ];
 
-export default function Level({ onNavigate }: LevelProps) {
+export default function Level({ onNavigate, onLogout }: LevelProps) {
   const [levels, setLevels] = useState(initialLevels);
   const [autoPromotion, setAutoPromotion] = useState(false);
   const [editingLevel, setEditingLevel] = useState<Level | null>(null);
@@ -94,7 +96,7 @@ export default function Level({ onNavigate }: LevelProps) {
   };
 
   return (
-    <div className="web-shell">
+    <div className="web-shell levels-page">
       <Sidebar
         liveCount={86}
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
@@ -102,110 +104,87 @@ export default function Level({ onNavigate }: LevelProps) {
         onNavigate={onNavigate}
       />
 
-      <main className="levels-main">
-
-        {/* HEADER */}
-
-        <header className="levels-header">
-          <div className="levels-heading">
-            <div>
-              <h2>Levels</h2>
-              <p>Payout slabs & promotion rules</p>
+      <div className="web-workspace">
+        <header className="top-header">
+          <div className="header-context">
+            <div className="header-breadcrumb">
+              <span>AstroConnect</span>
+              <span aria-hidden="true">/</span>
+              <span>Operations</span>
             </div>
+            <h1 className="header-page-title">Levels</h1>
           </div>
-
-          <span className="admin-badge">ADMIN</span>
+          <div className="header-actions">
+            <div className="live-pill-btn tabular-nums">
+              <span className="live-dot live-dot--pulse" aria-hidden="true" />
+              <span>86 live calls</span>
+            </div>
+            <AdminProfileControl onLogout={onLogout} />
+          </div>
         </header>
 
-        <>
-
-            {/* LEVEL CARDS */}
-
-            <section className="levels-content">
-
-              <div className="level-list">
-
-                {levels.map((level) => (
-
-                  <article className="level-card" key={level.id}>
-
-                    <div className="level-top">
-
-                      <div className="level-info">
-
-                        <span className={`level-tag ${level.color}`}>
-                          {level.name}
-                        </span>
-
-                        <h3>
-                          ₹{level.price.toFixed(2)}/min
-                        </h3>
-
-                      </div>
-
-                      <button
-                        className="edit-button"
-                        onClick={() => openEdit(level)}
-                      >
-                        Edit
-                      </button>
-
-                    </div>
-
-                    <p className="level-requirement">
-                      {level.requirement}
-                    </p>
-
-                  </article>
-
-                ))}
-
+        <main className="web-main levels-main">
+          <section className="levels-content">
+            <div className="levels-section-heading">
+              <div>
+                <h2>Payout levels</h2>
+                <p>Manage rates and eligibility for astrologers.</p>
               </div>
-
-              {/* PROMOTION SETTINGS */}
-
-              <div className="promotion-card">
-
-                <div className="promotion-info">
-                  <h3>Auto-promotion vs admin approval</h3>
-
-                  <p>
-                    {autoPromotion
-                      ? "Automatic promotion enabled for eligible astrologers."
-                      : "Admin approval required · Eligible astrologers queued for review"}
-                  </p>
-                </div>
-
-                <button
-                  className={`toggle-switch ${
-                    autoPromotion ? "toggle-on" : ""
-                  }`}
-                  role="switch"
-                  aria-checked={autoPromotion}
-                  aria-label="Toggle automatic promotion"
-                  onClick={() => setAutoPromotion(!autoPromotion)}
-                >
-                  <span></span>
-                </button>
-
-              </div>
-
-            </section>
-
-            {/* FIXED SAVE BUTTON */}
-
-            <div className="save-footer">
-              <button
-                className="save-button"
-                onClick={saveSettings}
-              >
-                ▣ &nbsp; Save
-              </button>
+              <span>{levels.length} active tiers</span>
             </div>
 
-        </>
+            <div className="level-list">
+              {levels.map((level) => (
+                <article className="level-card" key={level.id}>
+                  <div className="level-top">
+                    <div className="level-info">
+                      <span className={`level-tag ${level.color}`}>
+                        {level.name}
+                      </span>
+                      <h3>₹{level.price.toFixed(2)}<span>/min</span></h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="edit-button"
+                      onClick={() => openEdit(level)}
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <p className="level-requirement">{level.requirement}</p>
+                </article>
+              ))}
+            </div>
 
-      </main>
+            <section className="promotion-card">
+              <div className="promotion-info">
+                <h3>Auto-promotion vs admin approval</h3>
+                <p>
+                  {autoPromotion
+                    ? "Automatic promotion enabled for eligible astrologers."
+                    : "Admin approval required · Eligible astrologers queued for review"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`toggle-switch ${autoPromotion ? "toggle-on" : ""}`}
+                role="switch"
+                aria-checked={autoPromotion}
+                aria-label="Toggle automatic promotion"
+                onClick={() => setAutoPromotion(!autoPromotion)}
+              >
+                <span></span>
+              </button>
+            </section>
+          </section>
+
+          <footer className="save-footer">
+            <button type="button" className="save-button" onClick={saveSettings}>
+              ▣ &nbsp; Save settings
+            </button>
+          </footer>
+        </main>
+      </div>
 
       {/* EDIT LEVEL MODAL */}
 
@@ -222,6 +201,7 @@ export default function Level({ onNavigate }: LevelProps) {
           >
 
             <button
+              type="button"
               className="modal-close"
               onClick={() => setEditingLevel(null)}
             >
@@ -256,6 +236,7 @@ export default function Level({ onNavigate }: LevelProps) {
             <div className="modal-actions">
 
               <button
+                type="button"
                 className="cancel-button"
                 onClick={() => setEditingLevel(null)}
               >
@@ -263,6 +244,7 @@ export default function Level({ onNavigate }: LevelProps) {
               </button>
 
               <button
+                type="button"
                 className="save-edit-button"
                 onClick={saveLevel}
               >
@@ -282,7 +264,7 @@ export default function Level({ onNavigate }: LevelProps) {
       {toast && (
         <div className="toast-message">
           ✓ {toast}
-          <button onClick={() => setToast("")}>×</button>
+          <button type="button" onClick={() => setToast("")}>×</button>
         </div>
       )}
 

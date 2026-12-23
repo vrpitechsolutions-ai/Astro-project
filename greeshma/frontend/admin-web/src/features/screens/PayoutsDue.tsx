@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
 import '../../styles/finance.css';
 
@@ -19,7 +20,13 @@ const initialPayouts: Payout[] = [
 
 const formatRupees = (amount: number) => amount.toLocaleString('en-IN');
 
-export default function PayoutsDue({ onBack }: { onBack: () => void }) {
+export default function PayoutsDue({
+  onBack,
+  onLogout,
+}: {
+  onBack: () => void;
+  onLogout: () => void;
+}) {
   const [payouts, setPayouts] = useState<Payout[]>(initialPayouts);
   const [selectedIds, setSelectedIds] = useState<string[]>(() => initialPayouts.map(({ id }) => id));
   const [notice, setNotice] = useState('');
@@ -81,7 +88,7 @@ export default function PayoutsDue({ onBack }: { onBack: () => void }) {
           <h1>Payouts due</h1>
           <p>Cycle: 14 Dec – 20 Dec</p>
         </div>
-        <span className="admin-badge">ADMIN</span>
+        <AdminProfileControl onLogout={onLogout} />
       </header>
 
       <main className="payout-content">

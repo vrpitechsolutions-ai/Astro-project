@@ -1,4 +1,6 @@
-import { ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface DetailModalProps {
   title: string;
@@ -15,7 +17,7 @@ export function DetailModal({ title, onClose, children }: DetailModalProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       role="dialog"
@@ -37,6 +39,7 @@ export function DetailModal({ title, onClose, children }: DetailModalProps) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

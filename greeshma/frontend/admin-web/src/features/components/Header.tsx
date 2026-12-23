@@ -1,15 +1,16 @@
 import { BellIcon } from './Icons';
+import { AdminProfileControl } from './AdminProfileControl';
 
 interface HeaderProps {
   unreadCount: number;
   onOpenNotifications: () => void;
-  onOpenProfile: () => void;
+  onLogout: () => void;
 }
 
 export function Header({
   unreadCount,
   onOpenNotifications,
-  onOpenProfile,
+  onLogout,
 }: HeaderProps) {
   return (
     <header className="top-header">
@@ -38,15 +39,7 @@ export function Header({
           {unreadCount > 0 && <span className="notification-dot" aria-hidden="true" />}
         </button>
 
-        <button
-          type="button"
-          className="header-profile-chip"
-          aria-label="Open admin profile KP"
-          onClick={onOpenProfile}
-        >
-          <span className="avatar-btn">KP</span>
-          <span className="header-profile-name">Kamal Patel</span>
-        </button>
+        <AdminProfileControl onLogout={onLogout} />
       </div>
     </header>
   );

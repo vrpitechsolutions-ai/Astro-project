@@ -1,11 +1,13 @@
 
 import React, { useState } from "react";
 import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 import "../../styles/liveCall.css";
 
 interface LivecallsProps {
   onNavigate: (tab: NavTab) => void;
+  onLogout: () => void;
 }
 
 type CallType = "Audio" | "Chat" | "Video";
@@ -28,7 +30,7 @@ const initialCalls: LiveCall[] = [
   { id: 6, name: "Vikram D.", astrologer: "Pt. Meena", duration: "05:15", type: "Video", status: "Low balance" },
 ];
 
-export default function Livecalls({ onNavigate }: LivecallsProps) {
+export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
   const [filter, setFilter] = useState("All");
   const [calls, setCalls] = useState(initialCalls);
   const [selectedCall, setSelectedCall] = useState<LiveCall | null>(null);
@@ -45,6 +47,13 @@ export default function Livecalls({ onNavigate }: LivecallsProps) {
     if (filter === "Flagged") return call.status !== "Normal";
     return call.type === filter;
   });
+
+  const summaryMetrics = [
+    { label: "Audio sessions", value: calls.filter((call) => call.type === "Audio").length },
+    { label: "Chat sessions", value: calls.filter((call) => call.type === "Chat").length },
+    { label: "Video sessions", value: calls.filter((call) => call.type === "Video").length },
+    { label: "Flagged sessions", value: calls.filter((call) => call.status !== "Normal").length },
+  ];
 
   const refreshCalls = () => {
     setCalls([...initialCalls]);
@@ -65,7 +74,7 @@ export default function Livecalls({ onNavigate }: LivecallsProps) {
       {/* HEADER */}
       <header className="live-header">
         <h2>Live Monitor</h2>
-        <span className="admin-badge">ADMIN</span>
+        <AdminProfileControl onLogout={onLogout} />
       </header>
 
       {/* MAIN CONTENT */}
@@ -76,71 +85,133 @@ export default function Livecalls({ onNavigate }: LivecallsProps) {
             <span className="live-dot"></span>
             86 live calls
           </h1>
+          <span className="live-updated">{updated}</span>
         </div>
 
-        {/* FILTER BUTTONS */}
-        <div className="filter-container">
-          {["All", "Audio", "Chat", "Video", "Flagged"].map((item) => (
-            <button
-              key={item}
-              className={`filter-btn ${filter === item ? "selected" : ""}`}
-              onClick={() => setFilter(item)}
-            >
-              {item}
-            </button>
+        <section className="live-summary-grid" aria-label="Live session summary">
+          {summaryMetrics.map(({ label, value }) => (
+            <article className="live-summary-card" key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+              <span className="live-summary-caption">Current monitoring queue</span>
+            </article>
           ))}
+        </section>
+
+        <div className="live-toolbar">
+          <div className="filter-container" aria-label="Filter live sessions">
+            {["All", "Audio", "Chat", "Video", "Flagged"].map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={filter === item}
+                className={`filter-btn ${filter === item ? "selected" : ""}`}
+                onClick={() => setFilter(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <button className="refresh-info" type="button" onClick={refreshCalls}>
+            ↻ &nbsp; Refresh sessions
+          </button>
         </div>
 
-        {/* REFRESH */}
-        <button className="refresh-info" onClick={refreshCalls}>
-          ↻ &nbsp; Pull to refresh · {updated}
-        </button>
-
-        {/* LIVE CALL LIST */}
-        <section className="call-list">
+        <section className="live-table-card" aria-label="Active live sessions">
+          <div className="live-table-heading">
+            <div>
+              <h2>Active sessions</h2>
+              <p>{filteredCalls.length} sessions in the current view</p>
+            </div>
+          </div>
 
           {filteredCalls.length === 0 ? (
-            <div className="empty-state">
-              No calls available in this category.
-            </div>
+            <div className="empty-state">No calls available in this category.</div>
           ) : (
-            filteredCalls.map((call) => (
-              <button
-                className="call-card"
-                key={call.id}
-                onClick={() => setSelectedCall(call)}
-              >
-                <div className={`call-icon ${call.type.toLowerCase()}`}>
-                  {call.type === "Audio" ? "☎" :
-                   call.type === "Chat" ? "▤" : "▣"}
-                </div>
+            <>
+              <div className="live-table-scroll">
+                <table className="live-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Customer / astrologer</th>
+                      <th scope="col">Channel</th>
+                      <th scope="col">Duration</th>
+                      <th scope="col">Status</th>
+                      <th scope="col"><span className="sr-only">Action</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCalls.map((call) => (
+                      <tr key={call.id}>
+                        <td>
+                          <div className="live-session-person">
+                            <span className={`call-icon ${call.type.toLowerCase()}`} aria-hidden="true">
+                              {call.type === "Audio" ? "☎" : call.type === "Chat" ? "▤" : "▣"}
+                            </span>
+                            <span className="live-session-name">
+                              <strong>{call.name}</strong>
+                              <span>{call.astrologer}</span>
+                            </span>
+                          </div>
+                        </td>
+                        <td><span className={`live-channel-pill ${call.type.toLowerCase()}`}>{call.type}</span></td>
+                        <td className="live-table-duration">{call.duration}</td>
+                        <td>
+                          <span
+                            className={`call-status ${
+                              call.status === "Normal"
+                                ? "normal"
+                                : call.status === "Low balance"
+                                  ? "low"
+                                  : "short"
+                            }`}
+                          >
+                            {call.status}
+                          </span>
+                        </td>
+                        <td className="live-table-action">
+                          <button type="button" onClick={() => setSelectedCall(call)}>
+                            Inspect
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-                <div className="caller-info">
-                  <h3>{call.name}</h3>
-                  <p>{call.astrologer}</p>
-                </div>
-
-                <span className="call-duration">
-                  {call.duration}
-                </span>
-
-                <span
-                  className={`call-status ${
-                    call.status === "Normal"
-                      ? "normal"
-                      : call.status === "Low balance"
-                      ? "low"
-                      : "short"
-                  }`}
-                >
-                  {call.status}
-                </span>
-
-                <span className="arrow">›</span>
-              </button>
-            ))
+              <div className="call-list">
+                {filteredCalls.map((call) => (
+                  <button
+                    className="call-card"
+                    key={call.id}
+                    onClick={() => setSelectedCall(call)}
+                  >
+                    <div className={`call-icon ${call.type.toLowerCase()}`}>
+                      {call.type === "Audio" ? "☎" : call.type === "Chat" ? "▤" : "▣"}
+                    </div>
+                    <div className="caller-info">
+                      <h3>{call.name}</h3>
+                      <p>{call.astrologer}</p>
+                    </div>
+                    <span className="call-duration">{call.duration}</span>
+                    <span
+                      className={`call-status ${
+                        call.status === "Normal"
+                          ? "normal"
+                          : call.status === "Low balance"
+                            ? "low"
+                            : "short"
+                      }`}
+                    >
+                      {call.status}
+                    </span>
+                    <span className="arrow">›</span>
+                  </button>
+                ))}
+              </div>
+            </>
           )}
-
         </section>
 
       </main>

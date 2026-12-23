@@ -13,7 +13,7 @@ function AdminWeb() {
   );
 
   if (page === 'dashboard') {
-    return <App />;
+    return <App onLogout={() => setPage('login')} />;
   }
 
   return page === 'signup' ? (

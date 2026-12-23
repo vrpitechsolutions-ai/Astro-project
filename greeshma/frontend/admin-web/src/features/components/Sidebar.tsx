@@ -15,7 +15,6 @@ interface SidebarProps {
   flaggedCount: number;
   activeTab: NavTab;
   onNavigate?: (tab: NavTab) => void;
-  onOpenProfile?: () => void;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string }[] = [
@@ -34,8 +33,8 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
 export function Sidebar({
   liveCount,
   flaggedCount,
+  activeTab,
   onNavigate,
-  onOpenProfile,
 }: SidebarProps) {
   return (
     <aside className="web-sidebar" aria-label="Workspace navigation">
@@ -59,8 +58,8 @@ export function Sidebar({
           <div className="sidebar-section-label">ADMIN</div>
           <nav className="sidebar-nav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
-              const active = item.id === 'monitor';
-              const navigable = item.id === 'monitor' && Boolean(onNavigate);
+              const active = item.id === activeTab;
+              const navigable = Boolean(onNavigate);
               return (
                 <button
                   key={item.id}
@@ -110,21 +109,6 @@ export function Sidebar({
           </div>
           <div className="sidebar-status-sub">Audio · Chat · Video channels</div>
         </div>
-
-        {onOpenProfile && (
-          <button
-            type="button"
-            className="sidebar-profile-btn"
-            aria-label="Open admin profile Kamal Patel"
-            onClick={onOpenProfile}
-          >
-            <span className="avatar-btn">KP</span>
-            <div className="sidebar-profile-meta">
-              <div className="sidebar-profile-name">Kamal Patel</div>
-              <div className="sidebar-profile-role">Super Admin · Active</div>
-            </div>
-          </button>
-        )}
       </div>
     </aside>
   );
