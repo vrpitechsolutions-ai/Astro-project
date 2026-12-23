@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Astrologer {
+  id            Int             @id @default(autoincrement())
+  name          String
+  email         String          @unique
+  phone         String?
+  level         String          @default("JUNIOR")
+  status        String          @default("PENDING")
+  isLiveOnline  Boolean         @default(false)
+  payoutDue     Float           @default(0)
+  payoutSlab    Float           @default(50)
+  rating        Float           @default(0)
+  totalRatings  Int             @default(0)
+  avgMin        Float           @default(0)
+  totalCalls    Int             @default(0)
+  repeatPercent Float           @default(0)
+  missedRate    Float           @default(0)
+  rankingScore  Float           @default(0)
+  createdAt     DateTime        @default(now())
+  documents     Document[]
+  reviews       Review[]
+  payouts       PayoutHistory[]
+  recordings    Recording[]
+  auditLogs     AuditLog[]
+  calls         CallSession[]
+  chats         ChatSession[]
+}
+
+model Document {
+  id           Int        @id @default(autoincrement())
+  astrologerId Int
+  astrologer   Astrologer @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  docType      String
+  fileUrl      String
+  status       String     @default("PENDING")
+  rejectReason String?
+  updatedAt    DateTime   @updatedAt
+}
+
+model Review {
+  id           Int        @id @default(autoincrement())
+  astrologerId Int
+  astrologer   Astrologer @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  callId       Int?       @unique
+  userName     String     @default("Customer")
+  rating       Int
+  comment      String?
+  createdAt    DateTime   @default(now())
+}
+
+model PayoutHistory {
+  id            Int        @id @default(autoincrement())
+  astrologerId  Int
+  astrologer    Astrologer @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  month         String
+  grossAmount   Float
+  payoutAmount  Float
+  status        String     @default("PENDING")
+  transactionId String?
+  settledAt     DateTime?
+  createdAt     DateTime   @default(now())
+}
+
+model Recording {
+  id           Int        @id @default(autoincrement())
+  astrologerId Int
+  astrologer   Astrologer @relation(fields: [astrologerId], references: [id], onDelete: Cascade)
+  callId       Int?       @unique
+  audioUrl     String
+  durationSec  Int
+  consentGiven Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+}
+
+model AuditLog {
+  id           Int         @id @default(autoincrement())
+  astrologerId Int?
+  astrologer   Astrologer? @relation(fields: [astrologerId], references: [id], onDelete: SetNull)
+  adminName    String      @default("Admin")
+  action       String
+  details      String
+  createdAt    DateTime    @default(now())
+}
+
+model PriorityWeight {
+  id           Int   @id @default(1)
+  ratingWeight Float @default(40)
+  avgMinWeight Float @default(20)
+  callsWeight  Float @default(20)
+  repeatWeight Float @default(20)
+}
+
+model AdminSetting {
+  id      Int   @id @default(1)
+  gstRate Float @default(18.0)
+}
+
+model Wallet {
+  id        Int           @id @default(autoincrement())
+  userId    Int           @unique
+  balance   Float         @default(0)
+  updatedAt DateTime      @updatedAt
+  ledgers   LedgerEntry[]
+}
+
+model LedgerEntry {
+  id          Int      @id @default(autoincrement())
+  walletId    Int
+  wallet      Wallet   @relation(fields: [walletId], references: [id])
+  type        String
+  amount      Float
+  description String
+  referenceId String?  @unique
+  createdAt   DateTime @default(now())
+}
+
+model RechargeOrder {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  gatewayOrderId String   @unique
+  baseAmount     Float
+  gstAmount      Float
+  totalAmount    Float
+  status         String   @default("PENDING")
+  invoiceNumber  String?  @unique
+  createdAt      DateTime @default(now())
+}
+
+model CallSession {
+  id           Int                  @id @default(autoincrement())
+  userId       Int
+  astrologerId Int
+  astrologer   Astrologer           @relation(fields: [astrologerId], references: [id])
+  status       String               @default("REQUESTED")
+  isNewUser    Boolean              @default(false)
+  isNewAstro   Boolean              @default(false)
+  startTime    DateTime?
+  endTime      DateTime?
+  durationSec  Int                  @default(0)
+  baseCharge   Float                @default(0)
+  gstCharge    Float                @default(0)
+  totalCharge  Float                @default(0)
+  consentTaken Boolean              @default(false)
+  createdAt    DateTime             @default(now())
+  summary      ConsultationSummary?
+}
+
+model ChatSession {
+  id           Int           @id @default(autoincrement())
+  userId       Int
+  astrologerId Int
+  astrologer   Astrologer    @relation(fields: [astrologerId], references: [id])
+  status       String        @default("ACTIVE")
+  createdAt    DateTime      @default(now())
+  messages     ChatMessage[]
+}
+
+model ChatMessage {
+  id          Int         @id @default(autoincrement())
+  sessionId   Int
+  session     ChatSession @relation(fields: [sessionId], references: [id])
+  senderId    Int
+  senderRole  String
+  message     String
+  isDelivered Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+}
+
+model ConsultationSummary {
+  id               Int         @id @default(autoincrement())
+  callId           Int         @unique
+  call             CallSession @relation(fields: [callId], references: [id])
+  userId           Int
+  encryptedSummary String
+  status           String
+  retainUntil      DateTime?
+  createdAt        DateTime    @default(now())
+}
