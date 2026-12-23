@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { DetailModal } from "../components/DetailModal";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the app bundler
 import "../../styles/astrologerDetails.css";
@@ -15,6 +16,7 @@ export default function AstrologerDetails({
   const [payout, setPayout] = useState("28.4");
   const [expanded, setExpanded] = useState("Performance trend");
   const [modal, setModal] = useState("");
+  const [showAdminProfile, setShowAdminProfile] = useState(false);
   const [toast, setToast] = useState("");
 
   const [newLevel, setNewLevel] = useState("Expert");
@@ -58,6 +60,7 @@ export default function AstrologerDetails({
         flaggedCount={RATING_DROP_ASTROLOGERS.length}
         activeTab="astrologers"
         onNavigate={onNavigate}
+        onOpenProfile={() => setShowAdminProfile(true)}
       />
 
       {/* MAIN CONTENT */}
@@ -65,7 +68,18 @@ export default function AstrologerDetails({
 
         <header className="header">
           <h2>Astrologer Details</h2>
-          <span className="admin">ADMIN</span>
+          <div className="header-admin-actions">
+            <span className="admin">ADMIN</span>
+            <button
+              type="button"
+              className="header-profile-chip"
+              aria-label="Open admin profile Kamal Patel"
+              onClick={() => setShowAdminProfile(true)}
+            >
+              <span className="avatar-btn">KP</span>
+              <span className="header-profile-name">Kamal Patel</span>
+            </button>
+          </div>
         </header>
 
         <main className="container">
@@ -315,6 +329,39 @@ export default function AstrologerDetails({
 
           </div>
         </div>
+      )}
+
+      {showAdminProfile && (
+        <DetailModal
+          title="Admin Profile"
+          onClose={() => setShowAdminProfile(false)}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <span className="avatar-btn" style={{ width: 44, height: 44, fontSize: 15 }}>
+              KP
+            </span>
+            <div>
+              <div className="row-name" style={{ fontWeight: 700 }}>
+                Kamal Patel
+              </div>
+              <div className="subview-subtitle">AstroConnect Super Admin · Shift Active</div>
+            </div>
+          </div>
+          <div className="list-rows">
+            <div className="list-row">
+              <span className="subview-subtitle">Role clearance</span>
+              <span className="admin-badge">ADMIN</span>
+            </div>
+            <div className="list-row">
+              <span className="subview-subtitle">Application mode</span>
+              <span className="metric-sub">Admin Console</span>
+            </div>
+            <div className="list-row">
+              <span className="subview-subtitle">Monitored channels</span>
+              <span className="metric-sub">Audio, Chat, Video</span>
+            </div>
+          </div>
+        </DetailModal>
       )}
 
       {toast && (
