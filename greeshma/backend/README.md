@@ -28,7 +28,7 @@
 - `GET /api/wallet/me` / `POST /api/wallet/recharge` (USER)
 - `POST /api/consultations/start` / `POST /api/consultations/:id/end` / `POST /api/consultations/:id/rate` / `POST /api/consultations/:id/summary` / `GET /api/consultations/:id`
 - `POST /api/remedies/quote` (ASTROLOGER) / `GET /api/remedies/my` (USER) / `POST /api/remedies/:id/mark-paid` (webhook)
-- `GET /api/admin/stats` / `GET /api/admin/astrologers` / `PATCH /api/admin/astrologers/:id/status` / `GET /api/admin/consultations` / `GET /api/admin/finance/gst-report` / `GET|PUT /api/admin/settings` / `POST /api/admin/ranking/recompute` (ADMIN)
+- `GET /api/admin/astrologers` / `PATCH /api/admin/astrologers/:id/status` / `GET /api/admin/finance/gst-report` / `GET|PUT /api/admin/settings` / `POST /api/admin/ranking/recompute` (ADMIN)
 
 ## Production notes
 - Use a strong `JWT_SECRET` and real OTP/SMS provider.

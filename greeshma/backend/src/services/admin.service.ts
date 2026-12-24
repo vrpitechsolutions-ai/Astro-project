@@ -6,8 +6,6 @@ import {
   LedgerDirection,
   PayoutStatus,
   Prisma,
-  RemedyType,
-  TicketStatus,
   UserStatus,
 } from '@prisma/client';
 import { adminRepository } from '../repositories/admin.repository';
@@ -338,78 +336,5 @@ listAstrologers: async (params: {
     return updated;
   },
 
-  getRemedies: async () => adminRepository.listRemediesAndQuotations(),
-
-  createRemedy: async (
-    data: { title: string; description: string; type?: RemedyType; isFree?: boolean },
-    adminId?: string
-  ) => {
-    const created = await adminRepository.createRemedy({
-      title: data.title,
-      description: data.description,
-      type: data.type || 'FREE',
-      isFree: typeof data.isFree === 'boolean' ? data.isFree : true,
-    });
-    await adminRepository.createAuditLog({
-      actorId: adminId,
-      action: 'REMEDY_CREATED',
-      targetType: 'Remedy',
-      targetId: created.id,
-    });
-    return created;
-  },
-
-  updateRemedy: async (
-    id: string,
-    data: { title?: string; description?: string; active?: boolean; isFree?: boolean },
-    adminId?: string
-  ) => {
-    const updated = await adminRepository.updateRemedy(id, data);
-    await adminRepository.createAuditLog({
-      actorId: adminId,
-      action: 'REMEDY_UPDATED',
-      targetType: 'Remedy',
-      targetId: id,
-    });
-    return updated;
-  },
-
-  listSupportTickets: async (status?: TicketStatus) => {
-    const items = await adminRepository.listSupportTickets(status);
-    return { total: items.length, items };
-  },
-
-  replySupportTicket: async (ticketId: string, adminId: string, body: string) => {
-    if (!body?.trim()) throw new Error('Reply message body is required');
-    return adminRepository.replySupportTicket(ticketId, adminId, body.trim());
-  },
-
-  updateSupportTicketStatus: async (ticketId: string, status: TicketStatus, adminId?: string) => {
-    const updated = await adminRepository.updateSupportTicketStatus(ticketId, status);
-    await adminRepository.createAuditLog({
-      actorId: adminId,
-      action: `SUPPORT_TICKET_${status}`,
-      targetType: 'SupportTicket',
-      targetId: ticketId,
-    });
-    return updated;
-  },
-
   getSettings: async () => adminRepository.getPlatformSettings(),
-
-  updateSettings: async (data: Prisma.PlatformSettingsUpdateInput, adminId?: string) => {
-    const updated = await adminRepository.updatePlatformSettings(data);
-    await adminRepository.createAuditLog({
-      actorId: adminId,
-      action: 'PLATFORM_SETTINGS_UPDATED',
-      targetType: 'PlatformSettings',
-      targetId: 'default',
-    });
-    return updated;
-  },
-
-  getAuditLogs: async (limit?: number) => {
-    const items = await adminRepository.getAuditLogs(limit || 50);
-    return { total: items.length, items };
-  },
 };

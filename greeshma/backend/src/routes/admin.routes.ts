@@ -28,26 +28,6 @@ function levelRank(level: 'ASSOCIATE' | 'SENIOR' | 'EXPERT') {
 
 router.get('/dashboard', adminController.getDashboard);
 
-router.get('/stats', async (_req, res) => {
-  const [users, astrologers, consultations, revenue] = await Promise.all([
-    prisma.user.count(),
-    prisma.astrologer.count(),
-    prisma.consultation.count(),
-    prisma.walletLedger.aggregate({
-      where: { type: 'RECHARGE' },
-      _sum: { totalPaid: true, gstAmount: true },
-    }),
-  ]);
-
-  res.json({
-    users,
-    astrologers,
-    consultations,
-    revenueCollected: revenue._sum.totalPaid || 0,
-    gstCollected: revenue._sum.gstAmount || 0,
-  });
-});
-
 router.get('/live-monitor', adminController.getLiveMonitor);
 router.get('/live-monitor/:id', adminController.getLiveCallDetails);
 router.post('/live-monitor/:id/end', adminController.forceEndLiveCall);
@@ -80,27 +60,6 @@ router.get('/astrologers/:id', adminController.getAstrologerDetails);
 router.patch('/astrologers/:id/status', adminController.updateAstrologerStatus);
 router.patch('/astrologers/:id/config', adminController.updateAstrologerConfig);
 router.patch('/astrologers/documents/:docId', adminController.reviewAstrologerDocument);
-
-// ======================================
-// CONSULTATION MANAGEMENT
-// ======================================
-
-router.get('/consultations', async (_req, res) => {
-  const list = await prisma.consultation.findMany({
-    orderBy: { createdAt: 'desc' },
-    take: 100,
-    include: {
-      user: {
-        select: { name: true, mobile: true },
-      },
-      astrologer: {
-        select: { name: true },
-      },
-    },
-  });
-
-  res.json(list);
-});
 
 // ======================================
 // FINANCE, PAYOUTS & GST REPORT
@@ -140,25 +99,11 @@ router.get('/payouts', adminController.listPayouts);
 router.patch('/payouts/:id', adminController.updatePayoutStatus);
 
 // ======================================
-// REMEDIES & SUPPORT TICKETS
-// ======================================
-
-router.get('/remedies', adminController.getRemedies);
-router.post('/remedies', adminController.createRemedy);
-router.patch('/remedies/:id', adminController.updateRemedy);
-
-router.get('/support-tickets', adminController.listSupportTickets);
-router.post('/support-tickets/:id/reply', adminController.replySupportTicket);
-router.patch('/support-tickets/:id/status', adminController.updateSupportTicketStatus);
-
-// ======================================
-// SETTINGS, LEVELS, RANKING & AUDIT LOGS
+// SETTINGS, LEVELS & RANKING
 // ======================================
 
 router.get('/settings', adminController.getSettings);
-router.patch('/settings', adminController.updateSettings);
 router.put('/settings', adminSettingsController.update);
-router.get('/audit-logs', adminController.getAuditLogs);
 
 router.get('/levels', adminLevelsController.get);
 router.put('/levels', adminLevelsController.update);

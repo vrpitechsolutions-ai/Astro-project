@@ -4,7 +4,6 @@ import {
   DocumentStatus,
   LedgerDirection,
   PayoutStatus,
-  TicketStatus,
   UserStatus,
 } from '@prisma/client';
 import { Request, Response } from 'express';
@@ -267,72 +266,6 @@ export const adminController = {
     }
   },
 
-  getRemedies: async (_req: Request, res: Response) => {
-    try {
-      const data = await adminService.getRemedies();
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(500).json({ error: err.message || 'Failed to load remedies' });
-    }
-  },
-
-  createRemedy: async (req: Request, res: Response) => {
-    try {
-      if (!req.body.title || !req.body.description) {
-        return res.status(400).json({ error: 'title and description are required' });
-      }
-      const data = await adminService.createRemedy(req.body, req.user?.id);
-      return res.status(201).json(data);
-    } catch (err: any) {
-      return res.status(400).json({ error: err.message || 'Failed to create remedy' });
-    }
-  },
-
-  updateRemedy: async (req: Request, res: Response) => {
-    try {
-      const data = await adminService.updateRemedy(req.params.id, req.body, req.user?.id);
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(400).json({ error: err.message || 'Failed to update remedy' });
-    }
-  },
-
-  listSupportTickets: async (req: Request, res: Response) => {
-    try {
-      const status = req.query.status ? (String(req.query.status).toUpperCase() as TicketStatus) : undefined;
-      const data = await adminService.listSupportTickets(status);
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(500).json({ error: err.message || 'Failed to load support tickets' });
-    }
-  },
-
-  replySupportTicket: async (req: Request, res: Response) => {
-    try {
-      const data = await adminService.replySupportTicket(
-        req.params.id,
-        req.user?.id || 'ADMIN',
-        req.body.body
-      );
-      return res.status(201).json(data);
-    } catch (err: any) {
-      return res.status(400).json({ error: err.message || 'Failed to reply to ticket' });
-    }
-  },
-
-  updateSupportTicketStatus: async (req: Request, res: Response) => {
-    try {
-      const status = String(req.body.status || '').toUpperCase() as TicketStatus;
-      if (!['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'].includes(status)) {
-        return res.status(400).json({ error: 'Invalid ticket status' });
-      }
-      const data = await adminService.updateSupportTicketStatus(req.params.id, status, req.user?.id);
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(400).json({ error: err.message || 'Failed to update ticket status' });
-    }
-  },
-
   getSettings: async (_req: Request, res: Response) => {
     try {
       const data = await adminService.getSettings();
@@ -342,22 +275,4 @@ export const adminController = {
     }
   },
 
-  updateSettings: async (req: Request, res: Response) => {
-    try {
-      const data = await adminService.updateSettings(req.body, req.user?.id);
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(400).json({ error: err.message || 'Failed to update settings' });
-    }
-  },
-
-  getAuditLogs: async (req: Request, res: Response) => {
-    try {
-      const limit = req.query.limit ? Number(req.query.limit) : 50;
-      const data = await adminService.getAuditLogs(limit);
-      return res.json(data);
-    } catch (err: any) {
-      return res.status(500).json({ error: err.message || 'Failed to load audit logs' });
-    }
-  },
 };

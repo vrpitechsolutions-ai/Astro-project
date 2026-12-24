@@ -7,8 +7,6 @@ import {
   LedgerType,
   PayoutStatus,
   Prisma,
-  RemedyType,
-  TicketStatus,
   UserStatus,
 } from '@prisma/client';
 import { prisma } from '../config/database.config';
@@ -472,62 +470,6 @@ export const adminRepository = {
     });
   },
 
-  listRemediesAndQuotations: async () => {
-    const [catalog, quotations] = await Promise.all([
-      prisma.remedy.findMany({ orderBy: { createdAt: 'desc' } }),
-      prisma.remedyQuotation.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-        include: {
-          user: { select: { id: true, name: true, mobile: true } },
-          astrologer: { select: { id: true, name: true, expertId: true } },
-        },
-      }),
-    ]);
-    return { catalog, quotations };
-  },
-
-  createRemedy: async (data: {
-    title: string;
-    description: string;
-    type: RemedyType;
-    isFree: boolean;
-  }) => {
-    return prisma.remedy.create({ data });
-  },
-
-  updateRemedy: async (
-    id: string,
-    data: { title?: string; description?: string; active?: boolean; isFree?: boolean }
-  ) => {
-    return prisma.remedy.update({ where: { id }, data });
-  },
-
-  listSupportTickets: async (status?: TicketStatus) => {
-    return prisma.supportTicket.findMany({
-      where: status ? { status } : undefined,
-      orderBy: { updatedAt: 'desc' },
-      include: { messages: { orderBy: { createdAt: 'asc' } } },
-    });
-  },
-
-  replySupportTicket: async (ticketId: string, adminId: string, body: string) => {
-    const [message] = await prisma.$transaction([
-      prisma.supportMessage.create({
-        data: { ticketId, senderId: adminId, senderRole: 'ADMIN', body },
-      }),
-      prisma.supportTicket.update({
-        where: { id: ticketId },
-        data: { status: 'IN_PROGRESS' },
-      }),
-    ]);
-    return message;
-  },
-
-  updateSupportTicketStatus: async (ticketId: string, status: TicketStatus) => {
-    return prisma.supportTicket.update({ where: { id: ticketId }, data: { status } });
-  },
-
   getPlatformSettings: async () => {
     return prisma.platformSettings.upsert({
       where: { id: 'default' },
@@ -536,13 +478,6 @@ export const adminRepository = {
     });
   },
 
-  updatePlatformSettings: async (data: Prisma.PlatformSettingsUpdateInput) => {
-    return prisma.platformSettings.upsert({
-      where: { id: 'default' },
-      update: data,
-      create: { id: 'default', ...(data as Prisma.PlatformSettingsCreateInput) },
-    });
-  },
 };
 
 
