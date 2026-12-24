@@ -21,10 +21,14 @@
 - `GET /api/astrologers` (list)
 - `POST /api/astrologers/apply`
 - `GET /api/astrologers/me` / `PATCH /api/astrologers/me/availability` / `GET /api/astrologers/me/earnings` (ASTROLOGER)
+- `GET /api/admin/users/:id` / `GET /api/admin/users/:id/consultations` / `GET /api/admin/users/:id/transactions` (ADMIN)
+- `GET /api/admin/users/:id/summaries` (ADMIN; summary access is audited)
+- `PATCH /api/admin/users/:id/video-access` `{ enabled }` / `PATCH /api/admin/users/:id/status` `{ status: ACTIVE|BLOCKED }` (ADMIN)
+- `POST /api/admin/users/:id/wallet-credits` `{ amount, reason, idempotencyKey }` (ADMIN)
 - `GET /api/wallet/me` / `POST /api/wallet/recharge` (USER)
 - `POST /api/consultations/start` / `POST /api/consultations/:id/end` / `POST /api/consultations/:id/rate` / `POST /api/consultations/:id/summary` / `GET /api/consultations/:id`
 - `POST /api/remedies/quote` (ASTROLOGER) / `GET /api/remedies/my` (USER) / `POST /api/remedies/:id/mark-paid` (webhook)
-- `GET /api/admin/stats` / `GET /api/admin/astrologers` / `PATCH /api/admin/astrologers/:id/status` / `GET /api/admin/consultations` / `GET /api/admin/finance/gst-report` / `GET|PUT /api/admin/settings` / `POST /api/admin/ranking/recompute` (ADMIN)
+- `GET /api/admin/astrologers` / `PATCH /api/admin/astrologers/:id/status` / `GET /api/admin/finance/gst-report` / `GET|PUT /api/admin/settings` / `POST /api/admin/ranking/recompute` (ADMIN)
 
 ## Production notes
 - Use a strong `JWT_SECRET` and real OTP/SMS provider.

@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { hashPassword } from '../src/lib/security';
+import { newTotpSecret } from '../src/security';
 import { envConfig } from '../src/config/env.config';
 
 const prisma = new PrismaClient();
@@ -161,7 +162,13 @@ async function main() {
   await prisma.admin.upsert({
     where: { email: envConfig.adminSeedEmail.toLowerCase() },
     update: {},
-    create: { email: envConfig.adminSeedEmail.toLowerCase(), passwordHash: hashPassword(envConfig.adminSeedPassword), name: 'Super Admin', twoFactorEnabled: true },
+    create: {
+      email: envConfig.adminSeedEmail.toLowerCase(),
+      passwordHash: hashPassword(envConfig.adminSeedPassword),
+      name: 'Super Admin',
+      twoFactorEnabled: true,
+      totpSecret: newTotpSecret(),
+    },
   });
 
   for (const a of astrologers) {
