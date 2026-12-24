@@ -1,59 +1,22 @@
 ﻿import { Router } from 'express';
-import { ConsultationMode } from '@prisma/client';
-import { prisma } from '../config/database.config';
-import { authenticate, requireRole } from '../middlewares/auth.middleware';
-import { getLevels } from '../services/platform-settings.service';
-
-const router = Router();
-const GST = 0.18;
-
-function payoutPerMin(level: string, levels: Awaited<ReturnType<typeof getLevels>>) {
-  return levels.find(item => item.code === level)?.payoutPerMin
-    ?? levels.find(item => item.code === 'ASSOCIATE')?.payoutPerMin
-    ?? 0;
-}
-
-const activeInclude = {
-  user: { select: { id: true, name: true, mobile: true, dob: true, birthTime: true, birthPlace: true, kundaliJson: true, shaniDetails: true, walletBalance: true, isNewUserOffer: true } },
-  astrologer: { select: { id: true, name: true, level: true, rating: true } },
-};
-
-
-router.post('/start', authenticate, requireRole('USER'), async (req, res) => {
-  const { astrologerId, mode } = req.body;
-  const requestedMode = mode ?? ConsultationMode.AUDIO;
-  if (!Object.values(ConsultationMode).includes(requestedMode)) {
-    return res.status(400).json({ error: 'Invalid consultation mode' });
-  }
-  const astro = await prisma.astrologer.findUnique({ where: { id: astrologerId } });
-  if (!astro || astro.status !== 'ACTIVE') return res.status(400).json({ error: 'Astrologer not available' });
-  const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
-  if (!user) return res.status(404).json({ error: 'User not found' });
-  if (requestedMode === ConsultationMode.VIDEO && !user.isSpecialVideo) {
-    return res.status(403).json({ error: 'Video access is not enabled for this user' });
-  }
-  if (requestedMode === ConsultationMode.VIDEO && !astro.videoEnabled) {
-    return res.status(400).json({ error: 'Video consultation is not available for this astrologer' });
-  }
-  const minRequired = user.isNewUserOffer ? 0 : 10; // first 5 min offer handled by pricing rule
-  if (user.walletBalance < minRequired) return res.status(402).json({ error: 'Insufficient balance. Please recharge.' });
-
-  const consultation = await prisma.consultation.create({
-    data: { userId: user.id, astrologerId, mode: requestedMode, status: 'ACTIVE', startedAt: new Date() },
-  });
-  res.status(201).json({ consultation, message: 'Consultation started. Billing runs per-minute; kundali/summary visible only while ACTIVE.' });
-=======
 import { z } from 'zod';
 import { ConsultationMode, ConsultationStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 import { HttpError, asyncRoute, cursorWhere, paginated, parseBody, parsePagination } from '../lib/http';
 import { assertConsultationAccess } from '../services/principal.service';
-import { gstFor, payoutPerMin, rateForMode, round2 } from '../lib/money';
+import { gstFor, rateForMode, round2 } from '../lib/money';
 import { createNotification } from '../services/notification.service';
 import { emitToConsultation, emitToPrincipal, emitToRole } from '../sockets/realtime';
+import { getLevels } from '../services/platform-settings.service';
 
 const router = Router();
+
+function payoutPerMin(level: string, levels: Awaited<ReturnType<typeof getLevels>>) {
+  return levels.find(item => item.code === level)?.payoutPerMin
+    ?? levels.find(item => item.code === 'ASSOCIATE')?.payoutPerMin
+    ?? 0;
+}
 
 const createSchema = z.object({
   astrologerId: z.string().min(1),
@@ -125,9 +88,6 @@ export async function settleConsultation(id: string, endReason = 'USER_ENDED') {
   const total = round2(baseCharge + gstAmount);
   const levels = await getLevels();
   const perMin = payoutPerMin(c.astrologer.level, levels);
-  let astrologerEarning = +(minutes * perMin);
-  // First-call guarantee
-  const perMin = payoutPerMin(c.astrologer.level, s);
   let astrologerEarning = round2(minutes * perMin);
   let firstCallBonus = 0;
   if (!c.astrologer.isFirstCallDone) {
@@ -213,7 +173,7 @@ router.post('/', authenticate, requireRole('USER'), asyncRoute(async (req, res) 
   const s = await settings();
   const astro = await prisma.astrologer.findUnique({ where: { id: input.astrologerId } });
   if (!astro || astro.status !== 'ACTIVE') return res.status(400).json({ error: 'Astrologer not available' });
-  if (input.mode === 'VIDEO' && !(astro.videoEnabled || s.baseRatePerMin)) return res.status(400).json({ error: 'Video consultations are not enabled for this astrologer' });
+  if (input.mode === 'VIDEO' && !astro.videoEnabled) return res.status(400).json({ error: 'Video consultations are not enabled for this astrologer' });
   if (input.mode === 'AUDIO' && !astro.audioEnabled) return res.status(400).json({ error: 'Audio consultations are not enabled for this astrologer' });
   if (input.mode === 'CHAT' && !astro.chatEnabled) return res.status(400).json({ error: 'Chat consultations are not enabled for this astrologer' });
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
@@ -254,6 +214,10 @@ router.post('/start', authenticate, requireRole('USER'), asyncRoute(async (req, 
   if (!astro || astro.status !== 'ACTIVE') return res.status(400).json({ error: 'Astrologer not available' });
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
   if (!user) return res.status(404).json({ error: 'User not found' });
+  if (input.mode === 'VIDEO' && !user.isSpecialVideo) return res.status(403).json({ error: 'Video access is not enabled for this user' });
+  if (input.mode === 'VIDEO' && !astro.videoEnabled) return res.status(400).json({ error: 'Video consultation is not available for this astrologer' });
+  if (input.mode === 'AUDIO' && !astro.audioEnabled) return res.status(400).json({ error: 'Audio consultation is not available for this astrologer' });
+  if (input.mode === 'CHAT' && !astro.chatEnabled) return res.status(400).json({ error: 'Chat consultation is not available for this astrologer' });
   if (!user.isNewUserOffer && user.walletBalance < rateForMode(astro, input.mode)) return res.status(402).json({ error: 'Insufficient balance. Please recharge.' });
   const now = new Date();
   const consultation = await prisma.consultation.create({
