@@ -1,6 +1,7 @@
 import React, { useMemo, useState, type FormEvent } from 'react';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
+import { downloadPdf } from '../../utils/pdf';
 import '../../styles/finance.css';
  
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
@@ -138,17 +139,74 @@ export default function Finance({
     setNotice('Rate rules updated. Finance totals have been recalculated.');
   };
  
-  const exportReport = () => {
-    const rows = reportRows.map((row) => {
+  const formatPdfRupees = (value: number) => `INR ${Number(value).toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+  const exportReport = (targetPeriod = period) => {
+    const targetRows = getPeriodRows(ledger, targetPeriod);
+    if (!targetRows.length) {
+      setNotice(`No GST records are available to export for ${targetPeriod}.`);
+      return;
+    }
+    const rows = targetRows.map((row) => {
       const gst = roundMoney(row.baseAmount * rules.gstPercent / 100);
       return [row.id, row.date, row.user, row.baseAmount, gst, roundMoney(row.baseAmount + gst)];
     });
     downloadCsv(
-      `gst-report-${period.toLowerCase().replace(/ /g, '-')}.csv`,
+      `gst-report-${targetPeriod.toLowerCase().replace(/ /g, '-')}.csv`,
       ['Transaction ID', 'Date', 'Customer', 'Taxable amount (INR)', 'GST amount (INR)', 'Total paid (INR)'],
       rows,
     );
-    setNotice(`GST report downloaded for ${period}.`);
+    setNotice(`GST report CSV downloaded for ${targetPeriod}.`);
+  };
+
+  const exportReportPdf = (targetPeriod = period) => {
+    const targetRows = getPeriodRows(ledger, targetPeriod);
+    if (!targetRows.length) {
+      setNotice(`No GST records are available to export for ${targetPeriod}.`);
+      return;
+    }
+    const summaryTotals = summarize(targetRows, rules);
+    downloadPdf(`gst-report-${targetPeriod.toLowerCase().replace(/ /g, '-')}.pdf`, {
+      title: 'GST Report',
+      subtitle: `Period: ${targetPeriod} | Rate: ${rules.gstPercent}% GST`,
+      summary: [
+        { label: 'Taxable amount', value: formatPdfRupees(summaryTotals.base) },
+        { label: `GST (${rules.gstPercent}%)`, value: formatPdfRupees(summaryTotals.gst) },
+        { label: 'Total paid', value: formatPdfRupees(summaryTotals.total) },
+      ],
+      columns: [
+        { header: 'Date', widthRatio: 1.1 },
+        { header: 'Transaction', widthRatio: 1.1 },
+        { header: 'Customer', widthRatio: 1.5 },
+        { header: 'Taxable', widthRatio: 1.1, align: 'right' },
+        { header: 'GST', widthRatio: 1.0, align: 'right' },
+        { header: 'Total', widthRatio: 1.2, align: 'right' },
+      ],
+      rows: targetRows.map((row) => {
+        const gst = roundMoney(row.baseAmount * rules.gstPercent / 100);
+        return [
+          formatDate(row.date),
+          row.id,
+          row.user,
+          formatPdfRupees(row.baseAmount),
+          formatPdfRupees(gst),
+          formatPdfRupees(roundMoney(row.baseAmount + gst)),
+        ];
+      }),
+      totalsRow: [
+        'Total',
+        `${targetRows.length} txns`,
+        '',
+        formatPdfRupees(summaryTotals.base),
+        formatPdfRupees(summaryTotals.gst),
+        formatPdfRupees(summaryTotals.total),
+      ],
+      note: 'Sample ledger data only; this report matches the previewed sample records.',
+    });
+    setNotice(`GST report PDF downloaded for ${targetPeriod}.`);
   };
  
   const togglePayout = (id: string) => {
@@ -183,13 +241,54 @@ export default function Finance({
       setNotice('No pending payouts are available to download.');
       return;
     }
- 
+
     downloadCsv(
       'payout-sheet.csv',
       ['Astrologer', 'Minutes', 'Rate per minute (INR)', 'Amount (INR)', 'Status'],
       rowsToExport.map(({ name, minutes, rate, amount, status }) => [name, minutes, rate, amount, status]),
     );
-    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'}.`);
+    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'} as CSV.`);
+  };
+
+  const downloadPayoutPdf = () => {
+    const rowsToExport = selectedIds.length ? selectedPayouts : pendingPayouts;
+    if (!rowsToExport.length) {
+      setNotice('No pending payouts are available to download.');
+      return;
+    }
+    const exportTotal = rowsToExport.reduce((sum, item) => sum + item.amount, 0);
+    downloadPdf('payout-sheet.pdf', {
+      title: 'Payout Sheet',
+      subtitle: 'Cycle: 14 Dec - 20 Dec | Verified bank accounts',
+      summary: [
+        { label: 'Astrologers', value: String(rowsToExport.length) },
+        { label: 'Pending total', value: formatPdfRupees(pendingTotal) },
+        { label: 'Sheet total', value: formatPdfRupees(exportTotal) },
+      ],
+      columns: [
+        { header: 'Astrologer', widthRatio: 2.0 },
+        { header: 'Minutes', widthRatio: 1.0, align: 'right' },
+        { header: 'Rate / min', widthRatio: 1.0, align: 'right' },
+        { header: 'Status', widthRatio: 1.0 },
+        { header: 'Amount', widthRatio: 1.2, align: 'right' },
+      ],
+      rows: rowsToExport.map(({ name, minutes, rate, status, amount }) => [
+        name,
+        minutes.toLocaleString('en-IN'),
+        formatPdfRupees(rate),
+        status,
+        formatPdfRupees(amount),
+      ]),
+      totalsRow: [
+        'Total',
+        rowsToExport.reduce((sum, item) => sum + item.minutes, 0).toLocaleString('en-IN'),
+        '',
+        '',
+        formatPdfRupees(exportTotal),
+      ],
+      note: 'Sample payouts only. Downloading or marking paid does not initiate a bank transfer.',
+    });
+    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'} as PDF.`);
   };
  
   return (
@@ -289,11 +388,16 @@ export default function Finance({
                 <span className="today-badge">Today</span>
               </div>
               <p>Collected GST: {formatRupees(todayTotals.gst)} ({rules.gstPercent}% of {formatRupees(todayTotals.base)})</p>
-              <button className="button button-gold export-button" onClick={exportReport} type="button">
-                <span aria-hidden="true">▤</span>
-                Export report CSV
-              </button>
-              <p className="sample-data-note">Sample ledger data only; the CSV matches these sample records.</p>
+              <div className="export-actions">
+                <button className="button button-gold export-button" onClick={() => exportReportPdf('Today')} type="button">
+                  <span aria-hidden="true">▤</span>
+                  Export report PDF
+                </button>
+                <button className="button button-outline export-button" onClick={() => exportReport('Today')} type="button">
+                  Export CSV
+                </button>
+              </div>
+              <p className="sample-data-note">Sample ledger data only; exports match these sample records.</p>
             </section>
           </>
         ) : activeTab === 'Payouts' ? (
@@ -365,10 +469,18 @@ export default function Finance({
                 className="button button-outline download-button"
                 type="button"
                 disabled={!pendingPayouts.length}
-                onClick={downloadPayoutSheet}
+                onClick={downloadPayoutPdf}
               >
                 <span aria-hidden="true">▤</span>
-                Download payout sheet
+                Download payout PDF
+              </button>
+              <button
+                className="button button-outline download-button"
+                type="button"
+                disabled={!pendingPayouts.length}
+                onClick={downloadPayoutSheet}
+              >
+                Download payout CSV
               </button>
             </div>
           </section>
@@ -411,10 +523,15 @@ export default function Finance({
                 </table>
               </div>
             ) : <p>No GST records for this period.</p>}
-            <button className="button button-gold export-button" disabled={!reportRows.length} onClick={exportReport} type="button">
-              <span aria-hidden="true">▤</span>
-              Export filtered report CSV
-            </button>
+            <div className="export-actions">
+              <button className="button button-gold export-button" disabled={!reportRows.length} onClick={() => exportReportPdf()} type="button">
+                <span aria-hidden="true">▤</span>
+                Export filtered report PDF
+              </button>
+              <button className="button button-outline export-button" disabled={!reportRows.length} onClick={() => exportReport()} type="button">
+                Export CSV
+              </button>
+            </div>
             <p className="sample-data-note">Sample ledger data only. This preview is not connected to a live account ledger.</p>
           </section>
         )}

@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { RATING_DROP_ASTROLOGERS, type NavTab, type UserProfile } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -46,9 +47,20 @@ export default function UserDetailScreen({
 
       <div className="user-main">
         <header className="user-header">
-          <div>
-            <h1>User Details</h1>
-            <p>Users / User detail / {user.id}</p>
+          <div className="user-header-left">
+            <button
+              type="button"
+              className="user-back-btn"
+              aria-label="Back to User List"
+              onClick={() => onNavigate("users")}
+            >
+              <ArrowLeft size={17} aria-hidden="true" />
+              <span>Back</span>
+            </button>
+            <div>
+              <h1>User Details</h1>
+              <p>Users / User detail / {user.id}</p>
+            </div>
           </div>
           <AdminProfileControl onLogout={onLogout} />
         </header>

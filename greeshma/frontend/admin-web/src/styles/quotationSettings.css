@@ -113,6 +113,57 @@
   min-width: 0;
 }
 
+.quotation-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.quotation-pdf-header {
+  text-align: right;
+}
+
+.quotation-pdf-cell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.quotation-pdf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid #dfd4bf;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #201b13;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.quotation-pdf-button:hover {
+  border-color: #c9971a;
+  background: #fff8e8;
+}
+
+.quotation-notice {
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid #a9e5dc;
+  border-radius: 9px;
+  background: #eefaf8;
+  color: #003733;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .quotation-code {
   color: #574d3d;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;

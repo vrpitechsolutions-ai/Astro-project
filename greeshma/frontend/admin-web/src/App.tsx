@@ -90,6 +90,7 @@ export function App({ onLogout }: { onLogout: () => void }) {
           astrologer={selectedAstrologer}
           onNavigate={navigate}
           onLogout={onLogout}
+          onAstrologerUpdated={setSelectedAstrologer}
         />
       </Suspense>
     );

@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import type { UserProfile } from '../../data/mockData';
 import { AdminProfileControl } from '../components/AdminProfileControl';
@@ -20,14 +19,6 @@ const filters: { label: string; value: UserFilter }[] = [
   { label: 'Special (video access)', value: 'special' },
 ];
 
-const statusLabels: Record<UserProfile['status'], string> = {
-  active: 'Active',
-  'low-balance': 'Low balance',
-  special: 'Special',
-  new: 'New',
-  blocked: 'Blocked',
-};
-
 export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] =
@@ -37,7 +28,7 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
 
   const visibleUsers = users.filter((user) => {
     const matchesQuery =
-      `${user.name} ${user.city}`
+      `${user.id} ${user.name} ${user.city}`
         .toLowerCase()
         .includes(normalizedQuery);
 
@@ -95,7 +86,7 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
 
             <input
               type="search"
-              placeholder="Search name or city..."
+              placeholder="Search user ID, name, or place..."
               autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -119,63 +110,47 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
           </nav>
         </div>
 
-        <section
-          className="user-list"
-          aria-label="Users"
-        >
-          {visibleUsers.map((user) => (
-            <button
-              className="user-card"
-              type="button"
-              key={user.id}
-              onClick={() => onViewUser(user)}
-            >
-              {/* AVATAR */}
-
-              <div
-                className={`avatar avatar-${user.avatar}`}
-                aria-hidden="true"
-              >
-                {user.initials}
-              </div>
-
-              {/* USER INFORMATION */}
-
-              <div className="user-info">
-                <h2>{user.name}</h2>
-
-                <p>
-                  {user.city} · {user.calls}{' '}
-                  {user.calls === 1 ? 'call' : 'calls'}
-                </p>
-              </div>
-
-              {/* BALANCE AND STATUS */}
-
-              <div className="user-meta">
-                <strong>{user.balance}</strong>
-
-                <span
-                  className={`status status-${
-                    user.status === 'low-balance'
-                      ? 'low'
-                      : user.status
-                  }`}
-                >
-                  {statusLabels[user.status]}
-                </span>
-              </div>
-
-            </button>
-          ))}
-        </section>
-
-        {visibleUsers.length === 0 && (
+        {visibleUsers.length > 0 ? (
+          <section className="users-table-card" aria-label="Users">
+            <div className="users-table-wrap">
+              <table className="users-table">
+                <thead>
+                  <tr>
+                    <th scope="col">User ID</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Place</th>
+                    <th scope="col">Wallet Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleUsers.map((user) => (
+                    <tr
+                      key={user.id}
+                      className="users-table-row"
+                      tabIndex={0}
+                      onClick={() => onViewUser(user)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onViewUser(user);
+                        }
+                      }}
+                    >
+                      <td className="users-table-id">{user.id}</td>
+                      <td className="users-table-name">{user.name}</td>
+                      <td>{user.city}</td>
+                      <td className="users-table-balance tabular-nums">{user.balance}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : (
           <p className="empty-state">
             No users match your search.
           </p>
         )}
-
       </section>
 
       {/* ADD USER BUTTON */}
@@ -191,7 +166,6 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
         <span aria-hidden="true">+</span>
         <span>Add user</span>
       </button>
-
     </>
   );
 }

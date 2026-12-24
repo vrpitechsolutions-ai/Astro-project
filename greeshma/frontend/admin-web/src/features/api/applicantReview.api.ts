@@ -60,10 +60,13 @@ export function rejectApplicant(applicantId: string, reason: string): Promise<Ap
 }
 
 // TODO(backend): endpoint not built yet
-export function requestMoreInfo(applicantId: string): Promise<Applicant> {
+export function requestMoreInfo(applicantId: string, message: string): Promise<Applicant> {
   return respond(() => {
     const applicant = findApplicant(applicantId)
+    const trimmed = message.trim()
+    if (!trimmed) throw new Error('Enter a message describing the information needed.')
     applicant.status = 'Info requested'
+    applicant.infoRequestMessage = trimmed
     return applicant
   })
 }

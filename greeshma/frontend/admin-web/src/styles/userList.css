@@ -494,26 +494,77 @@
   background: var(--ink-primary);
 }
 
-.users-page .user-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 0;
-}
-
-.users-page .user-card {
-  min-height: 104px;
-  border-color: var(--border-card);
+.users-page .users-table-card {
+  border: 1px solid var(--border-card);
   border-radius: 14px;
   background: var(--bg-card);
+  overflow: hidden;
 }
 
-.users-page .user-info h2,
-.users-page .user-meta strong {
+.users-page .users-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.users-page .users-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.users-page .users-table th {
+  padding: 13px 18px;
+  border-bottom: 1px solid #eee8dc;
+  color: #655e51;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.users-page .users-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid #eee8dc;
   color: var(--ink-primary);
+  font-size: 13.5px;
+  white-space: nowrap;
 }
 
-.users-page .user-info p {
-  color: var(--ink-muted);
+.users-page .users-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.users-page .users-table th:last-child,
+.users-page .users-table td:last-child {
+  text-align: right;
+}
+
+.users-page .users-table-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.users-page .users-table-row:hover {
+  background: #faf7f0;
+}
+
+.users-page .users-table-row:focus-visible {
+  outline: 2px solid #c79613;
+  outline-offset: -2px;
+}
+
+.users-page .users-table-id {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.users-page .users-table-name {
+  font-weight: 500;
+}
+
+.users-page .users-table-balance {
+  font-weight: 500;
 }
 
 .users-page .empty-state {

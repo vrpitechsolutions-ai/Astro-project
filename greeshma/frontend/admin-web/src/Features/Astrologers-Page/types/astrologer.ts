@@ -1,7 +1,14 @@
 export type AstrologerStatus =
   | "Active"
   | "Pending verification"
-  | "Suspended";
+  | "Suspended"
+  | "Rejected"
+  | "Inactive";
+
+export type AstrologerSortOption =
+  | "default"
+  | "highest-rating"
+  | "lowest-rating";
 
 export interface Astrologer {
   id: number;
@@ -12,8 +19,15 @@ export interface Astrologer {
   averageDuration: number | null;
   rating: number | null;
   status: AstrologerStatus;
+  specialty?: string;
+  experienceYears?: number;
+  city?: string;
+  languages?: string[];
+  rejectionReason?: string | null;
 }
 
 export type AstrologerFilter =
   | "All"
   | AstrologerStatus;
+
+export type AstrologerStatusCounts = Record<AstrologerFilter, number>;
