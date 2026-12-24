@@ -1,4 +1,5 @@
 ﻿import { Router } from 'express';
+import adminPart2Routes from './admin-part2.routes';
 import { z } from 'zod';
 import { adminController } from '../controllers/admin.controller';
 import { adminLevelsController } from '../controllers/adminlevels.controller';
@@ -13,6 +14,7 @@ const router = Router();
 
 // Admin authentication
 router.use(authenticate, requireRole('ADMIN'));
+router.use(adminPart2Routes);
 
 const promotionDecisionSchema = z.object({
   decision: z.enum(['APPROVE', 'REJECT']),
