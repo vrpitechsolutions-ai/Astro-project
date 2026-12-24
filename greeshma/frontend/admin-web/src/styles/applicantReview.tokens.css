@@ -1,0 +1,134 @@
+/* Applicant review tokens, scoped to .applicant-review (no effect on other screens). Mobile first; desktop sizes in the 1024px block. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Reddit+Sans:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..600,0,0&display=block');
+
+.applicant-review {
+  /* Colours */
+  --ar-color-page: #faf8f5;
+  --ar-color-card: #ffffff;
+  --ar-color-inset: #f7f3ec;
+  --ar-color-muted: #f1ece3;
+  --ar-color-border: #d3c5af;
+  --ar-color-text: #201b13;
+  --ar-color-text-muted: #4f4635;
+  --ar-color-gold: #c9971a;
+  --ar-color-on-gold: #261900;
+  --ar-color-avatar: #ffdea1;
+  --ar-color-on-avatar: #402d00;
+  --ar-color-teal: #006a63;
+  --ar-color-on-teal: #ffffff;
+  --ar-color-teal-light: #9cf2e8;
+  --ar-color-on-teal-light: #003733;
+  --ar-color-red: #ba1a1a;
+  --ar-color-on-red: #ffffff;
+  --ar-color-pending: #fef3c7;
+  --ar-color-on-pending: #451a03;
+  --ar-color-chevron: #6b7280;
+
+  /* Fonts */
+  --ar-font-heading: 'Archivo', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --ar-font-body: 'Reddit Sans', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --ar-font-icon: 'Material Symbols Outlined';
+  --ar-weight-regular: 400;
+  --ar-weight-semibold: 600;
+
+  /* Text sizes */
+  --ar-text-body: 14px;
+  --ar-line-body: 20px;
+  --ar-text-small: 12px;
+  --ar-line-small: 16px;
+  --ar-text-heading: 16px;
+  --ar-line-heading: 24px;
+
+  /* Letter spacing */
+  --ar-tracking-chip: 0.6px;
+  --ar-tracking-label: 0.4px;
+  --ar-tracking-button: 0.1px;
+
+  /* Radius */
+  --ar-radius-card: 16px;
+  --ar-radius-inset: 12px;
+  --ar-radius-control: 8px;
+  --ar-radius-chip: 6px;
+  --ar-radius-full: 9999px;
+
+  --ar-border-width: 1px;
+
+  /* Spacing scale */
+  --ar-space-1: 4px;
+  --ar-space-2: 8px;
+  --ar-space-3: 12px;
+  --ar-space-4: 16px;
+  --ar-space-5: 20px;
+
+  /* Layout spacing */
+  --ar-header-height: 61px;
+  --ar-header-pad-y: 12px;
+  --ar-page-pad-y: 16px;
+  --ar-page-pad-x: 20px;
+  --ar-gap: 16px;
+  --ar-card-pad: 16px;
+  --ar-card-gap: 12px;
+  --ar-inset-pad: 12px;
+  --ar-actions-gap: 12px;
+
+  /* Component sizes */
+  --ar-back-size: 36px;
+  --ar-avatar-size: 48px;
+  --ar-doc-tile: 56px;
+  --ar-btn-main: 44px;
+  --ar-btn-reason: 46px;
+  --ar-btn-doc: 34px;
+  --ar-select-height: 46px;
+  --ar-step-circle: 20px;
+
+  /* Icon sizes */
+  --ar-icon-back: 22px;
+  --ar-icon-doc: 22px;
+  --ar-icon-btn: 14px;
+  --ar-icon-step: 14px;
+  --ar-icon-chevron: 22px;
+
+  /* Layout */
+  --ar-side-panel: clamp(380px, 28vw, 520px);
+  --ar-sidebar-width: 220px;
+
+  --ar-focus-width: 2px;
+  --ar-disabled-opacity: 0.5;
+}
+
+@media (min-width: 1024px) {
+  .applicant-review {
+    --ar-text-body: 14px;
+    --ar-line-body: 20px;
+    --ar-text-small: 12px;
+    --ar-line-small: 16px;
+    --ar-text-heading: 18px;
+    --ar-line-heading: 24px;
+
+    --ar-header-height: 64px;
+    --ar-header-pad-y: 8px;
+    --ar-page-pad-y: 16px;
+    --ar-page-pad-x: 20px;
+    --ar-gap: 16px;
+    --ar-card-pad: 16px;
+    --ar-card-gap: 12px;
+    --ar-inset-pad: 12px;
+    --ar-actions-gap: 12px;
+
+    --ar-avatar-size: 48px;
+    --ar-doc-tile: 56px;
+    --ar-btn-main: 44px;
+    --ar-btn-reason: 44px;
+    --ar-btn-doc: 36px;
+    --ar-select-height: 44px;
+    --ar-step-circle: 24px;
+
+    --ar-icon-doc: 24px;
+    --ar-icon-btn: 16px;
+    --ar-icon-step: 16px;
+    --ar-icon-chevron: 22px;
+
+    --ar-side-panel: clamp(320px, 27vw, 400px);
+  }
+}
