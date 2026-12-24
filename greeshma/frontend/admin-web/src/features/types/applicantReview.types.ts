@@ -26,6 +26,7 @@ export interface Applicant {
   city: string
   documents: ApplicantDocument[]
   assignedTierId: string | null
+  infoRequestMessage?: string
 }
 
 export interface TierOption {

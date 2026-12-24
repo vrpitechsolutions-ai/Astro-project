@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { RATING_DROP_ASTROLOGERS, type NavTab, type UserProfile } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -44,13 +45,33 @@ export default function UserDetailScreen({
         onNavigate={onNavigate}
       />
 
-      <div className="user-main">
-        <header className="user-header">
-          <div>
-            <h1>User Details</h1>
-            <p>Users / User detail / {user.id}</p>
+      <div className="web-workspace user-main">
+        <header className="top-header">
+          <div className="user-header-left">
+            <button
+              type="button"
+              className="user-back-button"
+              aria-label="Back to User List"
+              onClick={() => onNavigate("users")}
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </button>
+            <div className="header-context">
+              <div className="header-breadcrumb">
+                <span>AstroConnect</span>
+                <span aria-hidden="true">/</span>
+                <span>Users</span>
+              </div>
+              <h1 className="header-page-title">User Details</h1>
+            </div>
           </div>
-          <AdminProfileControl onLogout={onLogout} />
+          <div className="header-actions">
+            <div className="live-pill-btn tabular-nums">
+              <span className="live-dot live-dot--pulse" aria-hidden="true" />
+              <span>86 live calls</span>
+            </div>
+            <AdminProfileControl onLogout={onLogout} />
+          </div>
         </header>
 
         <main className="user-content">

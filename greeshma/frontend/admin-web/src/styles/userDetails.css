@@ -1,5 +1,5 @@
 
-:where(.user-portal, .user-portal *) {
+:where(.user-main, .user-main *) {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -8,8 +8,8 @@
 .user-portal {
   width: 100%;
   min-height: 100vh;
-  background: #F8F7F2;
-  color: #302E2A;
+  background: var(--bg-page);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
 }
 
@@ -17,27 +17,34 @@
 
 .user-main {
   min-width: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-.user-header {
-  min-height: 85px;
-  padding: 18px 28px;
+.user-header-left {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: #F8F7F2;
-  border-bottom: 1px solid #E4DDD0;
+  gap: 12px;
+  min-width: 0;
 }
 
-.user-header h1 {
-  font-size: 25px;
-  margin-bottom: 6px;
+.user-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-control);
+  background: var(--bg-card);
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.user-header p {
-  font-size: 13px;
-  color: #817B70;
+.user-back-button:hover {
+  border-color: var(--gold-border);
+  background: var(--bg-surface-muted);
 }
 
 .user-admin-badge {
@@ -83,15 +90,15 @@
 }
 
 .user-avatar {
-  width: 90px;
-  height: 90px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   background: #91E9DF;
   color: #183D3A;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 27px;
+  font-size: 22px;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -99,32 +106,33 @@
 .user-name-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .user-name-row h2 {
-  font-size: 29px;
+  font-size: 21px;
+  font-weight: 700;
 }
 
 .user-status {
   background: #91E9DF;
   color: #145C56;
-  padding: 8px 17px;
-  border-radius: 11px;
-  font-size: 15px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
 .user-profile-info p {
-  font-size: 17px;
-  color: #514C45;
-  margin-bottom: 7px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
 }
 
 .user-id {
-  color: #999084;
+  color: var(--ink-muted);
   font-size: 12px;
 }
 
@@ -137,21 +145,21 @@
 }
 
 .wallet-box {
-  padding: 18px;
+  padding: 15px 16px;
   background: #F5F1EA;
-  border-radius: 14px;
-  min-height: 96px;
+  border-radius: 12px;
+  min-height: 84px;
 }
 
 .wallet-box p {
-  font-size: 14px;
-  color: #625C53;
-  margin-bottom: 9px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
 }
 
 .wallet-box h2 {
-  font-size: 24px;
-  color: #282620;
+  font-size: 21px;
+  color: var(--ink-primary);
 }
 
 /* TABS */
@@ -162,20 +170,20 @@
   gap: 8px;
   background: #F0ECE3;
   border: 1px solid #E0C8A9;
-  border-radius: 14px;
-  padding: 8px;
+  border-radius: 12px;
+  padding: 6px;
   margin-bottom: 20px;
 }
 
 .user-tabs button {
   flex: 1;
-  min-height: 48px;
+  min-height: 40px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 12px;
-  color: #514B42;
-  font-size: 16px;
-  font-weight: 500;
+  border-radius: 9px;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -226,18 +234,19 @@
 }
 
 .section-left h3 {
-  font-size: 21px;
-  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
 }
 
 .section-icon {
   color: #D49A00;
-  margin-right: 10px;
+  margin-right: 8px;
 }
 
 .section-left p {
-  font-size: 16px;
-  color: #625B52;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
   line-height: 1.5;
 }
 
@@ -293,16 +302,18 @@
 .summary-header h3,
 .account-card h3,
 .tab-content-card h3 {
-  font-size: 21px;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .audit-badge {
   background: #91E9DF;
   border: none;
-  border-radius: 11px;
+  border-radius: 9px;
   color: #155C55;
-  padding: 10px 15px;
-  font-size: 14px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -313,9 +324,9 @@
 }
 
 .summary-content {
-  margin-top: 22px;
-  color: #5F594F;
-  font-size: 15px;
+  margin-top: 16px;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
 }
 
 /* ACCOUNT INFORMATION */
@@ -324,25 +335,25 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 
 .account-grid div {
   background: #F5F1EA;
-  padding: 16px;
-  border-radius: 12px;
+  padding: 14px;
+  border-radius: 11px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .account-grid span {
-  color: #827A6F;
-  font-size: 13px;
+  color: var(--ink-muted);
+  font-size: 12px;
 }
 
 .account-grid strong {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .account-grid .account-active {
@@ -439,6 +450,15 @@
 @media (max-width: 650px) {
   .user-header {
     padding: 15px;
+  }
+
+  .user-header-left {
+    gap: 10px;
+  }
+
+  .user-back-btn {
+    padding: 6px 9px;
+    font-size: 12px;
   }
 
   .user-header h1 {

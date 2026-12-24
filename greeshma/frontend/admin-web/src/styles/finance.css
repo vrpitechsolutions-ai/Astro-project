@@ -273,9 +273,20 @@
   color: #26221b;
 }
  
+.export-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .export-button {
   width: 100%;
   margin-top: 8px;
+}
+
+.export-actions .export-button {
+  margin-top: 0;
 }
  
 .button:disabled {

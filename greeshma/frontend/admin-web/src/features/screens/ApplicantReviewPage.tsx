@@ -99,6 +99,8 @@ export function ApplicantReviewPage({
                     onApprove={review.approve}
                     onReject={review.reject}
                     onRequestInfo={review.askForMoreInfo}
+                    applicantName={applicant.name}
+                    isSubmitting={review.isSubmitting}
                     disabled={isLocked}
                     errorMessage={review.actionError}
                     successMessage={review.successMessage}

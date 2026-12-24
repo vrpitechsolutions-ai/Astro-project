@@ -1,3 +1,29 @@
+.astrologer-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.astrologer-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-control);
+  background: var(--bg-card);
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.astrologer-back-btn:hover {
+  border-color: var(--gold-border);
+  background: var(--bg-surface-muted);
+}
+
 .astrologer-details-main {
   max-width: var(--content-max-width);
   gap: 16px;
@@ -273,6 +299,16 @@
   color: #a33b35;
 }
 
+.astrologer-action-btn--reinstate {
+  border-color: #166534;
+  background: #ecfdf3;
+  color: #166534;
+}
+
+.astrologer-action-btn--reinstate:hover:not(:disabled) {
+  background: #dcfce7;
+}
+
 .astrologer-recording-btn {
   width: calc(100% - 28px);
   min-height: 38px;
@@ -422,6 +458,15 @@
 
   .astrologer-details-page .header-page-title {
     font-size: 15px;
+  }
+
+  .astrologer-header-left {
+    gap: 8px;
+  }
+
+  .astrologer-back-btn {
+    width: 30px;
+    height: 30px;
   }
 
   .astrologer-details-page .header-actions {

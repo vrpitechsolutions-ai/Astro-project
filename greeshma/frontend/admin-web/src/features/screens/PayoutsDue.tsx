@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
+import { downloadPdf } from '../../utils/pdf';
 import { dateOffset, filterRowsByPeriod, REPORT_PERIODS, type ReportPeriod } from '../../utils/periodFilter';
 import '../../styles/finance.css';
 
@@ -79,7 +80,49 @@ export default function PayoutsDue({
       ['Astrologer', 'Minutes', 'Rate per minute (INR)', 'Amount (INR)', 'Status'],
       rowsToExport.map(({ name, minutes, rate, amount, status }) => [name, minutes, rate, amount, status]),
     );
-    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'}.`);
+    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'} as CSV.`);
+  };
+
+  const downloadPayoutPdf = () => {
+    const rowsToExport = selectedIds.length
+      ? payouts.filter(({ id }) => selectedIds.includes(id))
+      : pendingPayouts;
+    if (!rowsToExport.length) {
+      setNotice('There are no pending payouts to download.');
+      return;
+    }
+    const exportTotal = rowsToExport.reduce((sum, item) => sum + item.amount, 0);
+    downloadPdf('payout-sheet.pdf', {
+      title: 'Payout Sheet',
+      subtitle: 'Cycle: 14 Dec - 20 Dec | Verified bank accounts',
+      summary: [
+        { label: 'Astrologers', value: String(rowsToExport.length) },
+        { label: 'Total amount', value: `INR ${formatRupees(exportTotal)}` },
+      ],
+      columns: [
+        { header: 'Astrologer', widthRatio: 2.0 },
+        { header: 'Minutes', widthRatio: 1.0, align: 'right' },
+        { header: 'Rate / min', widthRatio: 1.0, align: 'right' },
+        { header: 'Status', widthRatio: 1.0 },
+        { header: 'Amount', widthRatio: 1.2, align: 'right' },
+      ],
+      rows: rowsToExport.map(({ name, minutes, rate, status, amount }) => [
+        name,
+        minutes.toLocaleString('en-IN'),
+        `INR ${rate}`,
+        status,
+        `INR ${formatRupees(amount)}`,
+      ]),
+      totalsRow: [
+        'Total',
+        rowsToExport.reduce((sum, item) => sum + item.minutes, 0).toLocaleString('en-IN'),
+        '',
+        '',
+        `INR ${formatRupees(exportTotal)}`,
+      ],
+      note: 'Sample payouts only. Downloading or marking paid does not initiate a bank transfer.',
+    });
+    setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'} as PDF.`);
   };
 
   return (
@@ -144,9 +187,12 @@ export default function PayoutsDue({
           <span aria-hidden="true">▣</span>
           Mark selected as paid
         </button>
-        <button className="button button-outline download-button" onClick={downloadPayoutSheet} type="button">
+        <button className="button button-outline download-button" onClick={downloadPayoutPdf} type="button">
           <span aria-hidden="true">▤</span>
-          Download payout sheet
+          Download payout PDF
+        </button>
+        <button className="button button-outline download-button" onClick={downloadPayoutSheet} type="button">
+          Download payout CSV
         </button>
         {notice && <p className="finance-notice" role="status">{notice}</p>}
       </div>
