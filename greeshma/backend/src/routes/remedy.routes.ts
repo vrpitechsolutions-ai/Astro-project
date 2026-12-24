@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { PaymentPurpose, QuotationStatus } from '@prisma/client';
 import { prisma } from '../config/database.config';
@@ -26,15 +26,12 @@ async function settings() {
 
 router.get('/free', asyncRoute(async (req, res) => {
   const type = typeof req.query.type === 'string' ? req.query.type : undefined;
-  const items = await prisma.remedy.findMany({ where: { active: true, ...(type ? { type: type as any } : { isFree: true }) }, orderBy: { createdAt: 'asc' } });
+  const items = await prisma.remedy.findMany({
+    where: { active: true, ...(type ? { type: type as any } : { isFree: true }) },
+    orderBy: { createdAt: 'asc' },
+  });
   res.json({ items });
 }));
-
-router.post('/:id/mark-paid', authenticate, async (req, res) => {
-  // In production this is called by payment webhook (Razorpay/Cashfree) with signature verification.
-  const q = await prisma.remedyQuotation.update({ where: { id: req.params.id }, data: { status: 'PAID' } });
-  res.json({ message: 'Quotation marked PAID', quotation: q });
-});
 
 router.get('/sent', authenticate, requireRole('ASTROLOGER'), asyncRoute(async (req, res) => {
   const items = await prisma.remedyQuotation.findMany({ where: { astrologerId: req.user!.id }, orderBy: { createdAt: 'desc' }, include: { user: { select: { name: true, mobile: true } } } });

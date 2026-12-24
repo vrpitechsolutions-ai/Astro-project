@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { ConsultationMode, ConsultationStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '../config/database.config';

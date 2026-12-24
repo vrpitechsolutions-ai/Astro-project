@@ -26,7 +26,25 @@ function levelRank(level: 'ASSOCIATE' | 'SENIOR' | 'EXPERT') {
 // ADMIN DASHBOARD & LIVE MONITOR
 // ======================================
 
-router.get('/dashboard', adminController.getDashboard);
+router.get('/stats', async (_req, res) => {
+  const [users, astrologers, consultations, revenue] = await Promise.all([
+    prisma.user.count(),
+    prisma.astrologer.count(),
+    prisma.consultation.count(),
+    prisma.walletLedger.aggregate({
+      where: { type: 'RECHARGE' },
+      _sum: { totalPaid: true, gstAmount: true },
+    }),
+  ]);
+
+  res.json({
+    users,
+    astrologers,
+    consultations,
+    revenueCollected: revenue._sum.totalPaid || 0,
+    gstCollected: revenue._sum.gstAmount || 0,
+  });
+});
 
 router.get('/live-monitor', adminController.getLiveMonitor);
 router.get('/live-monitor/:id', adminController.getLiveCallDetails);

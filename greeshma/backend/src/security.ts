@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 
 const derive = (password: string, salt: Buffer) =>
   new Promise<Buffer>((resolve, reject) =>
@@ -10,8 +10,22 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (typeof stored !== "string") return false;
+
+  if (stored.startsWith("scrypt$")) {
+    const parts = stored.split("$");
+    if (parts.length !== 3) return false;
+    const derived = scryptSync(password, parts[1], 64).toString("hex");
+    const actual = Buffer.from(derived, "hex");
+    const expected = Buffer.from(parts[2], "hex");
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  }
+
   const [salt, hash] = stored.split(":");
-  return timingSafeEqual(await derive(password, Buffer.from(salt, "hex")), Buffer.from(hash, "hex"));
+  if (!salt || !hash) return false;
+  const derived = await derive(password, Buffer.from(salt, "hex"));
+  const expected = Buffer.from(hash, "hex");
+  return derived.length === expected.length && timingSafeEqual(derived, expected);
 }
 
 export const newToken = () => randomBytes(32).toString("hex");
@@ -40,7 +54,8 @@ export function totp(secret: string, step: number): string {
 export function matchTotp(secret: string, code: string, now: number): number | null {
   const current = Math.floor(now / 30_000);
   for (const step of [current - 1, current, current + 1]) {
-    if (timingSafeEqual(Buffer.from(totp(secret, step)), Buffer.from(code))) return step;
+    const expected = totp(secret, step).toString().padStart(6, "0");
+    if (expected.length === code.length && timingSafeEqual(Buffer.from(expected), Buffer.from(code))) return step;
   }
   return null;
 }
