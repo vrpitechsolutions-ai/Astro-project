@@ -4,6 +4,7 @@ import {
   getAstrologers,
   saveAstrologers,
 } from "../services/astrologerService";
+import { registerApplicant } from "../../api/applicantReview.api";
 
 import type {
   Astrologer,
@@ -11,6 +12,8 @@ import type {
   AstrologerSortOption,
   AstrologerStatus,
   AstrologerStatusCounts,
+  CreatedAstrologerResult,
+  NewAstrologerInput,
 } from "../types/astrologer";
 
 export interface NotificationBanner {
@@ -54,8 +57,6 @@ export function filterAndSortAstrologers(
   sortOption: AstrologerSortOption,
 ): Astrologer[] {
   const normalizedQuery = search.trim().toLowerCase();
-  const effectiveSort: AstrologerSortOption =
-    activeFilter === "Pending verification" ? "default" : sortOption;
 
   return astrologers
     .filter((astrologer) => {
@@ -67,8 +68,8 @@ export function filterAndSortAstrologers(
       return matchesSearch && matchesStatus;
     })
     .sort((a, b) => {
-      if (effectiveSort === "highest-rating" || effectiveSort === "lowest-rating") {
-        return compareByRating(a, b, effectiveSort);
+      if (sortOption === "highest-rating" || sortOption === "lowest-rating") {
+        return compareByRating(a, b, sortOption);
       }
       return a.id - b.id;
     });
@@ -226,22 +227,16 @@ export function useAstrologers() {
     }
   }, [astrologers, loading, hasLoaded]);
 
-  const isFilterDisabled = activeFilter === "Pending verification";
-
   const setActiveFilter = useCallback((nextFilter: AstrologerFilter) => {
     setActiveFilterState(nextFilter);
     setActionError("");
-    if (nextFilter === "Pending verification") {
-      setSortOptionState("default");
-    }
   }, []);
 
   const setSortOption = useCallback(
     (nextSort: AstrologerSortOption) => {
-      if (isFilterDisabled) return;
       setSortOptionState(nextSort);
     },
-    [isFilterDisabled],
+    [],
   );
 
   const statusCounts = useMemo(
@@ -311,30 +306,86 @@ export function useAstrologers() {
     [runTransition],
   );
 
+  const reinstateAstrologer = useCallback(
+    (astrologerId: number) =>
+      runTransition(
+        astrologerId,
+        "Active",
+        (updated) =>
+          `${updated.name} returned to service and moved to Active astrologers.`,
+      ),
+    [runTransition],
+  );
+
   const addAstrologer = useCallback(
-    (rawName: string): boolean => {
-      const trimmedName = rawName.trim();
-      if (!trimmedName || isUpdatingRef.current) return false;
+    (input: NewAstrologerInput): CreatedAstrologerResult | null => {
+      if (isUpdatingRef.current) return null;
+
+      const trimmedName = input.name.trim();
+      const trimmedRole = input.role.trim() || "Associate";
+      const trimmedSpecialty = input.specialty.trim();
+      const trimmedCity = input.city.trim();
+      const trimmedIdDoc = input.idDocumentName.trim();
+      const trimmedCertDoc = input.certificateDocumentName.trim();
+      const cleanedLanguages = input.languages
+        .map((lang) => lang.trim().toUpperCase())
+        .filter(Boolean);
+
+      if (
+        !trimmedName ||
+        !trimmedSpecialty ||
+        !trimmedCity ||
+        !trimmedIdDoc ||
+        !trimmedCertDoc ||
+        cleanedLanguages.length === 0 ||
+        !Number.isFinite(input.experienceYears) ||
+        input.experienceYears < 0
+      ) {
+        return null;
+      }
 
       const nextId =
         astrologers.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
 
+      const registeredApplicant = registerApplicant({
+        astrologerId: nextId,
+        name: trimmedName,
+        role: trimmedRole,
+        speciality: trimmedSpecialty,
+        experienceYears: input.experienceYears,
+        city: trimmedCity,
+        languages: cleanedLanguages,
+        idDocumentName: trimmedIdDoc,
+        certificateDocumentName: trimmedCertDoc,
+      });
+
       const newAstrologer: Astrologer = {
         id: nextId,
         name: trimmedName,
-        role: "Associate",
+        role: trimmedRole,
         priority: null,
         calls: 0,
         averageDuration: null,
         rating: null,
         status: "Pending verification",
+        specialty: trimmedSpecialty,
+        experienceYears: input.experienceYears,
+        city: trimmedCity,
+        languages: cleanedLanguages,
+        rejectionReason: null,
+        applicantId: registeredApplicant.id,
       };
 
-      setAstrologers((previous) => [...previous, newAstrologer]);
-      setActiveFilterState("All");
+      const nextList = [...astrologers, newAstrologer];
+      saveAstrologers(nextList);
+      setAstrologers(nextList);
+      setActiveFilterState("Pending verification");
       setSearch("");
       showNotification("success", `${trimmedName} added to Pending verification.`);
-      return true;
+      return {
+        astrologer: newAstrologer,
+        applicantId: registeredApplicant.id,
+      };
     },
     [astrologers, showNotification],
   );
@@ -354,11 +405,11 @@ export function useAstrologers() {
     setActiveFilter,
     sortOption,
     setSortOption,
-    isFilterDisabled,
     notification,
     clearNotification,
     addAstrologer,
     approveAstrologer,
     rejectAstrologer,
+    reinstateAstrologer,
   };
 }

@@ -24,6 +24,23 @@ export interface Astrologer {
   city?: string;
   languages?: string[];
   rejectionReason?: string | null;
+  applicantId?: string;
+}
+
+export interface NewAstrologerInput {
+  name: string;
+  role: string;
+  specialty: string;
+  experienceYears: number;
+  city: string;
+  languages: string[];
+  idDocumentName: string;
+  certificateDocumentName: string;
+}
+
+export interface CreatedAstrologerResult {
+  astrologer: Astrologer;
+  applicantId: string;
 }
 
 export type AstrologerFilter =

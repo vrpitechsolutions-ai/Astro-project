@@ -5,6 +5,8 @@ interface Props {
   astrologer: Astrologer;
   onReview: (astrologer: Astrologer) => void;
   onSelect: (astrologer: Astrologer) => void;
+  onViewApplicantReview?: (astrologer: Astrologer) => void;
+  onReinstate?: (astrologer: Astrologer) => void;
   isUpdating?: boolean;
 }
 
@@ -12,6 +14,8 @@ export default function AstrologerCard({
   astrologer,
   onReview,
   onSelect,
+  onViewApplicantReview,
+  onReinstate,
   isUpdating = false,
 }: Props) {
   const statusTitle =
@@ -20,6 +24,19 @@ export default function AstrologerCard({
       : astrologer.status === "Inactive"
         ? "Inactive when astrologer is offline"
         : undefined;
+
+  const showViewDetails =
+    astrologer.status === "Active" ||
+    astrologer.status === "Pending verification" ||
+    astrologer.status === "Suspended";
+
+  function handleViewDetails() {
+    if (astrologer.status === "Pending verification" && onViewApplicantReview) {
+      onViewApplicantReview(astrologer);
+      return;
+    }
+    onSelect(astrologer);
+  }
 
   return (
     <article className="astrologer-card">
@@ -57,13 +74,25 @@ export default function AstrologerCard({
             {astrologer.status}
           </span>
 
-          {astrologer.status === "Active" && (
+          {showViewDetails && (
             <button
               type="button"
               className="view-details-button"
-              onClick={() => onSelect(astrologer)}
+              disabled={isUpdating}
+              onClick={handleViewDetails}
             >
               View details
+            </button>
+          )}
+
+          {astrologer.status === "Suspended" && onReinstate && (
+            <button
+              type="button"
+              className="return-service-button"
+              disabled={isUpdating}
+              onClick={() => onReinstate(astrologer)}
+            >
+              Return to service
             </button>
           )}
         </div>

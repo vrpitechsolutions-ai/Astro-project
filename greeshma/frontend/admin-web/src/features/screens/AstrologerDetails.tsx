@@ -76,6 +76,10 @@ export default function AstrologerDetails({
       if (!persistUpdate({ status: "Suspended" })) return;
       setStatus("Suspended");
       notify("Astrologer suspended!");
+    } else if (modal === "reinstate") {
+      if (!persistUpdate({ status: "Active", rejectionReason: null })) return;
+      setStatus("Active");
+      notify("Astrologer returned to service!");
     }
 
     setModal("");
@@ -103,8 +107,7 @@ export default function AstrologerDetails({
               aria-label="Back to Astrologers"
               onClick={() => onNavigate("astrologers")}
             >
-              <ArrowLeft size={17} aria-hidden="true" />
-              <span>Back</span>
+              <ArrowLeft size={19} aria-hidden="true" />
             </button>
             <div className="header-context">
               <div className="header-breadcrumb">
@@ -261,14 +264,23 @@ export default function AstrologerDetails({
               >
                 Edit payout slab
               </button>
-              <button
-                type="button"
-                className="astrologer-action-btn astrologer-action-btn--danger"
-                disabled={status === "Suspended"}
-                onClick={() => setModal("suspend")}
-              >
-                {status === "Suspended" ? "Suspended" : "Suspend account"}
-              </button>
+              {status === "Suspended" ? (
+                <button
+                  type="button"
+                  className="astrologer-action-btn astrologer-action-btn--reinstate"
+                  onClick={() => setModal("reinstate")}
+                >
+                  Return to service
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="astrologer-action-btn astrologer-action-btn--danger"
+                  onClick={() => setModal("suspend")}
+                >
+                  Suspend account
+                </button>
+              )}
               <button
                 type="button"
                 className="astrologer-recording-btn"
@@ -343,6 +355,16 @@ export default function AstrologerDetails({
                 <p>Are you sure you want to suspend this astrologer?</p>
                 <button type="button" className="modal-danger" onClick={saveAction}>
                   Confirm Suspend
+                </button>
+              </>
+            )}
+
+            {modal === "reinstate" && (
+              <>
+                <h2>Return Astrologer to Service</h2>
+                <p>Are you sure you want to return {astrologer.name} back to active service?</p>
+                <button type="button" className="modal-primary" onClick={saveAction}>
+                  Confirm Return to Service
                 </button>
               </>
             )}

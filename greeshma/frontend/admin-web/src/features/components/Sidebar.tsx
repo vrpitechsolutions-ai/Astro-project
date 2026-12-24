@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavTab } from '../../data/mockData';
 import {
   BellIcon,
@@ -8,7 +9,7 @@ import {
   RankingsIcon,
   StarIcon,
 } from './Icons';
-import { FileText, Settings, UserCheck, UsersRound } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText, Settings, UserCheck, UsersRound } from 'lucide-react';
 
 interface SidebarProps {
   liveCount: number;
@@ -37,6 +38,44 @@ export function Sidebar({
   activeTab,
   onNavigate,
 }: SidebarProps) {
+  const navRef = useRef<HTMLElement | null>(null);
+  const [canScrollUp, setCanScrollUp] = useState(false);
+  const [canScrollDown, setCanScrollDown] = useState(false);
+
+  const syncScrollState = useCallback(() => {
+    const navElement = navRef.current;
+    if (!navElement) return;
+    const maxScrollTop = Math.max(0, navElement.scrollHeight - navElement.clientHeight);
+    setCanScrollUp(navElement.scrollTop > 2);
+    setCanScrollDown(maxScrollTop > 2 && navElement.scrollTop < maxScrollTop - 2);
+  }, []);
+
+  useEffect(() => {
+    syncScrollState();
+    window.addEventListener('resize', syncScrollState);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && navRef.current) {
+      observer = new ResizeObserver(syncScrollState);
+      observer.observe(navRef.current);
+    }
+
+    return () => {
+      window.removeEventListener('resize', syncScrollState);
+      observer?.disconnect();
+    };
+  }, [syncScrollState]);
+
+  const scrollNavBy = (delta: number) => {
+    const navElement = navRef.current;
+    if (!navElement) return;
+    if (typeof navElement.scrollBy === 'function') {
+      navElement.scrollBy({ top: delta, behavior: 'smooth' });
+    } else {
+      navElement.scrollTop += delta;
+    }
+  };
+
   const renderNavItem = (item: { id: NavTab; label: string }) => {
     const active = item.id === activeTab;
     const navigable = Boolean(onNavigate);
@@ -98,9 +137,38 @@ export function Sidebar({
           </div>
         </div>
 
-        <div>
-          <div className="sidebar-section-label">ADMIN</div>
-          <nav className="sidebar-nav" aria-label="Primary navigation">
+        <div className="sidebar-nav-section">
+          <div className="sidebar-section-header">
+            <div className="sidebar-section-label">ADMIN</div>
+            <div className="sidebar-scroll-buttons" aria-label="Sidebar scroll controls">
+              <button
+                type="button"
+                className="sidebar-scroll-btn"
+                aria-label="Scroll sidebar up"
+                title="Scroll up"
+                disabled={!canScrollUp}
+                onClick={() => scrollNavBy(-140)}
+              >
+                <ChevronUp size={14} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="sidebar-scroll-btn"
+                aria-label="Scroll sidebar down"
+                title="Scroll down"
+                disabled={!canScrollDown}
+                onClick={() => scrollNavBy(140)}
+              >
+                <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <nav
+            ref={navRef}
+            className="sidebar-nav"
+            aria-label="Primary navigation"
+            onScroll={syncScrollState}
+          >
             {NAV_ITEMS.map(renderNavItem)}
           </nav>
         </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import type { UserProfile } from '../../data/mockData';
 import { AdminProfileControl } from '../components/AdminProfileControl';
-import '../../styles/userDetails.css';
 import '../../styles/userList.css';
 
 type UserFilter = 'all' | 'new' | 'low-balance' | 'special';
@@ -10,6 +10,7 @@ type Props = {
   users: UserProfile[];
   onLogout: () => void;
   onViewUser: (user: UserProfile) => void;
+  onBack?: () => void;
 };
 
 const filters: { label: string; value: UserFilter }[] = [
@@ -19,7 +20,12 @@ const filters: { label: string; value: UserFilter }[] = [
   { label: 'Special (video access)', value: 'special' },
 ];
 
-export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
+export default function UserListScreen({
+  users,
+  onLogout,
+  onViewUser,
+  onBack,
+}: Props) {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] =
     useState<UserFilter>('all');
@@ -47,25 +53,40 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
   ];
 
   return (
-    <>
-      <section className="users-page" aria-labelledby="users-page-title">
-        <header className="user-header users-page-header">
-          <div className="users-page-heading">
-            <div className="users-breadcrumb">
+    <section className="users-screen" aria-labelledby="users-page-title">
+      <header className="top-header">
+        <div className="user-header-left">
+          {onBack && (
+            <button
+              type="button"
+              className="user-back-button"
+              aria-label="Back to dashboard"
+              onClick={onBack}
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </button>
+          )}
+          <div className="header-context">
+            <div className="header-breadcrumb">
               <span>AstroConnect</span>
               <span aria-hidden="true">/</span>
               <span>Users</span>
             </div>
-            <h1 id="users-page-title">User List</h1>
+            <h1 id="users-page-title" className="header-page-title">
+              User List
+            </h1>
           </div>
-          <div className="users-header-actions">
-            <div className="live-pill-btn tabular-nums">
-              <span className="live-dot live-dot--pulse" aria-hidden="true" />
-              <span>86 live calls</span>
-            </div>
-            <AdminProfileControl onLogout={onLogout} />
+        </div>
+        <div className="header-actions">
+          <div className="live-pill-btn tabular-nums">
+            <span className="live-dot live-dot--pulse" aria-hidden="true" />
+            <span>86 live calls</span>
           </div>
-        </header>
+          <AdminProfileControl onLogout={onLogout} />
+        </div>
+      </header>
+
+      <div className="users-page">
 
         <section className="users-summary-grid" aria-label="User summary">
           {userSummary.map(({ label, value }) => (
@@ -151,7 +172,7 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
             No users match your search.
           </p>
         )}
-      </section>
+      </div>
 
       {/* ADD USER BUTTON */}
 
@@ -166,6 +187,6 @@ export default function UserListScreen({ users, onLogout, onViewUser }: Props) {
         <span aria-hidden="true">+</span>
         <span>Add user</span>
       </button>
-    </>
+    </section>
   );
 }

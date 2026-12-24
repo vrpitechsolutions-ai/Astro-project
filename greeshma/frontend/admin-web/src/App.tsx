@@ -31,6 +31,7 @@ export function App({ onLogout }: { onLogout: () => void }) {
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(USER_PROFILES[0] ?? null);
   const [selectedAstrologer, setSelectedAstrologer] = useState<Astrologer | null>(null);
+  const [selectedApplicantId, setSelectedApplicantId] = useState<string>('APP-1024');
 
   const navigate = (tab: NavTab) => {
     if (tab === 'dashboard') {
@@ -71,6 +72,11 @@ export function App({ onLogout }: { onLogout: () => void }) {
     setScreen('astrologer-details');
   };
 
+  const openApplicantReview = (applicantId: string) => {
+    setSelectedApplicantId(applicantId);
+    setScreen('applicant-review');
+  };
+
   if (screen === 'user-details' && selectedUser) {
     return (
       <Suspense fallback={null}>
@@ -109,6 +115,7 @@ export function App({ onLogout }: { onLogout: () => void }) {
           <Astrologers
             onLogout={onLogout}
             onSelectAstrologer={showAstrologerDetails}
+            onOpenApplicantReview={openApplicantReview}
           />
         </div>
       </div>
@@ -125,9 +132,8 @@ export function App({ onLogout }: { onLogout: () => void }) {
           onNavigate={navigate}
         />
         <div className="web-workspace">
-          {/* TODO: pass the applicant chosen on the Astrologers screen instead of the mock id. */}
           <ApplicantReviewPage
-            applicantId="APP-1024"
+            applicantId={selectedApplicantId}
             sidebarWidth={0}
             onBack={() => setScreen('astrologers')}
             onLogout={onLogout}
@@ -163,6 +169,7 @@ const screenContent = screen === 'finance'
             ? (
               <UserListScreen
                 users={USER_PROFILES}
+                onBack={() => setScreen('dashboard')}
                 onLogout={onLogout}
                 onViewUser={showUserDetails}
               />

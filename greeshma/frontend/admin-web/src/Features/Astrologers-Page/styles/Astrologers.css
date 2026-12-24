@@ -434,9 +434,35 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.astrologers-page .view-details-button:hover {
+.astrologers-page .view-details-button:hover:not(:disabled) {
   border-color: var(--gold);
   background: #fffaf0;
+}
+
+.astrologers-page .view-details-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.astrologers-page .return-service-button {
+  border: 1px solid #166534;
+  border-radius: 7px;
+  padding: 5px 11px;
+  background: #ecfdf3;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.astrologers-page .return-service-button:hover:not(:disabled) {
+  background: #dcfce7;
+}
+
+.astrologers-page .return-service-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .astrologers-page .status-badge {
@@ -595,6 +621,75 @@
 
 .astrologers-page .astrologer-modal--review {
   max-width: 520px;
+}
+
+.astrologers-page .astrologer-modal--add {
+  max-width: 560px;
+}
+
+.astrologers-page .add-form-subtitle {
+  margin: -6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6b685f;
+}
+
+.astrologers-page .add-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 14px;
+}
+
+.astrologers-page .add-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.astrologers-page .add-form-field--full {
+  grid-column: 1 / -1;
+}
+
+.astrologers-page .add-form-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.astrologers-page .add-form-required {
+  color: #b42318;
+  margin-left: 2px;
+}
+
+.astrologers-page .astrologer-modal select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 12px;
+  width: 100%;
+  font-size: 14px;
+  color: var(--text);
+  background: #ffffff;
+}
+
+.astrologers-page .astrologer-modal select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.astrologers-page .add-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.astrologers-page .btn-review-redirect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 
 .astrologers-page .modal-header {
