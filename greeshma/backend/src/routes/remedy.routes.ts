@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { PaymentPurpose, QuotationStatus } from '@prisma/client';
 import { prisma } from '../config/database.config';
@@ -26,7 +26,10 @@ async function settings() {
 
 router.get('/free', asyncRoute(async (req, res) => {
   const type = typeof req.query.type === 'string' ? req.query.type : undefined;
-  const items = await prisma.remedy.findMany({ where: { active: true, ...(type ? { type: type as any } : { isFree: true }) }, orderBy: { createdAt: 'asc' } });
+  const items = await prisma.remedy.findMany({
+    where: { active: true, ...(type ? { type: type as any } : { isFree: true }) },
+    orderBy: { createdAt: 'asc' },
+  });
   res.json({ items });
 }));
 

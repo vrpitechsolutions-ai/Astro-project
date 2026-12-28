@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncRoute } from '../lib/http';
 import { userService } from '../services/user.service';
+import { createRealtimeTicket } from '../services/auth.service';
 import { prisma } from '../config/database.config';
 import { envConfig } from '../config/env.config';
 
@@ -28,7 +29,6 @@ configRouter.get('/support', asyncRoute(async (req, res) => {
 
 export const realtimeRouter = Router();
 realtimeRouter.post('/ticket', asyncRoute(async (req, res) => {
-  const { createRealtimeTicket } = await import('../services/auth.service');
   const principal = req.principal;
   if (!principal) return res.status(401).json({ error: 'Missing or invalid authorization token' });
   const ticket = createRealtimeTicket(principal.id, principal.role);

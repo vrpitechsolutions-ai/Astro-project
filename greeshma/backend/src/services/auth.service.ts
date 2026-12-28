@@ -310,6 +310,7 @@ export const authService = {
     }
     const user = await prisma.user.findUnique({ where: { mobile } });
     if (!user || user.deletedAt) throw new HttpError(404, 'User not registered. Signup first.');
+    if (user.status === 'BLOCKED') throw new HttpError(403, 'User account is blocked');
     return createSession(user, 'USER');
   },
 

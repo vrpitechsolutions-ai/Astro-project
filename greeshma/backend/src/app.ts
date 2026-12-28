@@ -5,6 +5,9 @@ import { envConfig } from './config/env.config';
 import routes from './routes';
 import { errorMiddleware } from './middlewares/error.middleware';
 import { apiLimiter } from './middlewares/rate-limit.middleware';
+import { createApp } from './adminApp';
+import { createDashboardRouter } from './adminDashboard'; // new
+import { prisma } from './config/database.config';
 
 export const app = express();
 
@@ -18,6 +21,8 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'astroconnect-backend', env: envConfig.nodeEnv, time: new Date().toISOString() });
 });
 
+app.use(createApp(prisma));   // must be above '/api'
+app.use(createDashboardRouter(prisma));   // new: must also be above '/api'
 app.use('/api', routes);
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(errorMiddleware);
