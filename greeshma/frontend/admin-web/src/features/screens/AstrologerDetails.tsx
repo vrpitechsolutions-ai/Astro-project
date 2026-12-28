@@ -1,20 +1,27 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import { updateStoredAstrologer } from "../Astrologers-Page/services/astrologerService";
+import type { Astrologer } from "../Astrologers-Page/types/astrologer";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the app bundler
 import "../../styles/astrologerDetailsPortal.css";
 
 export default function AstrologerDetails({
+  astrologer,
   onNavigate,
   onLogout,
+  onAstrologerUpdated,
 }: {
+  astrologer: Astrologer;
   onNavigate: (tab: NavTab) => void;
   onLogout: () => void;
+  onAstrologerUpdated?: (updated: Astrologer) => void;
 }) {
-  const [level, setLevel] = useState("Senior");
-  const [status, setStatus] = useState("Active");
+  const [level, setLevel] = useState(astrologer.role || "Senior");
+  const [status, setStatus] = useState(astrologer.status);
   const [payout, setPayout] = useState("28.4");
   const [expanded, setExpanded] = useState("Performance trend");
   const [modal, setModal] = useState("");
@@ -23,16 +30,39 @@ export default function AstrologerDetails({
   const [newLevel, setNewLevel] = useState("Expert");
   const [newPayout, setNewPayout] = useState("28.4");
 
+  useEffect(() => {
+    setLevel(astrologer.role || "Senior");
+    setStatus(astrologer.status);
+  }, [astrologer]);
+  const totalMinutes = astrologer.averageDuration === null
+    ? "–"
+    : Math.round(astrologer.calls * astrologer.averageDuration).toLocaleString("en-IN");
+
   const notify = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 3000);
   };
 
+  const persistUpdate = (patch: Partial<Astrologer>): boolean => {
+    try {
+      const updated = updateStoredAstrologer(astrologer.id, patch);
+      if (updated) {
+        onAstrologerUpdated?.(updated);
+      }
+      return true;
+    } catch {
+      notify("Failed to save astrologer update");
+      return false;
+    }
+  };
+
   const saveAction = () => {
     if (modal === "promote") {
+      if (!persistUpdate({ role: "Expert" })) return;
       setLevel("Expert");
       notify("Promoted successfully!");
     } else if (modal === "level") {
+      if (!persistUpdate({ role: newLevel })) return;
       setLevel(newLevel);
       notify("Level updated successfully!");
     } else if (modal === "payout") {
@@ -43,8 +73,13 @@ export default function AstrologerDetails({
       setPayout(newPayout);
       notify("Payout updated successfully!");
     } else if (modal === "suspend") {
+      if (!persistUpdate({ status: "Suspended" })) return;
       setStatus("Suspended");
       notify("Astrologer suspended!");
+    } else if (modal === "reinstate") {
+      if (!persistUpdate({ status: "Active", rejectionReason: null })) return;
+      setStatus("Active");
+      notify("Astrologer returned to service!");
     }
 
     setModal("");
@@ -65,13 +100,23 @@ export default function AstrologerDetails({
 
       <div className="web-workspace">
         <header className="top-header">
-          <div className="header-context">
-            <div className="header-breadcrumb">
-              <span>AstroConnect</span>
-              <span aria-hidden="true">/</span>
-              <span>Astrologers</span>
+          <div className="astrologer-header-left">
+            <button
+              type="button"
+              className="astrologer-back-btn"
+              aria-label="Back to Astrologers"
+              onClick={() => onNavigate("astrologers")}
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </button>
+            <div className="header-context">
+              <div className="header-breadcrumb">
+                <span>AstroConnect</span>
+                <span aria-hidden="true">/</span>
+                <span>Astrologers</span>
+              </div>
+              <h1 className="header-page-title">Astrologer Details</h1>
             </div>
-            <h1 className="header-page-title">Astrologer Details</h1>
           </div>
           <div className="header-actions">
             <div className="live-pill-btn tabular-nums">
@@ -86,7 +131,7 @@ export default function AstrologerDetails({
           <section className="astrologer-profile-card">
             <div className="astrologer-avatar" aria-hidden="true">👩🏻</div>
             <div className="astrologer-profile-copy">
-              <h1>Pt. Meena Devi</h1>
+              <h1>{astrologer.name}</h1>
               <div className="astrologer-tags">
                 <span className="astrologer-level-tag">{level}</span>
                 <span className={`astrologer-status-tag ${status === "Active" ? "is-active" : "is-inactive"}`}>
@@ -117,11 +162,11 @@ export default function AstrologerDetails({
 
           <section className="astrologer-stats" aria-label="Astrologer performance summary">
             {[
-              ["Calls", "860"],
-              ["Avg min", "8.0"],
-              ["Rating", "⭐ 4.7"],
-              ["Priority", "P3"],
-              ["Minutes", "6,880"],
+              ["Calls", astrologer.calls.toLocaleString("en-IN")],
+              ["Avg min", astrologer.averageDuration === null ? "–" : astrologer.averageDuration.toFixed(1)],
+              ["Rating", astrologer.rating === null ? "–" : `⭐ ${astrologer.rating.toFixed(1)}`],
+              ["Priority", astrologer.priority === null ? "–" : `P${astrologer.priority}`],
+              ["Minutes", totalMinutes],
               ["Payout due", `₹${payout}k`]
             ].map(([name, value]) => (
               <div className="astrologer-stat" key={name}>
@@ -219,14 +264,23 @@ export default function AstrologerDetails({
               >
                 Edit payout slab
               </button>
-              <button
-                type="button"
-                className="astrologer-action-btn astrologer-action-btn--danger"
-                disabled={status === "Suspended"}
-                onClick={() => setModal("suspend")}
-              >
-                {status === "Suspended" ? "Suspended" : "Suspend account"}
-              </button>
+              {status === "Suspended" ? (
+                <button
+                  type="button"
+                  className="astrologer-action-btn astrologer-action-btn--reinstate"
+                  onClick={() => setModal("reinstate")}
+                >
+                  Return to service
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="astrologer-action-btn astrologer-action-btn--danger"
+                  onClick={() => setModal("suspend")}
+                >
+                  Suspend account
+                </button>
+              )}
               <button
                 type="button"
                 className="astrologer-recording-btn"
@@ -253,7 +307,7 @@ export default function AstrologerDetails({
             {modal === "promote" && (
               <>
                 <h2>Promote Astrologer</h2>
-                <p>Promote Pt. Meena Devi to Expert level?</p>
+                <p>Promote {astrologer.name} to Expert level?</p>
                 <button type="button" className="modal-primary" onClick={saveAction}>
                   Confirm Promotion
                 </button>
@@ -301,6 +355,16 @@ export default function AstrologerDetails({
                 <p>Are you sure you want to suspend this astrologer?</p>
                 <button type="button" className="modal-danger" onClick={saveAction}>
                   Confirm Suspend
+                </button>
+              </>
+            )}
+
+            {modal === "reinstate" && (
+              <>
+                <h2>Return Astrologer to Service</h2>
+                <p>Are you sure you want to return {astrologer.name} back to active service?</p>
+                <button type="button" className="modal-primary" onClick={saveAction}>
+                  Confirm Return to Service
                 </button>
               </>
             )}

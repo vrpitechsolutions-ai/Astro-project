@@ -34,7 +34,14 @@ export async function loadPrincipal(id: string, role: Role): Promise<PrincipalCo
 export async function requirePrincipal(id: string, role: Role): Promise<PrincipalContext> {
   const context = await loadPrincipal(id, role);
   if (!context) throw new HttpError(401, 'Principal not found');
+  assertPrincipalActive(context.principal);
   return context;
+}
+
+export function assertPrincipalActive(principal: Principal) {
+  if (principal.role === 'USER' && principal.status === 'BLOCKED') {
+    throw new HttpError(403, 'User account is blocked');
+  }
 }
 
 export function assertConsultationAccess(consultation: { userId: string; astrologerId: string }, principal: Principal) {

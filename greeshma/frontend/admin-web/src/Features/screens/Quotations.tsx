@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FileDown } from 'lucide-react';
 import { AdminProfileControl } from '../components/AdminProfileControl';
+import { downloadPdf, type PdfReportOptions } from '../../utils/pdf';
 import '../../styles/quotationSettings.css';
 
 type QuotationStatus = 'Sent on WhatsApp' | 'Paid' | 'Pending';
-type Quotation = {
+export type Quotation = {
   id: string;
   remedy: string;
   astrologer: string;
@@ -44,6 +45,40 @@ const filters = ['All', 'Sent on WhatsApp', 'Paid', 'Pending'] as const;
 type QuotationFilter = (typeof filters)[number];
 
 const formatAmount = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+const formatPdfAmount = (amount: number) => `INR ${amount.toLocaleString('en-IN')}`;
+
+export function buildQuotationPdfOptions(quotation: Quotation): PdfReportOptions {
+  const formattedAmount = formatPdfAmount(quotation.amount);
+
+  return {
+    title: `Quotation ${quotation.id}`,
+    subtitle: 'Remedy Quotation Statement',
+    summary: [
+      { label: 'Quotation ID', value: quotation.id },
+      { label: 'Amount', value: formattedAmount },
+      { label: 'Status', value: quotation.status },
+    ],
+    columns: [
+      { header: 'Quotation', widthRatio: 1.0 },
+      { header: 'Remedy', widthRatio: 1.6 },
+      { header: 'Astrologer', widthRatio: 1.5 },
+      { header: 'Customer', widthRatio: 1.3 },
+      { header: 'Status', widthRatio: 1.4 },
+      { header: 'Amount', widthRatio: 1.1, align: 'right' },
+    ],
+    rows: [
+      [
+        quotation.id,
+        quotation.remedy,
+        quotation.astrologer,
+        quotation.customer,
+        quotation.status,
+        formattedAmount,
+      ],
+    ],
+    totalsRow: ['Total', '', '', '', '', formattedAmount],
+  };
+}
 
 export default function Quotations({
   onBack,
@@ -54,6 +89,7 @@ export default function Quotations({
 }) {
   const [filter, setFilter] = useState<QuotationFilter>('All');
   const [quotations, setQuotations] = useState(initialQuotations);
+  const [notice, setNotice] = useState('');
   const visibleQuotations = quotations.filter((quotation) => (
     filter === 'All' || quotation.status === filter
   ));
@@ -65,6 +101,11 @@ export default function Quotations({
     setQuotations((current) => current.map((quotation) => (
       quotation.id === quotationId ? { ...quotation, status: 'Paid' } : quotation
     )));
+  };
+
+  const downloadQuotationPdf = (quotation: Quotation) => {
+    downloadPdf(`quotation-${quotation.id}.pdf`, buildQuotationPdfOptions(quotation));
+    setNotice(`Downloaded PDF for ${quotation.id}.`);
   };
 
   return (
@@ -123,6 +164,12 @@ export default function Quotations({
           ))}
         </div>
 
+        {notice && (
+          <p className="quotation-notice" role="status" aria-live="polite">
+            {notice}
+          </p>
+        )}
+
         <section className="quotation-table-card" aria-label="Quotation records">
           <div className="quotation-table-heading">
             <div>
@@ -141,6 +188,7 @@ export default function Quotations({
                     <th scope="col">Customer</th>
                     <th scope="col">Amount</th>
                     <th scope="col">Status</th>
+                    <th scope="col" className="quotation-pdf-header">PDF</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -170,6 +218,18 @@ export default function Quotations({
                           </span>
                         )}
                       </td>
+                      <td className="quotation-pdf-cell">
+                        <button
+                          type="button"
+                          className="quotation-pdf-button"
+                          onClick={() => downloadQuotationPdf(quotation)}
+                          aria-label={`Download PDF for ${quotation.id}`}
+                          title={`Download ${quotation.id} PDF`}
+                        >
+                          <FileDown size={14} aria-hidden="true" />
+                          <span>PDF</span>
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -193,23 +253,35 @@ export default function Quotations({
               </div>
               <div className="quotation-card-bottom">
                 <p>{quotation.astrologer} <span aria-hidden="true">→</span> {quotation.customer}</p>
-                {quotation.status === 'Pending' ? (
+                <div className="quotation-card-actions">
+                  {quotation.status === 'Pending' ? (
+                    <button
+                      className="quotation-status quotation-status--pending quotation-status-button"
+                      onClick={() => markAsPaid(quotation.id)}
+                      type="button"
+                      aria-label={`Mark ${quotation.id} as paid`}
+                    >
+                      Pending
+                    </button>
+                  ) : (
+                    <span className={`quotation-status ${quotation.status === 'Paid'
+                      ? 'quotation-status--paid'
+                      : 'quotation-status--sent'}`}
+                    >
+                      {quotation.status}
+                    </span>
+                  )}
                   <button
-                    className="quotation-status quotation-status--pending quotation-status-button"
-                    onClick={() => markAsPaid(quotation.id)}
                     type="button"
-                    aria-label={`Mark ${quotation.id} as paid`}
+                    className="quotation-pdf-button"
+                    onClick={() => downloadQuotationPdf(quotation)}
+                    aria-label={`Download PDF for ${quotation.id}`}
+                    title={`Download ${quotation.id} PDF`}
                   >
-                    Pending
+                    <FileDown size={14} aria-hidden="true" />
+                    <span>PDF</span>
                   </button>
-                ) : (
-                  <span className={`quotation-status ${quotation.status === 'Paid'
-                    ? 'quotation-status--paid'
-                    : 'quotation-status--sent'}`}
-                  >
-                    {quotation.status}
-                  </span>
-                )}
+                </div>
               </div>
             </article>
           ))}

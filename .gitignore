@@ -12,3 +12,4 @@ android/.gradle/
 # Environment variables
 .env
 .env.local
+src/generated/prisma/

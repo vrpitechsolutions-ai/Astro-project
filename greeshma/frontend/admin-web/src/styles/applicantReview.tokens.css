@@ -99,33 +99,36 @@
 
 @media (min-width: 1024px) {
   .applicant-review {
-    --ar-text-body: 16px;
-    --ar-line-body: 24px;
-    --ar-text-small: 14px;
-    --ar-line-small: 20px;
-    --ar-text-heading: 20px;
-    --ar-line-heading: 28px;
+    --ar-text-body: 14px;
+    --ar-line-body: 20px;
+    --ar-text-small: 12px;
+    --ar-line-small: 16px;
+    --ar-text-heading: 18px;
+    --ar-line-heading: 24px;
 
-    --ar-header-height: 72px;
-    --ar-page-pad-y: 24px;
-    --ar-page-pad-x: 24px;
-    --ar-gap: 24px;
-    --ar-card-pad: 24px;
-    --ar-card-gap: 16px;
-    --ar-inset-pad: 16px;
-    --ar-actions-gap: 16px;
+    --ar-header-height: 64px;
+    --ar-header-pad-y: 8px;
+    --ar-page-pad-y: 16px;
+    --ar-page-pad-x: 20px;
+    --ar-gap: 16px;
+    --ar-card-pad: 16px;
+    --ar-card-gap: 12px;
+    --ar-inset-pad: 12px;
+    --ar-actions-gap: 12px;
 
-    --ar-avatar-size: 64px;
-    --ar-doc-tile: 72px;
-    --ar-btn-main: 52px;
-    --ar-btn-reason: 52px;
-    --ar-btn-doc: 44px;
-    --ar-select-height: 54px;
-    --ar-step-circle: 32px;
+    --ar-avatar-size: 48px;
+    --ar-doc-tile: 56px;
+    --ar-btn-main: 44px;
+    --ar-btn-reason: 44px;
+    --ar-btn-doc: 36px;
+    --ar-select-height: 44px;
+    --ar-step-circle: 24px;
 
-    --ar-icon-doc: 28px;
-    --ar-icon-btn: 18px;
-    --ar-icon-step: 20px;
-    --ar-icon-chevron: 24px;
+    --ar-icon-doc: 24px;
+    --ar-icon-btn: 16px;
+    --ar-icon-step: 16px;
+    --ar-icon-chevron: 22px;
+
+    --ar-side-panel: clamp(320px, 27vw, 400px);
   }
 }

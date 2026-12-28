@@ -96,17 +96,22 @@ export function useApplicantReview(applicantId: string) {
     [isDecided, isSubmitting],
   )
 
-  async function submitDecision(request: () => Promise<Applicant>, buildMessage: (updated: Applicant) => string) {
+  async function submitDecision(
+    request: () => Promise<Applicant>,
+    buildMessage: (updated: Applicant) => string,
+  ): Promise<boolean> {
     setIsSubmitting(true)
     setActionError(null)
     setSuccessMessage(null)
     try {
       const updated = await request()
-      if (!isMounted.current) return
+      if (!isMounted.current) return false
       setApplicant(updated)
       setSuccessMessage(buildMessage(updated))
+      return true
     } catch (error) {
       if (isMounted.current) setActionError(errorMessage(error))
+      return false
     } finally {
       if (isMounted.current) setIsSubmitting(false)
     }
@@ -151,11 +156,16 @@ export function useApplicantReview(applicantId: string) {
     )
   }
 
-  function askForMoreInfo() {
-    if (!applicant || isDecided || isSubmitting) return
-    void submitDecision(
-      () => requestMoreInfo(applicant.id),
-      (updated) => `More information was requested from ${updated.name}.`,
+  async function askForMoreInfo(message: string): Promise<boolean> {
+    if (!applicant || isDecided || isSubmitting) return false
+    const trimmed = message.trim()
+    if (!trimmed) {
+      setActionError('Enter a message before sending the request.')
+      return false
+    }
+    return submitDecision(
+      () => requestMoreInfo(applicant.id, trimmed),
+      (updated) => `Message sent to ${updated.name}: "${updated.infoRequestMessage ?? trimmed}"`,
     )
   }
 

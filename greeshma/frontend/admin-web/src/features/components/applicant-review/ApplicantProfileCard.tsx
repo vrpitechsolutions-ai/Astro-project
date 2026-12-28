@@ -37,6 +37,13 @@ export function ApplicantProfileCard({ applicant }: ApplicantProfileCardProps) {
           </div>
         ))}
       </dl>
+
+      {applicant.infoRequestMessage && (
+        <div className="ar-profile__info-note" role="status">
+          <span className="ar-profile__info-note-label">Requested info message sent:</span>
+          <p className="ar-profile__info-note-text">{applicant.infoRequestMessage}</p>
+        </div>
+      )}
     </Card>
   )
 }
