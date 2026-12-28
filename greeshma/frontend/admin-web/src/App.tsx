@@ -1,23 +1,23 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { adminApi } from './api/adminApi';
 import type { NavTab, UserProfile } from './data/mockData';
-import { AdminDashboard } from './features/screens/AdminDashboard';
-import Finance from './features/screens/Finance';
-import Livecalls from './features/screens/Livecalls';
+import { AdminDashboard } from './Features/screens/AdminDashboard';
+import Finance from './Features/screens/Finance';
+import Livecalls from './Features/screens/Livecalls';
 
-import Ranking from './features/screens/Ranking';
-import Quotations from './features/screens/Quotations';
-import PlatformSettings from './features/screens/PlatformSettings';
-import UserListScreen from './features/screens/Userlist';
-import Astrologers from './features/Astrologers-Page/Screens/Astrologers';
-import type { Astrologer } from './features/Astrologers-Page/types/astrologer';
-import { ApplicantReviewPage } from './features/screens/ApplicantReviewPage';
-import { Sidebar } from './features/components/Sidebar';
+import Ranking from './Features/screens/Ranking';
+import Quotations from './Features/screens/Quotations';
+import PlatformSettings from './Features/screens/PlatformSettings';
+import UserListScreen from './Features/screens/Userlist';
+import Astrologers from './Features/Astrologers-Page/Screens/Astrologers';
+import type { Astrologer } from './Features/Astrologers-Page/types/astrologer';
+import { ApplicantReviewPage } from './Features/screens/ApplicantReviewPage';
+import { Sidebar } from './Features/components/Sidebar';
 
-const Level = lazy(() => import('./features/screens/Level'));
-const AstrologerAlert = lazy(() => import('./features/screens/Astrologeralert'));
-const AstrologerDetails = lazy(() => import('./features/screens/AstrologerDetails'));
-const UserDetailScreen = lazy(() => import('./features/screens/Userdetails'));
+const Level = lazy(() => import('./Features/screens/Level'));
+const AstrologerAlert = lazy(() => import('./Features/screens/Astrologeralert'));
+const AstrologerDetails = lazy(() => import('./Features/screens/AstrologerDetails'));
+const UserDetailScreen = lazy(() => import('./Features/screens/Userdetails'));
 
 type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'astrologer-details' | 'applicant-review' | 'users' | 'user-details' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
