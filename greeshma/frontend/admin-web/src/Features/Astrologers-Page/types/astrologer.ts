@@ -12,6 +12,7 @@ export type AstrologerSortOption =
 
 export interface Astrologer {
   id: number;
+  backendId?: string;
   name: string;
   role: string;
   priority: number | null;
@@ -28,14 +29,12 @@ export interface Astrologer {
 }
 
 export interface NewAstrologerInput {
+  mobile: string;
+  email?: string;
   name: string;
-  role: string;
-  specialty: string;
+  specialities: string[];
   experienceYears: number;
-  city: string;
   languages: string[];
-  idDocumentName: string;
-  certificateDocumentName: string;
 }
 
 export interface CreatedAstrologerResult {

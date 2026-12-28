@@ -50,6 +50,20 @@ function buildRoundedPolyline(points: Coord[], cornerRadius = 10): string {
 export function RevenueChartCard({ data, totalLabel }: RevenueChartCardProps) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
+  if (data.length === 0) {
+    return (
+      <section className="surface-card" aria-label="Revenue overview">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Revenue (7 days)</h2>
+            <p className="card-subtitle">No backend revenue history is available.</p>
+          </div>
+          <span className="revenue-total-label tabular-nums">{totalLabel}</span>
+        </div>
+      </section>
+    );
+  }
+
   const width = 640;
   const height = 190;
   const padLeft = 48;

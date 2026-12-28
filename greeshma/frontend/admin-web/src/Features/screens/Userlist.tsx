@@ -8,8 +8,10 @@ type UserFilter = 'all' | 'new' | 'low-balance' | 'special';
 
 type Props = {
   users: UserProfile[];
+  liveCount: number;
   onLogout: () => void;
   onViewUser: (user: UserProfile) => void;
+  onAddUser: (input: { name: string; mobile: string; city?: string }) => Promise<void>;
   onBack?: () => void;
 };
 
@@ -22,13 +24,21 @@ const filters: { label: string; value: UserFilter }[] = [
 
 export default function UserListScreen({
   users,
+  liveCount,
   onLogout,
   onViewUser,
+  onAddUser,
   onBack,
 }: Props) {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] =
     useState<UserFilter>('all');
+  const [showAddUser, setShowAddUser] = useState(false);
+  const [name, setName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [city, setCity] = useState('');
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -80,7 +90,7 @@ export default function UserListScreen({
         <div className="header-actions">
           <div className="live-pill-btn tabular-nums">
             <span className="live-dot live-dot--pulse" aria-hidden="true" />
-            <span>86 live calls</span>
+            <span>{liveCount} live calls</span>
           </div>
           <AdminProfileControl onLogout={onLogout} />
         </div>
@@ -180,13 +190,50 @@ export default function UserListScreen({
         className="add-user-button"
         type="button"
         aria-label="Add user"
-        onClick={() => {
-          alert('Add user functionality coming soon!');
-        }}
+        onClick={() => setShowAddUser(true)}
       >
         <span aria-hidden="true">+</span>
         <span>Add user</span>
       </button>
+
+      {showAddUser && (
+        <div className="modal-overlay" role="presentation">
+          <form
+            className="edit-modal"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setFormError('');
+              setSubmitting(true);
+              try {
+                await onAddUser({ name, mobile, city });
+                setShowAddUser(false);
+                setName('');
+                setMobile('');
+                setCity('');
+              } catch (err) {
+                setFormError(err instanceof Error ? err.message : 'Unable to add user.');
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+          >
+            <h2>Add user</h2>
+            <label htmlFor="new-user-name">Name</label>
+            <input id="new-user-name" value={name} onChange={(event) => setName(event.target.value)} required />
+            <label htmlFor="new-user-mobile">Mobile</label>
+            <input id="new-user-mobile" value={mobile} onChange={(event) => setMobile(event.target.value)} required />
+            <label htmlFor="new-user-city">City</label>
+            <input id="new-user-city" value={city} onChange={(event) => setCity(event.target.value)} />
+            {formError && <p role="alert">{formError}</p>}
+            <div className="modal-actions">
+              <button type="button" onClick={() => setShowAddUser(false)}>Cancel</button>
+              <button type="submit" disabled={submitting}>
+                {submitting ? 'Adding...' : 'Add user'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 }

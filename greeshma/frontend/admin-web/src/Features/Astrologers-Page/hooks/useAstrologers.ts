@@ -4,7 +4,7 @@ import {
   getAstrologers,
   saveAstrologers,
 } from "../services/astrologerService";
-import { registerApplicant } from "../../api/applicantReview.api";
+import { adminApi } from "../../../api/adminApi";
 
 import type {
   Astrologer,
@@ -250,12 +250,12 @@ export function useAstrologers() {
   );
 
   const runTransition = useCallback(
-    (
+    async (
       astrologerId: number,
       targetStatus: AstrologerStatus,
       successMessage: (updated: Astrologer) => string,
       rejectionReason?: string,
-    ): boolean => {
+    ): Promise<boolean> => {
       if (isUpdatingRef.current) return false;
       isUpdatingRef.current = true;
       setIsUpdating(true);
@@ -274,9 +274,35 @@ export function useAstrologers() {
           return false;
         }
 
+        if (result.updated.backendId) {
+          const backendStatus =
+            targetStatus === "Active"
+              ? "ACTIVE"
+              : targetStatus === "Pending verification"
+                ? "PENDING"
+                : targetStatus === "Rejected"
+                  ? "REJECTED"
+                  : targetStatus === "Inactive"
+                    ? "INACTIVE"
+                    : targetStatus === "Suspended"
+                      ? "INACTIVE"
+                    : "PENDING";
+          await adminApi.updateAstrologerStatus(
+            result.updated.backendId,
+            backendStatus,
+            rejectionReason,
+          );
+        }
         setAstrologers(result.astrologers);
         showNotification("success", successMessage(result.updated));
         return true;
+      } catch (err) {
+        setActionError(
+          err instanceof Error
+            ? err.message
+            : "The backend could not save this update.",
+        );
+        return false;
       } finally {
         isUpdatingRef.current = false;
         setIsUpdating(false);
@@ -318,74 +344,81 @@ export function useAstrologers() {
   );
 
   const addAstrologer = useCallback(
-    (input: NewAstrologerInput): CreatedAstrologerResult | null => {
+    async (input: NewAstrologerInput): Promise<CreatedAstrologerResult | null> => {
       if (isUpdatingRef.current) return null;
+      isUpdatingRef.current = true;
+      setIsUpdating(true);
+      setActionError("");
 
       const trimmedName = input.name.trim();
-      const trimmedRole = input.role.trim() || "Associate";
-      const trimmedSpecialty = input.specialty.trim();
-      const trimmedCity = input.city.trim();
-      const trimmedIdDoc = input.idDocumentName.trim();
-      const trimmedCertDoc = input.certificateDocumentName.trim();
+      const trimmedMobile = input.mobile.trim();
+      const trimmedEmail = input.email?.trim();
+      const trimmedSpecialities = input.specialities
+        .map((speciality) => speciality.trim())
+        .filter(Boolean);
       const cleanedLanguages = input.languages
         .map((lang) => lang.trim().toUpperCase())
         .filter(Boolean);
 
       if (
         !trimmedName ||
-        !trimmedSpecialty ||
-        !trimmedCity ||
-        !trimmedIdDoc ||
-        !trimmedCertDoc ||
+        !trimmedMobile ||
+        !trimmedSpecialities.length ||
         cleanedLanguages.length === 0 ||
         !Number.isFinite(input.experienceYears) ||
         input.experienceYears < 0
       ) {
+        isUpdatingRef.current = false;
+        setIsUpdating(false);
         return null;
       }
 
-      const nextId =
-        astrologers.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
+      try {
+        const result = await adminApi.applyAstrologer({
+          mobile: trimmedMobile,
+          name: trimmedName,
+          email: trimmedEmail,
+          experienceYears: input.experienceYears,
+          languages: cleanedLanguages,
+          specialities: trimmedSpecialities,
+        });
+        const backendId = String(result.astrologer.id ?? "");
+        const nextId =
+          astrologers.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
+        const newAstrologer: Astrologer = {
+          id: nextId,
+          backendId,
+          name: trimmedName,
+          role: "ASSOCIATE",
+          priority: null,
+          calls: 0,
+          averageDuration: null,
+          rating: null,
+          status: "Pending verification",
+          specialty: trimmedSpecialities.join(", "),
+          experienceYears: input.experienceYears,
+          languages: cleanedLanguages,
+          rejectionReason: null,
+          applicantId: backendId,
+        };
 
-      const registeredApplicant = registerApplicant({
-        astrologerId: nextId,
-        name: trimmedName,
-        role: trimmedRole,
-        speciality: trimmedSpecialty,
-        experienceYears: input.experienceYears,
-        city: trimmedCity,
-        languages: cleanedLanguages,
-        idDocumentName: trimmedIdDoc,
-        certificateDocumentName: trimmedCertDoc,
-      });
-
-      const newAstrologer: Astrologer = {
-        id: nextId,
-        name: trimmedName,
-        role: trimmedRole,
-        priority: null,
-        calls: 0,
-        averageDuration: null,
-        rating: null,
-        status: "Pending verification",
-        specialty: trimmedSpecialty,
-        experienceYears: input.experienceYears,
-        city: trimmedCity,
-        languages: cleanedLanguages,
-        rejectionReason: null,
-        applicantId: registeredApplicant.id,
-      };
-
-      const nextList = [...astrologers, newAstrologer];
-      saveAstrologers(nextList);
-      setAstrologers(nextList);
-      setActiveFilterState("Pending verification");
-      setSearch("");
-      showNotification("success", `${trimmedName} added to Pending verification.`);
-      return {
-        astrologer: newAstrologer,
-        applicantId: registeredApplicant.id,
-      };
+        setAstrologers((current) => [...current, newAstrologer]);
+        setActiveFilterState("Pending verification");
+        setSearch("");
+        showNotification("success", `${trimmedName} added to Pending verification.`);
+        return {
+          astrologer: newAstrologer,
+          applicantId: backendId,
+        };
+      } catch (err) {
+        setActionError(
+          err instanceof Error ? err.message : "Failed to add astrologer.",
+        );
+        return null;
+      } finally {
+        isUpdatingRef.current = false;
+        setIsUpdating(false);
+      }
     },
     [astrologers, showNotification],
   );

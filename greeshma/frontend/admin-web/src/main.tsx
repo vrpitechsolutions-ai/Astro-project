@@ -4,6 +4,7 @@ import './styles/global.css';
 import App from './App.tsx';
 import AdminLogin from './app/AdminLogin';
 import AdminSignup from './app/AdminSignup';
+import { logoutAdmin } from './api/adminApi';
 
 function AdminWeb() {
   const [page, setPage] = useState<'login' | 'signup' | 'dashboard'>(() =>
@@ -13,7 +14,9 @@ function AdminWeb() {
   );
 
   if (page === 'dashboard') {
-    return <App onLogout={() => setPage('login')} />;
+    return <App onLogout={() => {
+      void logoutAdmin().finally(() => setPage('login'));
+    }} />;
   }
 
   return page === 'signup' ? (

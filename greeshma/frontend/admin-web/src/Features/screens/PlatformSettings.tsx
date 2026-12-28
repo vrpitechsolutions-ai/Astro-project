@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, Save } from 'lucide-react';
+import { adminApi } from '../../api/adminApi';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import '../../styles/quotationSettings.css';
 
@@ -18,29 +19,19 @@ type SettingsDraft = {
   [Key in keyof PlatformSettingsValues]: PlatformSettingsValues[Key] | string;
 };
 
-const STORAGE_KEY = 'astroconnect-admin-platform-settings';
-const defaultSettings: PlatformSettingsValues = {
-  baseRatePerMin: 10,
-  gstPercent: 18,
-  astrologerSharePercent: 50,
-  gstInclusive: false,
-  newUserOfferPrice: 5,
-  newUserOfferMinutes: 5,
-  firstCallOffer: '₹10 for 5 min+',
-  lowBalanceWarning: '4:00',
-};
+function requireNumber(value: unknown, field: string): number {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    throw new Error(`Backend settings response is missing ${field}.`);
+  }
+  return number;
+}
 
-function isPlatformSettings(value: unknown): value is PlatformSettingsValues {
-  if (!value || typeof value !== 'object') return false;
-  const settings = value as Partial<PlatformSettingsValues>;
-  return typeof settings.baseRatePerMin === 'number'
-    && typeof settings.gstPercent === 'number'
-    && typeof settings.astrologerSharePercent === 'number'
-    && typeof settings.gstInclusive === 'boolean'
-    && typeof settings.newUserOfferPrice === 'number'
-    && typeof settings.newUserOfferMinutes === 'number'
-    && typeof settings.firstCallOffer === 'string'
-    && typeof settings.lowBalanceWarning === 'string';
+function requireBoolean(value: unknown, field: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new Error(`Backend settings response is missing ${field}.`);
+  }
+  return value;
 }
 
 function settingsFromDraft(draft: SettingsDraft): PlatformSettingsValues {
@@ -108,50 +99,65 @@ function settingsAreEqual(left: PlatformSettingsValues, right: PlatformSettingsV
     .every((key) => left[key] === right[key]);
 }
 
-function loadSettings(): { value: PlatformSettingsValues; warning: string } {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { value: defaultSettings, warning: '' };
-    const parsed: unknown = JSON.parse(stored);
-    return isPlatformSettings(parsed)
-      ? { value: parsed, warning: '' }
-      : { value: defaultSettings, warning: 'Saved settings were invalid; defaults are shown.' };
-  } catch (error) {
-    return {
-      value: defaultSettings,
-      warning: error instanceof Error
-        ? `Unable to load saved settings: ${error.message}`
-        : 'Unable to load saved settings in this browser.',
-    };
-  }
-}
-
 export default function PlatformSettings({
   onBack,
   onLogout,
+  liveCount,
 }: {
   onBack: () => void;
   onLogout: () => void;
+  liveCount: number;
 }) {
-  const [initialSettings] = useState(loadSettings);
-  const [savedSettings, setSavedSettings] = useState(initialSettings.value);
-  const [draft, setDraft] = useState<SettingsDraft>(initialSettings.value);
-  const [notice, setNotice] = useState(initialSettings.warning);
+  const [savedSettings, setSavedSettings] = useState<PlatformSettingsValues | null>(null);
+  const [draft, setDraft] = useState<SettingsDraft | null>(null);
+  const [notice, setNotice] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const raw = await adminApi.settings();
+        if (cancelled) return;
+        const seconds = requireNumber(raw.lowBalanceWarningSeconds, 'lowBalanceWarningSeconds');
+        const settings: PlatformSettingsValues = {
+          baseRatePerMin: requireNumber(raw.baseRatePerMin, 'baseRatePerMin'),
+          gstPercent: requireNumber(raw.gstPercent, 'gstPercent'),
+          astrologerSharePercent: 100 - requireNumber(raw.platformSplitPercent, 'platformSplitPercent'),
+          gstInclusive: requireBoolean(raw.rateIsGstInclusive, 'rateIsGstInclusive'),
+          newUserOfferPrice: requireNumber(raw.newUserOfferPrice, 'newUserOfferPrice'),
+          newUserOfferMinutes: requireNumber(raw.newUserOfferMinutes, 'newUserOfferMinutes'),
+          firstCallOffer: `₹${requireNumber(raw.firstCallGuarantee, 'firstCallGuarantee')} for ${requireNumber(raw.firstCallGuaranteeMinutes, 'firstCallGuaranteeMinutes')} min+`,
+          lowBalanceWarning: `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`,
+        };
+        setSavedSettings(settings);
+        setDraft(settings);
+      } catch (err) {
+        if (!cancelled) {
+          setNotice(err instanceof Error ? err.message : 'Unable to load platform settings.');
+        }
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
 
   const updateDraft = <Key extends keyof SettingsDraft>(key: Key, value: SettingsDraft[Key]) => {
     setNotice('');
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft((current) => current ? ({ ...current, [key]: value }) : current);
   };
 
-  const normalizedDraft = settingsFromDraft(draft);
-  const validationError = isEditing ? validateSettingsDraft(draft) : null;
+  const normalizedDraft = draft ? settingsFromDraft(draft) : null;
+  const validationError = isEditing && draft ? validateSettingsDraft(draft) : null;
   const hasValidChanges = isEditing
+    && savedSettings !== null
+    && normalizedDraft !== null
     && !settingsAreEqual(normalizedDraft, savedSettings)
     && validationError === null;
 
   const toggleEditing = () => {
     setNotice('');
+    if (!savedSettings) return;
     if (isEditing) {
       setDraft(savedSettings);
       setIsEditing(false);
@@ -161,9 +167,9 @@ export default function PlatformSettings({
     setIsEditing(true);
   };
 
-  const saveSettings = (event: FormEvent<HTMLFormElement>) => {
+  const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isEditing) return;
+    if (!isEditing || !draft) return;
     const validationMessage = validateSettingsDraft(draft);
     if (validationMessage) {
       setNotice(validationMessage);
@@ -172,15 +178,39 @@ export default function PlatformSettings({
 
     const nextSettings = settingsFromDraft(draft);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSettings));
+      const [minutes, seconds] = nextSettings.lowBalanceWarning.split(':').map(Number);
+      const firstCallAmountMatch = nextSettings.firstCallOffer.match(/[\d.]+/);
+      if (!firstCallAmountMatch) {
+        throw new Error('First-call offer amount is missing.');
+      }
+      const firstCallAmount = Number(firstCallAmountMatch[0]);
+      await adminApi.updateSettings({
+        baseRatePerMin: nextSettings.baseRatePerMin,
+        gstPercent: nextSettings.gstPercent,
+        platformSplitPercent: 100 - nextSettings.astrologerSharePercent,
+        rateIsGstInclusive: nextSettings.gstInclusive,
+        newUserOfferPrice: nextSettings.newUserOfferPrice,
+        newUserOfferMinutes: nextSettings.newUserOfferMinutes,
+        firstCallGuarantee: firstCallAmount,
+        firstCallGuaranteeMinutes: nextSettings.newUserOfferMinutes,
+        lowBalanceWarningSeconds: minutes * 60 + seconds,
+      });
       setSavedSettings(nextSettings);
       setDraft(nextSettings);
       setIsEditing(false);
-      setNotice('Settings saved on this device.');
-    } catch {
-      setNotice('Unable to save settings in this browser. Check your storage permissions and try again.');
+      setNotice('Settings saved to the backend.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to save settings.');
     }
   };
+
+  if (!savedSettings || !draft) {
+    return (
+      <section className="platform-settings-screen">
+        <p role="status">{notice || 'Loading platform settings...'}</p>
+      </section>
+    );
+  }
 
   return (
     <section className="platform-settings-screen">
@@ -201,7 +231,7 @@ export default function PlatformSettings({
         <div className="quotation-header-actions">
           <div className="live-pill-btn tabular-nums">
             <span className="live-dot live-dot--pulse" aria-hidden="true" />
-            <span>86 live calls</span>
+            <span>{liveCount} live calls</span>
           </div>
           <AdminProfileControl onLogout={onLogout} />
         </div>

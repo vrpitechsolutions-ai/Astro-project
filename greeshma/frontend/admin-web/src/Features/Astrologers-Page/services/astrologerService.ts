@@ -1,7 +1,5 @@
-import { mockAstrologers } from "../data/mockAstrologers";
+import { adminApi } from "../../../api/adminApi";
 import type { Astrologer, AstrologerStatus } from "../types/astrologer";
-
-const STORAGE_KEY = "sentinel_admin_astrologers";
 
 const VALID_STATUSES: ReadonlySet<AstrologerStatus> = new Set([
   "Active",
@@ -30,51 +28,65 @@ function normalizeAstrologers(items: Astrologer[]): Astrologer[] {
   return normalized;
 }
 
-function readStoredAstrologers(): Astrologer[] {
-  const savedAstrologers = localStorage.getItem(STORAGE_KEY);
-
-  if (savedAstrologers !== null) {
-    try {
-      const data = JSON.parse(savedAstrologers);
-
-      if (Array.isArray(data)) {
-        return normalizeAstrologers(data as Astrologer[]);
-      }
-    } catch {
-      console.warn("Invalid saved astrologer data");
-    }
-  }
-
-  return normalizeAstrologers(mockAstrologers);
-}
-
 export async function getAstrologers(): Promise<Astrologer[]> {
-  return readStoredAstrologers();
+  const result = await adminApi.astrologers({ limit: 100 });
+  return normalizeAstrologers(
+    result.items.map((item, index) => {
+      const status = String(item.status ?? "PENDING").toUpperCase();
+      const specialities = Array.isArray(item.specialities)
+        ? item.specialities.map(String)
+        : [];
+      return {
+        id: index + 1,
+        backendId: String(item.id ?? ""),
+        name: String(item.name ?? "Unknown astrologer"),
+        role: String(item.level ?? "ASSOCIATE"),
+        priority:
+          typeof item.priorityScore === "number"
+            ? item.priorityScore
+            : null,
+        calls: Number(item.totalCalls ?? 0),
+        averageDuration:
+          typeof item.avgCallMinutes === "number"
+            ? item.avgCallMinutes
+            : null,
+        rating:
+          typeof item.rating === "number" ? item.rating : null,
+        status:
+          status === "ACTIVE"
+            ? "Active"
+            : status === "PENDING"
+              ? "Pending verification"
+              : status === "REJECTED"
+                ? "Rejected"
+                : status === "INACTIVE"
+                  ? "Inactive"
+                  : "Pending verification",
+        specialty: specialities.join(", "),
+        experienceYears: Number(item.experienceYears ?? 0),
+        city: String(item.city ?? "—"),
+        languages: Array.isArray(item.languages)
+          ? item.languages.map(String)
+          : [],
+        rejectionReason:
+          typeof item.rejectedReason === "string"
+            ? item.rejectedReason
+            : null,
+        applicantId: String(item.id ?? ""),
+      };
+    }),
+  );
 }
 
 export function saveAstrologers(astrologers: Astrologer[]): void {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(normalizeAstrologers(astrologers)),
-  );
+  void astrologers;
 }
 
 export function updateStoredAstrologer(
   astrologerId: number,
   patch: Partial<Astrologer>,
 ): Astrologer | null {
-  const current = readStoredAstrologers();
-  let updatedRecord: Astrologer | null = null;
-
-  const next = current.map((item) => {
-    if (item.id !== astrologerId) return item;
-    updatedRecord = { ...item, ...patch };
-    return updatedRecord;
-  });
-
-  if (updatedRecord) {
-    saveAstrologers(next);
-  }
-
-  return updatedRecord;
+  void astrologerId;
+  void patch;
+  return null;
 }

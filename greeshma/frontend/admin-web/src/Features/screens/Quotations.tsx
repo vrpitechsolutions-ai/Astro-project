@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, FileDown } from 'lucide-react';
+import { adminApi } from '../../api/adminApi';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadPdf, type PdfReportOptions } from '../../utils/pdf';
 import '../../styles/quotationSettings.css';
@@ -7,39 +8,13 @@ import '../../styles/quotationSettings.css';
 type QuotationStatus = 'Sent on WhatsApp' | 'Paid' | 'Pending';
 export type Quotation = {
   id: string;
+  backendId?: string;
   remedy: string;
   astrologer: string;
   customer: string;
   amount: number;
   status: QuotationStatus;
 };
-
-const initialQuotations: Quotation[] = [
-  {
-    id: 'Q-1042',
-    remedy: 'Shani Shanti',
-    astrologer: 'Acharya Ravi',
-    customer: 'Priya S.',
-    amount: 2100,
-    status: 'Sent on WhatsApp',
-  },
-  {
-    id: 'Q-1041',
-    remedy: 'Navagraha',
-    astrologer: 'Pt. Meena Devi',
-    customer: 'Kavya M.',
-    amount: 5100,
-    status: 'Paid',
-  },
-  {
-    id: 'Q-1040',
-    remedy: 'Rudrabhishek',
-    astrologer: 'Guru Sai',
-    customer: 'Anil R.',
-    amount: 3100,
-    status: 'Pending',
-  },
-];
 
 const filters = ['All', 'Sent on WhatsApp', 'Paid', 'Pending'] as const;
 type QuotationFilter = (typeof filters)[number];
@@ -83,13 +58,36 @@ export function buildQuotationPdfOptions(quotation: Quotation): PdfReportOptions
 export default function Quotations({
   onBack,
   onLogout,
+  liveCount,
 }: {
   onBack: () => void;
   onLogout: () => void;
+  liveCount: number;
 }) {
   const [filter, setFilter] = useState<QuotationFilter>('All');
-  const [quotations, setQuotations] = useState(initialQuotations);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const result = await adminApi.quotations();
+        if (!cancelled) {
+          setQuotations(result.data.map(toQuotation));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setNotice(err instanceof Error ? err.message : 'Unable to load quotations.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
   const visibleQuotations = quotations.filter((quotation) => (
     filter === 'All' || quotation.status === filter
   ));
@@ -97,10 +95,17 @@ export default function Quotations({
   const pendingCount = quotations.filter((quotation) => quotation.status === 'Pending').length;
   const sentCount = quotations.filter((quotation) => quotation.status === 'Sent on WhatsApp').length;
 
-  const markAsPaid = (quotationId: string) => {
-    setQuotations((current) => current.map((quotation) => (
-      quotation.id === quotationId ? { ...quotation, status: 'Paid' } : quotation
-    )));
+  const markAsPaid = async (quotationId: string) => {
+    try {
+      const quotation = quotations.find((item) => item.id === quotationId);
+      if (!quotation?.backendId) throw new Error('Quotation backend ID is missing.');
+      await adminApi.updateQuotation(quotation.backendId, 'PAID');
+      setQuotations((current) => current.map((quotation) => (
+        quotation.id === quotationId ? { ...quotation, status: 'Paid' } : quotation
+      )));
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to update quotation.');
+    }
   };
 
   const downloadQuotationPdf = (quotation: Quotation) => {
@@ -127,7 +132,7 @@ export default function Quotations({
         <div className="quotation-header-actions">
           <div className="live-pill-btn tabular-nums">
             <span className="live-dot live-dot--pulse" aria-hidden="true" />
-            <span>86 live calls</span>
+            <span>{liveCount} live calls</span>
           </div>
           <AdminProfileControl onLogout={onLogout} />
         </div>
@@ -169,6 +174,8 @@ export default function Quotations({
             {notice}
           </p>
         )}
+
+        {loading && <p role="status">Loading quotations...</p>}
 
         <section className="quotation-table-card" aria-label="Quotation records">
           <div className="quotation-table-heading">
@@ -289,4 +296,24 @@ export default function Quotations({
       </div>
     </section>
   );
+}
+
+function toQuotation(raw: Record<string, unknown>): Quotation {
+  const status = String(raw.status ?? 'PENDING').toUpperCase();
+  const astrologer = raw.astrologer as { name?: string } | undefined;
+  const user = raw.user as { name?: string } | undefined;
+  return {
+    id: String(raw.quoteCode ?? raw.id ?? ''),
+    backendId: String(raw.id ?? ''),
+    remedy: String(raw.poojaName ?? raw.remedy ?? 'Remedy'),
+    astrologer: String(astrologer?.name ?? raw.astrologerName ?? 'Unknown'),
+    customer: String(user?.name ?? raw.customerName ?? 'Unknown'),
+    amount: Number(raw.amount ?? 0),
+    status:
+      status === 'PAID'
+        ? 'Paid'
+        : status === 'SENT_WHATSAPP'
+          ? 'Sent on WhatsApp'
+          : 'Pending',
+  };
 }

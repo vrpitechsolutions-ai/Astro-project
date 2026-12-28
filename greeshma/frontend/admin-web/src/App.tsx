@@ -1,10 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
-import {
-  RATING_DROP_ASTROLOGERS,
-  USER_PROFILES,
-  type NavTab,
-  type UserProfile,
-} from './data/mockData';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { adminApi } from './api/adminApi';
+import type { NavTab, UserProfile } from './data/mockData';
 import { AdminDashboard } from './features/screens/AdminDashboard';
 import Finance from './features/screens/Finance';
 import Livecalls from './features/screens/Livecalls';
@@ -29,9 +25,48 @@ type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 export function App({ onLogout }: { onLogout: () => void }) {
   const [screen, setScreen] = useState<AppScreen>('monitor');
   const [financeTab, setFinanceTab] = useState<FinanceTab>('Overview');
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(USER_PROFILES[0] ?? null);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedAstrologer, setSelectedAstrologer] = useState<Astrologer | null>(null);
   const [selectedApplicantId, setSelectedApplicantId] = useState<string>('APP-1024');
+  const [liveCount, setLiveCount] = useState(0);
+  const [flaggedCount, setFlaggedCount] = useState(0);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const [userResult, monitor, alerts] = await Promise.all([
+          adminApi.users(),
+          adminApi.liveMonitor(),
+          adminApi.alerts(),
+        ]);
+        if (cancelled) return;
+
+        setUsers(userResult.items.map(toUserProfile));
+        setLiveCount(monitor.totalLiveCalls);
+        setFlaggedCount(alerts.total);
+      } catch (err) {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : 'Failed to load admin data.');
+          setUsers([]);
+          setLiveCount(0);
+          setFlaggedCount(0);
+        }
+      }
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loadError) {
+    return <p role="alert">{loadError}</p>;
+  }
 
   const navigate = (tab: NavTab) => {
     if (tab === 'dashboard') {
@@ -62,9 +97,19 @@ export function App({ onLogout }: { onLogout: () => void }) {
     }
   };
 
-  const showUserDetails = (user: UserProfile) => {
-    setSelectedUser(user);
+  const showUserDetails = async (user: UserProfile) => {
+    try {
+      const detail = await adminApi.user(user.id);
+      setSelectedUser(toUserProfile(detail));
+    } catch {
+      setSelectedUser(user);
+    }
     setScreen('user-details');
+  };
+
+  const addUser = async (input: { name: string; mobile: string; city?: string }) => {
+    const result = await adminApi.createUser(input);
+    setUsers((current) => [toUserProfile(result.data), ...current]);
   };
 
   const showAstrologerDetails = (astrologer: Astrologer) => {
@@ -106,8 +151,8 @@ export function App({ onLogout }: { onLogout: () => void }) {
     return (
       <div className="web-shell">
         <Sidebar
-          liveCount={86}
-          flaggedCount={RATING_DROP_ASTROLOGERS.length}
+          liveCount={liveCount}
+          flaggedCount={flaggedCount}
           activeTab={screen === 'detail-astrologer' ? 'astrologers' : screen}
           onNavigate={navigate}
         />
@@ -126,8 +171,8 @@ export function App({ onLogout }: { onLogout: () => void }) {
     return (
       <div className="web-shell">
         <Sidebar
-          liveCount={86}
-          flaggedCount={RATING_DROP_ASTROLOGERS.length}
+          liveCount={liveCount}
+          flaggedCount={flaggedCount}
           activeTab="applicant-review"
           onNavigate={navigate}
         />
@@ -162,22 +207,59 @@ const screenContent = screen === 'finance'
   )
  
       : screen === 'quotations'
-        ? <Quotations onBack={() => setScreen('dashboard')} onLogout={onLogout} />
+        ? <Quotations onBack={() => setScreen('dashboard')} onLogout={onLogout} liveCount={liveCount} />
         : screen === 'settings'
-          ? <PlatformSettings onBack={() => setScreen('dashboard')} onLogout={onLogout} />
+          ? <PlatformSettings onBack={() => setScreen('dashboard')} onLogout={onLogout} liveCount={liveCount} />
           : screen === 'users' || screen === 'user-details'
             ? (
               <UserListScreen
-                users={USER_PROFILES}
+                users={users}
+                liveCount={liveCount}
                 onBack={() => setScreen('dashboard')}
                 onLogout={onLogout}
                 onViewUser={showUserDetails}
+                onAddUser={addUser}
               />
             )
       : null;
 
   if (screen === 'ranking') {
-    return <Ranking onNavigate={navigate} onLogout={onLogout} />;
+    return <Ranking onNavigate={navigate} onLogout={onLogout} liveCount={liveCount} />;
+  }
+
+  function toUserProfile(raw: Record<string, unknown>): UserProfile {
+    const id = String(raw.id ?? '');
+    const name = String(raw.name ?? raw.mobile ?? 'Unknown user');
+    const balance = Number(raw.walletBalance ?? 0);
+    const status = String(raw.status ?? 'ACTIVE').toUpperCase();
+    const count = raw._count as { consultations?: number } | undefined;
+    const initials = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || 'U';
+
+    return {
+      id,
+      name,
+      city: String(raw.city ?? raw.mobile ?? '—'),
+      calls: Number(count?.consultations ?? raw.calls ?? 0),
+      balance: `₹${balance.toLocaleString('en-IN')}`,
+      status:
+        raw.isSpecialVideo === true
+          ? 'special'
+          : raw.isNewUserOffer === true
+            ? 'new'
+            : status === 'SUSPENDED'
+              ? 'blocked'
+              : balance < 20
+                ? 'low-balance'
+                : 'active',
+      avatar: 'neutral',
+      initials,
+    };
   }
 
   if (screen === 'alerts') {

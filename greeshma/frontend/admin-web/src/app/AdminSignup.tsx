@@ -8,10 +8,10 @@ type AdminSignupProps = {
 
 export default function AdminSignup({ onLogin }: AdminSignupProps) {
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
-
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -20,8 +20,9 @@ export default function AdminSignup({ onLogin }: AdminSignupProps) {
       return;
     }
 
-    setError('');
-    alert('Sign up UI is ready. Backend account creation is not connected yet.');
+    setError(
+      'Account creation is unavailable in the existing backend authentication flow. Use an existing admin account.',
+    );
   };
 
   return (
@@ -46,6 +47,21 @@ export default function AdminSignup({ onLogin }: AdminSignupProps) {
         </p>
 
         <form className="login-form" onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label htmlFor="signup-name">Name</label>
+            <div className="input-wrap">
+              <input
+                id="signup-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="Admin name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+              />
+            </div>
+          </div>
           <div className="form-field">
             <label htmlFor="signup-email">Email</label>
             <div className="input-wrap">

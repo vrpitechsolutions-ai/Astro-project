@@ -20,25 +20,21 @@ interface AstrologersProps {
 }
 
 interface AddAstrologerFormState {
+  mobile: string;
+  email: string;
   name: string;
-  role: "Associate" | "Senior" | "Expert";
   specialty: string;
   experienceYears: string;
-  city: string;
   languages: string;
-  idDocumentName: string;
-  certificateDocumentName: string;
 }
 
 const INITIAL_ADD_FORM_STATE: AddAstrologerFormState = {
+  mobile: "",
+  email: "",
   name: "",
-  role: "Associate",
   specialty: "",
   experienceYears: "",
-  city: "",
   languages: "",
-  idDocumentName: "",
-  certificateDocumentName: "",
 };
 
 type ConfirmAction =
@@ -144,18 +140,21 @@ export default function Astrologers({
     }
   }
 
-  function submitAddAstrologer(redirectToReview: boolean) {
+  async function submitAddAstrologer(redirectToReview: boolean) {
+    const trimmedMobile = addForm.mobile.trim();
+    const trimmedEmail = addForm.email.trim();
     const trimmedName = addForm.name.trim();
     const trimmedSpecialty = addForm.specialty.trim();
-    const trimmedCity = addForm.city.trim();
-    const trimmedIdDoc = addForm.idDocumentName.trim();
-    const trimmedCertDoc = addForm.certificateDocumentName.trim();
     const parsedLanguages = addForm.languages
       .split(",")
       .map((item) => item.trim().toUpperCase())
       .filter(Boolean);
     const parsedExperience = Number(addForm.experienceYears);
 
+    if (!trimmedMobile) {
+      setAddFormError("Please enter the astrologer's mobile number.");
+      return;
+    }
     if (!trimmedName) {
       setAddFormError("Please enter the astrologer's full name.");
       return;
@@ -172,36 +171,17 @@ export default function Astrologers({
       setAddFormError("Please enter valid years of experience (0 or more).");
       return;
     }
-    if (!trimmedCity) {
-      setAddFormError("Please enter the astrologer's city.");
-      return;
-    }
     if (parsedLanguages.length === 0) {
       setAddFormError("Please enter at least one language (e.g. HI, EN).");
       return;
     }
-    if (!trimmedIdDoc) {
-      setAddFormError(
-        "Please provide a Government ID document name or reference.",
-      );
-      return;
-    }
-    if (!trimmedCertDoc) {
-      setAddFormError(
-        "Please provide a qualification certificate document name or reference.",
-      );
-      return;
-    }
-
-    const created = addAstrologer({
+    const created = await addAstrologer({
+      mobile: trimmedMobile,
+      email: trimmedEmail || undefined,
       name: trimmedName,
-      role: addForm.role,
-      specialty: trimmedSpecialty,
+      specialities: [trimmedSpecialty],
       experienceYears: parsedExperience,
-      city: trimmedCity,
       languages: parsedLanguages,
-      idDocumentName: trimmedIdDoc,
-      certificateDocumentName: trimmedCertDoc,
     });
 
     if (!created) {
@@ -215,9 +195,9 @@ export default function Astrologers({
     }
   }
 
-  function handleAddSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleAddSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    submitAddAstrologer(true);
+    await submitAddAstrologer(true);
   }
 
   function handleViewPendingDetails(astrologer: Astrologer) {
@@ -240,17 +220,17 @@ export default function Astrologers({
     setRejectionReason("");
   }
 
-  function handleConfirmSubmit(event?: React.FormEvent<HTMLFormElement>) {
+  async function handleConfirmSubmit(event?: React.FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (!confirmAction || isUpdating) return;
 
     let succeeded = false;
     if (confirmAction.kind === "approve") {
-      succeeded = approveAstrologer(confirmAction.astrologer.id);
+      succeeded = await approveAstrologer(confirmAction.astrologer.id);
     } else if (confirmAction.kind === "reject") {
-      succeeded = rejectAstrologer(confirmAction.astrologer.id, rejectionReason);
+      succeeded = await rejectAstrologer(confirmAction.astrologer.id, rejectionReason);
     } else if (confirmAction.kind === "reinstate") {
-      succeeded = reinstateAstrologer(confirmAction.astrologer.id);
+      succeeded = await reinstateAstrologer(confirmAction.astrologer.id);
     }
 
     if (succeeded) {
@@ -390,6 +370,33 @@ export default function Astrologers({
 
             <div className="add-form-grid">
               <div className="add-form-field">
+                <label htmlFor="new-mobile">
+                  Mobile
+                  <span className="add-form-required" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="new-mobile"
+                  type="tel"
+                  placeholder="e.g. 9876543210"
+                  value={addForm.mobile}
+                  onChange={(e) => updateAddField("mobile", e.target.value)}
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div className="add-form-field">
+                <label htmlFor="new-email">Email</label>
+                <input
+                  id="new-email"
+                  type="email"
+                  placeholder="e.g. meera@example.com"
+                  value={addForm.email}
+                  onChange={(e) => updateAddField("email", e.target.value)}
+                />
+              </div>
+
+              <div className="add-form-field">
                 <label htmlFor="new-name">
                   Full name
                   <span className="add-form-required" aria-hidden="true">*</span>
@@ -401,30 +408,7 @@ export default function Astrologers({
                   value={addForm.name}
                   onChange={(e) => updateAddField("name", e.target.value)}
                   required
-                  autoFocus
                 />
-              </div>
-
-              <div className="add-form-field">
-                <label htmlFor="new-role">
-                  Level
-                  <span className="add-form-required" aria-hidden="true">*</span>
-                </label>
-                <select
-                  id="new-role"
-                  value={addForm.role}
-                  onChange={(e) =>
-                    updateAddField(
-                      "role",
-                      e.target.value as AddAstrologerFormState["role"],
-                    )
-                  }
-                  required
-                >
-                  <option value="Associate">Associate</option>
-                  <option value="Senior">Senior</option>
-                  <option value="Expert">Expert</option>
-                </select>
               </div>
 
               <div className="add-form-field">
@@ -471,21 +455,6 @@ export default function Astrologers({
               </div>
 
               <div className="add-form-field">
-                <label htmlFor="new-city">
-                  City
-                  <span className="add-form-required" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="new-city"
-                  type="text"
-                  placeholder="e.g. Bengaluru"
-                  value={addForm.city}
-                  onChange={(e) => updateAddField("city", e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="add-form-field">
                 <label htmlFor="new-languages">
                   Languages
                   <span className="add-form-required" aria-hidden="true">*</span>
@@ -500,39 +469,6 @@ export default function Astrologers({
                 />
               </div>
 
-              <div className="add-form-field">
-                <label htmlFor="new-id-doc">
-                  Government ID document
-                  <span className="add-form-required" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="new-id-doc"
-                  type="text"
-                  placeholder="e.g. pan_meera_nair.pdf"
-                  value={addForm.idDocumentName}
-                  onChange={(e) =>
-                    updateAddField("idDocumentName", e.target.value)
-                  }
-                  required
-                />
-              </div>
-
-              <div className="add-form-field">
-                <label htmlFor="new-cert-doc">
-                  Qualification certificate
-                  <span className="add-form-required" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="new-cert-doc"
-                  type="text"
-                  placeholder="e.g. cert_jyotish_2022.pdf"
-                  value={addForm.certificateDocumentName}
-                  onChange={(e) =>
-                    updateAddField("certificateDocumentName", e.target.value)
-                  }
-                  required
-                />
-              </div>
             </div>
 
             {addFormError && (
