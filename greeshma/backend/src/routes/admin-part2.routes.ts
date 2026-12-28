@@ -1,4 +1,4 @@
-﻿import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { prisma } from '../config/database.config';
@@ -119,7 +119,7 @@ router.patch('/astrologers/alerts/:id/resolve', async (req: Request, res: Respon
 
     if (adminId) {
       try {
-        try { await prisma.$executeRaw`INSERT INTO "AdminAuditLog" ("id", "adminId", "action", "targetType", "targetId", "metadata", "createdAt") VALUES (${crypto.randomUUID()}, ${adminId}, 'REQUEST_MORE_INFO', 'Astrologer', ${id}, ${JSON.stringify({ message, missingFields: missingFields ?? [] })}::jsonb, NOW())`; } catch {}
+        await prisma.$executeRaw`INSERT INTO "AdminAuditLog" ("id", "adminId", "action", "targetType", "targetId", "metadata", "createdAt") VALUES (${crypto.randomUUID()}, ${adminId}, 'RESOLVE_ALERT', 'Alert', ${alertId}, ${JSON.stringify({ note: parsed.data.note ?? 'Resolved by admin' })}::jsonb, NOW())`;
       } catch {}
     }
 
