@@ -100,45 +100,5 @@ router.post('/recharge/confirm', asyncRoute(async (req, res) => {
   res.json({ balance: user.walletBalance, entry });
 }));
 
-router.post('/recharge', asyncRoute(async (req, res) => {
-  const input = parseBody(orderSchema, req.body);
-  const s = await settings();
-  if (input.amount < s.minRechargeAmount) return res.status(400).json({ error: `Minimum recharge is Rs ${s.minRechargeAmount}` });
-  const baseAmount = round2(input.amount);
-  const gstAmount = gstFor(baseAmount, s.gstPercent);
-  const total = round2(baseAmount + gstAmount);
-  const order = await prisma.paymentOrder.create({
-    data: {
-      userId: req.user!.id,
-      principalId: req.user!.id,
-      role: 'USER',
-      purpose: PaymentPurpose.WALLET_RECHARGE,
-      status: PaymentStatus.CAPTURED,
-      provider: 'MOCK',
-      amount: baseAmount,
-      gstAmount,
-      total,
-      confirmedAt: new Date(),
-    },
-  });
-  const user = await prisma.user.update({ where: { id: req.user!.id }, data: { walletBalance: { increment: baseAmount } } });
-  const entry = await prisma.walletLedger.create({
-    data: {
-      userId: req.user!.id,
-      type: 'RECHARGE',
-      direction: 'CREDIT',
-      baseAmount,
-      gstAmount,
-      totalPaid: total,
-      balanceAfter: user.walletBalance,
-      sourceType: 'PAYMENT_ORDER',
-      sourceId: order.id,
-      idempotencyKey: `recharge:${order.id}`,
-      description: `Recharge Rs ${baseAmount} + GST Rs ${gstAmount}`,
-    },
-  });
-  emitToPrincipal('USER', req.user!.id, 'wallet.updated', { balance: user.walletBalance });
-  res.json({ message: 'Recharge credited (dev mode; integrate payment gateway webhook for production)', balance: user.walletBalance, entry });
-}));
 
 export default router;
