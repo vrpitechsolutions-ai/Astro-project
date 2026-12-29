@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { adminApi } from '../../api/adminApi';
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
 import { downloadPdf } from '../../utils/pdf';
@@ -100,9 +103,18 @@ export default function Finance({
     const load = async () => {
       try {
         const [finance, payoutResult, settings] = await Promise.all([
-          adminApi.finance(),
-          adminApi.payouts(),
-          adminApi.settings(),
+          fetch('/api/admin/finance', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+          fetch('/api/admin/payouts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ items: Array<Record<string, unknown>> }>),
+          fetch('/api/admin/settings', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
         ]);
         if (cancelled) return;
 
@@ -200,12 +212,19 @@ export default function Finance({
       return;
     }
     try {
-      await adminApi.updateSettings({
-        baseRatePerMin: nextRules.baseRatePerMin,
-        gstPercent: nextRules.gstPercent,
-        platformSplitPercent: nextRules.platformSplitPercent,
-        newUserOfferPrice: nextRules.newUserOfferPrice,
-      });
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          baseRatePerMin: nextRules.baseRatePerMin,
+          gstPercent: nextRules.gstPercent,
+          platformSplitPercent: nextRules.platformSplitPercent,
+          newUserOfferPrice: nextRules.newUserOfferPrice,
+        }),
+      }));
       setRules(nextRules);
       setEditingRules(false);
       setNotice('Rate rules updated in the backend.');
@@ -305,9 +324,16 @@ export default function Finance({
     if (!confirmed) return;
  
     try {
-      await Promise.all(selectedPayouts.map((payout) =>
-        adminApi.updatePayout(payout.id, 'PAID'),
-      ));
+      await Promise.all(selectedPayouts.map(async (payout) => {
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch(`/api/admin/payouts/${payout.id}`, {
+          method: 'PATCH',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({ status: 'PAID' }),
+        }));
+      }));
       setPayouts((current) => current.map((payout) =>
         selectedIds.includes(payout.id) && payout.status === 'Pending'
           ? { ...payout, status: 'Paid' }

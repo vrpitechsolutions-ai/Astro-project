@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, FileDown } from 'lucide-react';
-import { adminApi } from '../../api/adminApi';
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadPdf, type PdfReportOptions } from '../../utils/pdf';
 import '../../styles/quotationSettings.css';
@@ -73,7 +76,13 @@ export default function Quotations({
     let cancelled = false;
     const load = async () => {
       try {
-        const result = await adminApi.quotations();
+        const response = await fetch('/api/admin/quotations?status=ALL&page=1&limit=20', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        });
+        const result = await parseBackendResponse<{
+          data: Array<Record<string, unknown>>;
+        }>(response);
         if (!cancelled) {
           setQuotations(result.data.map(toQuotation));
         }
@@ -99,7 +108,17 @@ export default function Quotations({
     try {
       const quotation = quotations.find((item) => item.id === quotationId);
       if (!quotation?.backendId) throw new Error('Quotation backend ID is missing.');
-      await adminApi.updateQuotation(quotation.backendId, 'PAID');
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch(
+        `/api/admin/quotations/${quotation.backendId}/status`,
+        {
+          method: 'PATCH',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({ status: 'PAID' }),
+        },
+      ));
       setQuotations((current) => current.map((quotation) => (
         quotation.id === quotationId ? { ...quotation, status: 'Paid' } : quotation
       )));

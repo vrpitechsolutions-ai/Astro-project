@@ -1,6 +1,9 @@
 
 import React, { useEffect, useState } from "react";
-import { adminApi } from "../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
 import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -37,8 +40,14 @@ export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
     setError("");
     try {
       const [monitor, alerts] = await Promise.all([
-        adminApi.liveMonitor(),
-        adminApi.alerts(),
+        fetch('/api/admin/live-monitor?filter=ALL', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        }).then(parseBackendResponse<{ calls: Array<Record<string, unknown>> }>),
+        fetch('/api/admin/astrologers/alerts', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        }).then(parseBackendResponse<{ total: number }>),
       ]);
       setCalls(monitor.calls.map(toLiveCall));
       setFlaggedCount(alerts.total);

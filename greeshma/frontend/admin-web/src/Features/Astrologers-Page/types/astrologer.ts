@@ -44,6 +44,10 @@ export interface CreatedAstrologerResult {
 
 export type AstrologerFilter =
   | "All"
-  | AstrologerStatus;
+  | "Active"
+  | "Pending"
+  | "Suspended"
+  | "Rejected"
+  | "Inactive";
 
 export type AstrologerStatusCounts = Record<AstrologerFilter, number>;

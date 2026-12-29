@@ -9,7 +9,10 @@ import { formatDuration, LiveCallsCard } from '../components/LiveCallsCard';
 import { RatingDropAlert } from '../components/RatingDropAlert';
 import { RevenueChartCard } from '../components/RevenueChartCard';
 import { Sidebar } from '../components/Sidebar';
-import { adminApi } from '../../api/adminApi';
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth';
 import {
   type AstrologerEntry,
   type LiveCallEntry,
@@ -50,11 +53,26 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
       try {
         const [stats, astrologers, alerts, monitor, overview] =
           await Promise.all([
-            adminApi.stats(),
-            adminApi.astrologers({ limit: 100 }),
-            adminApi.alerts(),
-            adminApi.liveMonitor(),
-            adminApi.financeOverview(),
+            fetch('/api/admin/stats', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<Record<string, number>>),
+            fetch('/api/admin/astrologers?limit=100', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ items: Array<Record<string, unknown>> }>),
+            fetch('/api/admin/astrologers/alerts', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ total: number; items: Array<Record<string, unknown>> }>),
+            fetch('/api/admin/live-monitor?filter=ALL', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ totalLiveCalls: number; calls: Array<Record<string, unknown>> }>),
+            fetch('/api/admin/finance/overview', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ total: number }>),
           ]);
         if (cancelled) return;
         setMetrics([

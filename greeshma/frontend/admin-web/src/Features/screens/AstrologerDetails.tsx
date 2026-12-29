@@ -1,13 +1,18 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { adminApi } from "../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
 import type { NavTab } from "../../data/mockData";
 import type { Astrologer } from "../Astrologers-Page/types/astrologer";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the app bundler
 import "../../styles/astrologerDetailsPortal.css";
+
+const SUSPENDED_MARKER = "SUSPENDED_BY_ADMIN";
 
 export default function AstrologerDetails({
   astrologer,
@@ -39,9 +44,15 @@ export default function AstrologerDetails({
       try {
         const [detail, alerts] = await Promise.all([
           (astrologer.backendId
-            ? adminApi.astrologer(astrologer.backendId)
+            ? fetch(`/api/admin/astrologers/${astrologer.backendId}`, {
+                headers: getAdminAuthHeaders(),
+                credentials: 'include',
+              }).then(parseBackendResponse<Record<string, unknown>>)
             : Promise.resolve({} as Record<string, unknown>)) as Promise<Record<string, unknown>>,
-          adminApi.alerts(),
+          fetch('/api/admin/astrologers/alerts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number }>),
         ]);
         if (cancelled) return;
         setLevel(String(detail.level ?? astrologer.role ?? "Senior"));
@@ -80,16 +91,36 @@ export default function AstrologerDetails({
               : patch.status === "Suspended"
                 ? "INACTIVE"
                 : "PENDING";
-        await adminApi.updateAstrologerStatus(
-          astrologer.backendId,
-          backendStatus,
-          patch.rejectionReason ?? undefined,
-        );
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch(
+          `/api/admin/astrologers/${astrologer.backendId}/status`,
+          {
+            method: 'PATCH',
+            headers,
+            credentials: 'include',
+            body: JSON.stringify({
+              status: backendStatus,
+              note:
+                patch.status === "Suspended"
+                  ? SUSPENDED_MARKER
+                  : patch.rejectionReason,
+            }),
+          },
+        ));
       }
       if (patch.role) {
-        await adminApi.updateAstrologerConfig(astrologer.backendId, {
-          level: patch.role.toUpperCase(),
-        });
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch(
+          `/api/admin/astrologers/${astrologer.backendId}/config`,
+          {
+            method: 'PATCH',
+            headers,
+            credentials: 'include',
+            body: JSON.stringify({ level: patch.role.toUpperCase() }),
+          },
+        ));
       }
       onAstrologerUpdated?.({ ...astrologer, ...patch });
       return true;
@@ -115,9 +146,19 @@ export default function AstrologerDetails({
       }
       try {
         if (!astrologer.backendId) throw new Error("Backend astrologer ID is missing.");
-        await adminApi.updateAstrologerConfig(astrologer.backendId, {
-          consultationRatePerMin: Number(newPayout),
-        });
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch(
+          `/api/admin/astrologers/${astrologer.backendId}/config`,
+          {
+            method: 'PATCH',
+            headers,
+            credentials: 'include',
+            body: JSON.stringify({
+              consultationRatePerMin: Number(newPayout),
+            }),
+          },
+        ));
         setPayout(newPayout);
       } catch (err) {
         notify(err instanceof Error ? err.message : "Failed to update payout");
@@ -324,7 +365,7 @@ export default function AstrologerDetails({
                 >
                   Return to service
                 </button>
-              ) : (
+              ) : status === "Active" ? (
                 <button
                   type="button"
                   className="astrologer-action-btn astrologer-action-btn--danger"
@@ -332,7 +373,7 @@ export default function AstrologerDetails({
                 >
                   Suspend account
                 </button>
-              )}
+              ) : null}
               <button
                 type="button"
                 className="astrologer-recording-btn"

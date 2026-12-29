@@ -1,5 +1,8 @@
 import type { Applicant, ApprovePayload, TierOption } from '../types/applicantReview.types'
-import { adminApi } from '../../api/adminApi'
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth'
 import type { Astrologer } from '../Astrologers-Page/types/astrologer'
 
 function buildInitials(name: string): string {
@@ -21,7 +24,11 @@ export function ensureApplicantForAstrologer(astrologer: Astrologer): string {
 }
 
 export async function fetchApplicant(applicantId: string): Promise<Applicant> {
-  const raw = await adminApi.astrologer(applicantId)
+  const response = await fetch(`/api/admin/astrologers/${applicantId}`, {
+    headers: getAdminAuthHeaders(),
+    credentials: 'include',
+  })
+  const raw = await parseBackendResponse<Record<string, unknown>>(response)
   const documents = Array.isArray(raw.documents)
     ? raw.documents.map((document: Record<string, unknown>) => ({
         id: String(document.id ?? ''),
@@ -65,7 +72,11 @@ export async function fetchApplicant(applicantId: string): Promise<Applicant> {
 }
 
 export async function fetchTiers(): Promise<TierOption[]> {
-  const raw = await adminApi.levels()
+  const response = await fetch('/api/admin/levels', {
+    headers: getAdminAuthHeaders(),
+    credentials: 'include',
+  })
+  const raw = await parseBackendResponse<Record<string, unknown>>(response)
   const levels = Array.isArray(raw.levels) ? raw.levels : []
   return levels.map((level: Record<string, unknown>) => ({
     id: String(level.code ?? '').toLowerCase(),
@@ -76,15 +87,35 @@ export async function fetchTiers(): Promise<TierOption[]> {
 
 export async function approveApplicant(applicantId: string, payload: ApprovePayload): Promise<Applicant> {
   const level = payload.tierId.toUpperCase()
-  await adminApi.updateAstrologerConfig(applicantId, { level })
-  await adminApi.updateAstrologerStatus(applicantId, 'ACTIVE')
+  let headers = getAdminAuthHeaders()
+  headers.set('Content-Type', 'application/json')
+  await parseBackendResponse(await fetch(`/api/admin/astrologers/${applicantId}/config`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({ level }),
+  }))
+  headers = getAdminAuthHeaders()
+  headers.set('Content-Type', 'application/json')
+  await parseBackendResponse(await fetch(`/api/admin/astrologers/${applicantId}/status`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({ status: 'ACTIVE' }),
+  }))
   await Promise.all(
-    Object.entries(payload.documentDecisions).map(([docId, decision]) =>
-      adminApi.reviewAstrologerDocument(
-        docId,
-        decision === 'verified' ? 'APPROVED' : 'REJECTED',
-      ),
-    ),
+    Object.entries(payload.documentDecisions).map(async ([docId, decision]) => {
+      const documentHeaders = getAdminAuthHeaders()
+      documentHeaders.set('Content-Type', 'application/json')
+      await parseBackendResponse(await fetch(`/api/admin/astrologers/documents/${docId}`, {
+        method: 'PATCH',
+        headers: documentHeaders,
+        credentials: 'include',
+        body: JSON.stringify({
+          status: decision === 'verified' ? 'APPROVED' : 'REJECTED',
+        }),
+      }))
+    }),
   )
   return fetchApplicant(applicantId)
 }
@@ -92,13 +123,27 @@ export async function approveApplicant(applicantId: string, payload: ApprovePayl
 export async function rejectApplicant(applicantId: string, reason: string): Promise<Applicant> {
   const trimmedReason = reason.trim()
   if (!trimmedReason) throw new Error('A reason is required to reject.')
-  await adminApi.updateAstrologerStatus(applicantId, 'REJECTED', trimmedReason)
+  const headers = getAdminAuthHeaders()
+  headers.set('Content-Type', 'application/json')
+  await parseBackendResponse(await fetch(`/api/admin/astrologers/${applicantId}/status`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({ status: 'REJECTED', note: trimmedReason }),
+  }))
   return fetchApplicant(applicantId)
 }
 
 export async function requestMoreInfo(applicantId: string, message: string): Promise<Applicant> {
   const trimmed = message.trim()
   if (!trimmed) throw new Error('Enter a message describing the information needed.')
-  await adminApi.requestMoreInfo(applicantId, trimmed)
+  const headers = getAdminAuthHeaders()
+  headers.set('Content-Type', 'application/json')
+  await parseBackendResponse(await fetch(`/api/admin/users/${applicantId}/request-info`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({ message: trimmed }),
+  }))
   return fetchApplicant(applicantId)
 }

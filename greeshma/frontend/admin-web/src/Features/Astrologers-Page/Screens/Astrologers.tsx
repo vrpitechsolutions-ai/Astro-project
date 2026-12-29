@@ -9,6 +9,10 @@ import AstrologersNavigation from "../components/AstrologersNavigation";
 
 import { useAstrologers } from "../hooks/useAstrologers";
 import { ensureApplicantForAstrologer } from "../../api/applicantReview.api";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../../auth/adminAuth";
 import type { Astrologer, AstrologerFilter } from "../types/astrologer";
 
 import "../styles/Astrologers.css";
@@ -37,6 +41,56 @@ const INITIAL_ADD_FORM_STATE: AddAstrologerFormState = {
   languages: "",
 };
 
+async function getDuplicateInputError(
+  mobile: string,
+  email: string,
+): Promise<string | null> {
+  const values = [
+    { field: "mobile", value: mobile },
+    ...(email ? [{ field: "email", value: email }] : []),
+  ];
+
+  try {
+    const results = await Promise.all(
+      values.map(async ({ field, value }) => {
+        const response = await fetch(
+          `/api/admin/astrologers?search=${encodeURIComponent(value)}&limit=100`,
+          {
+            headers: getAdminAuthHeaders(),
+            credentials: "include",
+          },
+        );
+        const result = await parseBackendResponse<{
+          items: Array<Record<string, unknown>>;
+        }>(response);
+        const exists = result.items.some((item) => {
+          const itemValue = String(item[field] ?? "").trim();
+          return field === "email"
+            ? itemValue.toLowerCase() === value.toLowerCase()
+            : itemValue === value;
+        });
+        return exists ? field : null;
+      }),
+    );
+
+    const duplicateFields = results.filter(
+      (field): field is "mobile" | "email" => field !== null,
+    );
+    if (duplicateFields.length === 2) {
+      return "Mobile number and email already exist.";
+    }
+    if (duplicateFields[0] === "mobile") {
+      return "Mobile number already exists.";
+    }
+    if (duplicateFields[0] === "email") {
+      return "Email already exists.";
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 type ConfirmAction =
   | { kind: "approve"; astrologer: Astrologer }
   | { kind: "reject"; astrologer: Astrologer }
@@ -51,8 +105,8 @@ function getEmptyStateMessage(activeFilter: AstrologerFilter, search: string): s
   switch (activeFilter) {
     case "Active":
       return "No active astrologers found.";
-    case "Pending verification":
-      return "No applications pending verification.";
+    case "Pending":
+      return "No applications Pending.";
     case "Rejected":
       return "No rejected applications.";
     case "Inactive":
@@ -185,7 +239,14 @@ export default function Astrologers({
     });
 
     if (!created) {
-      setAddFormError("Unable to add astrologer right now. Please try again.");
+      const duplicateError = await getDuplicateInputError(
+        trimmedMobile,
+        trimmedEmail,
+      );
+      setAddFormError(
+        duplicateError ??
+          "Unable to add astrologer right now. Please try again.",
+      );
       return;
     }
 
@@ -305,9 +366,6 @@ export default function Astrologers({
               }}
               onSelect={onSelectAstrologer}
               onViewApplicantReview={handleViewPendingDetails}
-              onReinstate={(target) =>
-                openConfirm({ kind: "reinstate", astrologer: target })
-              }
               isUpdating={isUpdating}
             />
           ))}
@@ -649,9 +707,9 @@ export default function Astrologers({
 
             <p className="confirm-message">
               {confirmAction.kind === "approve" &&
-                `Are you sure you want to approve ${confirmAction.astrologer.name}? Their status will change from Pending verification to Active.`}
+                `Are you sure you want to approve ${confirmAction.astrologer.name}? Their status will change from Pending to Active.`}
               {confirmAction.kind === "reject" &&
-                `Please provide a reason to reject ${confirmAction.astrologer.name}. Their status will change from Pending verification to Rejected.`}
+                `Please provide a reason to reject ${confirmAction.astrologer.name}. Their status will change from Pending to Rejected.`}
               {confirmAction.kind === "reinstate" &&
                 `Are you sure you want to return ${confirmAction.astrologer.name} back to service? Their status will change from Suspended to Active.`}
             </p>

@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, Save } from 'lucide-react';
-import { adminApi } from '../../api/adminApi';
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import '../../styles/quotationSettings.css';
 
@@ -117,7 +120,11 @@ export default function PlatformSettings({
     let cancelled = false;
     const load = async () => {
       try {
-        const raw = await adminApi.settings();
+        const response = await fetch('/api/admin/settings', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        });
+        const raw = await parseBackendResponse<Record<string, unknown>>(response);
         if (cancelled) return;
         const seconds = requireNumber(raw.lowBalanceWarningSeconds, 'lowBalanceWarningSeconds');
         const settings: PlatformSettingsValues = {
@@ -184,17 +191,24 @@ export default function PlatformSettings({
         throw new Error('First-call offer amount is missing.');
       }
       const firstCallAmount = Number(firstCallAmountMatch[0]);
-      await adminApi.updateSettings({
-        baseRatePerMin: nextSettings.baseRatePerMin,
-        gstPercent: nextSettings.gstPercent,
-        platformSplitPercent: 100 - nextSettings.astrologerSharePercent,
-        rateIsGstInclusive: nextSettings.gstInclusive,
-        newUserOfferPrice: nextSettings.newUserOfferPrice,
-        newUserOfferMinutes: nextSettings.newUserOfferMinutes,
-        firstCallGuarantee: firstCallAmount,
-        firstCallGuaranteeMinutes: nextSettings.newUserOfferMinutes,
-        lowBalanceWarningSeconds: minutes * 60 + seconds,
-      });
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          baseRatePerMin: nextSettings.baseRatePerMin,
+          gstPercent: nextSettings.gstPercent,
+          platformSplitPercent: 100 - nextSettings.astrologerSharePercent,
+          rateIsGstInclusive: nextSettings.gstInclusive,
+          newUserOfferPrice: nextSettings.newUserOfferPrice,
+          newUserOfferMinutes: nextSettings.newUserOfferMinutes,
+          firstCallGuarantee: firstCallAmount,
+          firstCallGuaranteeMinutes: nextSettings.newUserOfferMinutes,
+          lowBalanceWarningSeconds: minutes * 60 + seconds,
+        }),
+      }));
       setSavedSettings(nextSettings);
       setDraft(nextSettings);
       setIsEditing(false);

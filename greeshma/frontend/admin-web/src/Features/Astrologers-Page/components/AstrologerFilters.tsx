@@ -12,7 +12,7 @@ interface Props {
 const filters: AstrologerFilter[] = [
   "All",
   "Active",
-  "Pending verification",
+  "Pending",
   "Suspended",
   "Rejected",
   "Inactive",

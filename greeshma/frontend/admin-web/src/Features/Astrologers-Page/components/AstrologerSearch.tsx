@@ -129,7 +129,7 @@ export default function AstrologerSearch({
           disabled={disabled}
           title={
             disabled
-              ? "Sorting is disabled on Pending verification"
+              ? "Sorting is disabled on Pending"
               : "Sort options"
           }
           onClick={handleToggleTrigger}

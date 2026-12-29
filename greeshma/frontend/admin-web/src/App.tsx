@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { adminApi } from './api/adminApi';
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from './auth/adminAuth';
 import type { NavTab, UserProfile } from './data/mockData';
 import { AdminDashboard } from './Features/screens/AdminDashboard';
 import Finance from './Features/screens/Finance';
@@ -12,6 +15,7 @@ import UserListScreen from './Features/screens/Userlist';
 import Astrologers from './Features/Astrologers-Page/Screens/Astrologers';
 import type { Astrologer } from './Features/Astrologers-Page/types/astrologer';
 import { ApplicantReviewPage } from './Features/screens/ApplicantReviewPage';
+import ApplicantReviewList from './Features/screens/ApplicantReviewList';
 import { Sidebar } from './Features/components/Sidebar';
 
 const Level = lazy(() => import('./Features/screens/Level'));
@@ -19,7 +23,7 @@ const AstrologerAlert = lazy(() => import('./Features/screens/Astrologeralert'))
 const AstrologerDetails = lazy(() => import('./Features/screens/AstrologerDetails'));
 const UserDetailScreen = lazy(() => import('./Features/screens/Userdetails'));
 
-type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'astrologer-details' | 'applicant-review' | 'users' | 'user-details' | 'quotations' | 'settings';
+type AppScreen = 'dashboard' | 'monitor' | 'finance' | 'ranking' | 'alerts' | 'levels' | 'astrologers' | 'detail-astrologer' | 'astrologer-details' | 'applicant-review' | 'applicant-details' | 'users' | 'user-details' | 'quotations' | 'settings';
 type FinanceTab = 'Overview' | 'Payouts' | 'GST';
 
 export function App({ onLogout }: { onLogout: () => void }) {
@@ -39,9 +43,18 @@ export function App({ onLogout }: { onLogout: () => void }) {
     const load = async () => {
       try {
         const [userResult, monitor, alerts] = await Promise.all([
-          adminApi.users(),
-          adminApi.liveMonitor(),
-          adminApi.alerts(),
+          fetch('/api/admin/users', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number; items: Array<Record<string, unknown>> }>),
+          fetch('/api/admin/live-monitor?filter=ALL', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ totalLiveCalls: number }>),
+          fetch('/api/admin/astrologers/alerts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number }>),
         ]);
         if (cancelled) return;
 
@@ -99,7 +112,11 @@ export function App({ onLogout }: { onLogout: () => void }) {
 
   const showUserDetails = async (user: UserProfile) => {
     try {
-      const detail = await adminApi.user(user.id);
+      const response = await fetch(`/api/admin/users/${user.id}`, {
+        headers: getAdminAuthHeaders(),
+        credentials: 'include',
+      });
+      const detail = await parseBackendResponse<Record<string, unknown>>(response);
       setSelectedUser(toUserProfile(detail));
     } catch {
       setSelectedUser(user);
@@ -108,7 +125,18 @@ export function App({ onLogout }: { onLogout: () => void }) {
   };
 
   const addUser = async (input: { name: string; mobile: string; city?: string }) => {
-    const result = await adminApi.createUser(input);
+    const headers = getAdminAuthHeaders();
+    headers.set('Content-Type', 'application/json');
+    const response = await fetch('/api/admin/users', {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify(input),
+    });
+    const result = await parseBackendResponse<{
+      success: boolean;
+      data: Record<string, unknown>;
+    }>(response);
     setUsers((current) => [toUserProfile(result.data), ...current]);
   };
 
@@ -119,7 +147,7 @@ export function App({ onLogout }: { onLogout: () => void }) {
 
   const openApplicantReview = (applicantId: string) => {
     setSelectedApplicantId(applicantId);
-    setScreen('applicant-review');
+    setScreen('applicant-details');
   };
 
   if (screen === 'user-details' && selectedUser) {
@@ -177,10 +205,29 @@ export function App({ onLogout }: { onLogout: () => void }) {
           onNavigate={navigate}
         />
         <div className="web-workspace">
+          <ApplicantReviewList
+            onLogout={onLogout}
+            onOpenApplicantReview={openApplicantReview}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === 'applicant-details') {
+    return (
+      <div className="web-shell">
+        <Sidebar
+          liveCount={liveCount}
+          flaggedCount={flaggedCount}
+          activeTab="applicant-review"
+          onNavigate={navigate}
+        />
+        <div className="web-workspace">
           <ApplicantReviewPage
             applicantId={selectedApplicantId}
             sidebarWidth={0}
-            onBack={() => setScreen('astrologers')}
+            onBack={() => setScreen('applicant-review')}
             onLogout={onLogout}
           />
         </div>

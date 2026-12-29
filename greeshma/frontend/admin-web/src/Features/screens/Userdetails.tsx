@@ -1,7 +1,10 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { adminApi } from "../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
 import type { NavTab, UserProfile } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -41,10 +44,22 @@ export default function UserDetailScreen({
     const load = async () => {
       try {
         const [detail, alerts, consultationResult, transactionResult] = await Promise.all([
-          adminApi.user(user.id),
-          adminApi.alerts(),
-          adminApi.userConsultations(user.id),
-          adminApi.userTransactions(user.id),
+          fetch(`/api/admin/users/${user.id}`, {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+          fetch('/api/admin/astrologers/alerts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number }>),
+          fetch(`/api/admin/users/${user.id}/consultations?page=1&limit=20`, {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ data: Array<Record<string, unknown>> }>),
+          fetch(`/api/admin/users/${user.id}/transactions?page=1&limit=20`, {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ data: Array<Record<string, unknown>> }>),
         ]);
         if (cancelled) return;
         setVideoAccess(Boolean(detail.isSpecialVideo));
@@ -184,7 +199,18 @@ export default function UserDetailScreen({
                   onClick={async () => {
                     const next = !videoAccess;
                     try {
-                      await adminApi.updateUserVideoAccess(user.id, next);
+                      const headers = getAdminAuthHeaders();
+                      headers.set('Content-Type', 'application/json');
+                      const response = await fetch(
+                        `/api/admin/users/${user.id}/video-access`,
+                        {
+                          method: 'PATCH',
+                          headers,
+                          credentials: 'include',
+                          body: JSON.stringify({ enabled: next }),
+                        },
+                      );
+                      await parseBackendResponse(response);
                       setVideoAccess(next);
                       showToast(next ? "Video access enabled" : "Video access disabled");
                     } catch (err) {

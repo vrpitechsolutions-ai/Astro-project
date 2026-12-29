@@ -1,6 +1,9 @@
 
 import React, { useEffect, useState } from "react";
-import { adminApi } from "../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
 import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -34,8 +37,14 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
     const load = async () => {
       try {
         const [raw, alerts] = await Promise.all([
-          adminApi.levels(),
-          adminApi.alerts(),
+          fetch('/api/admin/levels', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+          fetch('/api/admin/astrologers/alerts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number }>),
         ]);
         if (cancelled) return;
         const levelItems = Array.isArray(raw.levels) ? raw.levels : [];
@@ -81,7 +90,14 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
             ? "seniorPayout"
             : "expertPayout";
       try {
-        await adminApi.updateLevels({ [field]: price });
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch('/api/admin/levels', {
+          method: 'PUT',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({ [field]: price }),
+        }));
         setLevels((previous) =>
           previous.map((level) =>
             level.id === editingLevel.id
@@ -99,9 +115,16 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
 
   const saveSettings = async () => {
     try {
-      await adminApi.updateLevels({
-        promotionRequiresApproval: !autoPromotion,
-      });
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch('/api/admin/levels', {
+        method: 'PUT',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          promotionRequiresApproval: !autoPromotion,
+        }),
+      }));
       showToast("Payout settings saved successfully!");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Unable to save settings.");

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { loginAdmin } from '../api/adminApi';
+import {
+  parseBackendResponse,
+  setAdminToken,
+} from '../auth/adminAuth';
 import './AdminLogin.css';
 
 type AdminLoginProps = {
@@ -20,7 +23,18 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
     setError('');
     setSubmitting(true);
     try {
-      await loginAdmin(email, password, twoFactorCode);
+      const response = await fetch('/api/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email,
+          password,
+          ...(twoFactorCode ? { twoFactorCode } : {}),
+        }),
+      });
+      const result = await parseBackendResponse<{ accessToken: string }>(response);
+      setAdminToken(result.accessToken);
       onLogin();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed.');
@@ -43,20 +57,6 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
             <span>Astro connect</span>
           </div>
 
-          <div className="form-field">
-            <label htmlFor="two-factor-code">Authenticator code (if enabled)</label>
-            <div className="input-wrap">
-              <input
-                id="two-factor-code"
-                name="twoFactorCode"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="6-digit code"
-                value={twoFactorCode}
-                onChange={(event) => setTwoFactorCode(event.target.value)}
-              />
-            </div>
-          </div>
           <span className="admin-badge">ADMIN</span>
         </header>
 
@@ -110,6 +110,22 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
                 </svg>
               </button>
             </div>
+
+            <div className="form-field">
+            <label htmlFor="two-factor-code">Authenticator code (if enabled)</label>
+            <div className="input-wrap">
+              <input
+                id="two-factor-code"
+                name="twoFactorCode"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6-digit code"
+                value={twoFactorCode}
+                onChange={(event) => setTwoFactorCode(event.target.value)}
+              />
+            </div>
+          </div>
+
             <button
               className="forgot-password"
               type="button"

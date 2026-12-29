@@ -4,7 +4,10 @@ import {
   getAstrologers,
   saveAstrologers,
 } from "../services/astrologerService";
-import { adminApi } from "../../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../../auth/adminAuth";
 
 import type {
   Astrologer,
@@ -29,6 +32,8 @@ const ALLOWED_TRANSITIONS: Record<AstrologerStatus, ReadonlySet<AstrologerStatus
   Rejected: new Set(),
   Suspended: new Set(["Active"]),
 };
+
+const SUSPENDED_MARKER = "SUSPENDED_BY_ADMIN";
 
 export function compareByRating(
   a: Astrologer,
@@ -63,8 +68,12 @@ export function filterAndSortAstrologers(
       const matchesSearch =
         normalizedQuery === "" ||
         astrologer.name.toLowerCase().includes(normalizedQuery);
+      const expectedStatus =
+        activeFilter === "Pending"
+          ? "Pending verification"
+          : activeFilter;
       const matchesStatus =
-        activeFilter === "All" || astrologer.status === activeFilter;
+        activeFilter === "All" || astrologer.status === expectedStatus;
       return matchesSearch && matchesStatus;
     })
     .sort((a, b) => {
@@ -81,15 +90,19 @@ export function computeStatusCounts(
   const counts: AstrologerStatusCounts = {
     All: astrologers.length,
     Active: 0,
-    "Pending verification": 0,
+    Pending: 0,
     Suspended: 0,
     Rejected: 0,
     Inactive: 0,
   };
 
   for (const astrologer of astrologers) {
-    if (astrologer.status in counts) {
-      counts[astrologer.status] += 1;
+    const countKey =
+      astrologer.status === "Pending verification"
+        ? "Pending"
+        : astrologer.status;
+    if (countKey in counts) {
+      counts[countKey as AstrologerFilter] += 1;
     }
   }
 
@@ -142,7 +155,7 @@ export function transitionAstrologerStatus(
   return { astrologers: nextList, updated: updatedRecord };
 }
 
-export function useAstrologers() {
+export function useAstrologers(status?: "PENDING") {
   const [astrologers, setAstrologers] = useState<Astrologer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -193,7 +206,7 @@ export function useAstrologers() {
 
     async function loadAstrologers() {
       try {
-        const data = await getAstrologers();
+        const data = await getAstrologers(status);
         if (!cancelled) {
           setAstrologers(data);
           setHasLoaded(true);
@@ -215,7 +228,7 @@ export function useAstrologers() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     if (!loading && hasLoaded) {
@@ -287,11 +300,24 @@ export function useAstrologers() {
                     : targetStatus === "Suspended"
                       ? "INACTIVE"
                     : "PENDING";
-          await adminApi.updateAstrologerStatus(
-            result.updated.backendId,
-            backendStatus,
-            rejectionReason,
+          const headers = getAdminAuthHeaders();
+          headers.set('Content-Type', 'application/json');
+          const response = await fetch(
+            `/api/admin/astrologers/${result.updated.backendId}/status`,
+            {
+              method: 'PATCH',
+              headers,
+              credentials: 'include',
+              body: JSON.stringify({
+                status: backendStatus,
+                note:
+                  targetStatus === "Suspended"
+                    ? SUSPENDED_MARKER
+                    : rejectionReason,
+              }),
+            },
           );
+          await parseBackendResponse(response);
         }
         setAstrologers(result.astrologers);
         showNotification("success", successMessage(result.updated));
@@ -374,14 +400,24 @@ export function useAstrologers() {
       }
 
       try {
-        const result = await adminApi.applyAstrologer({
-          mobile: trimmedMobile,
-          name: trimmedName,
-          email: trimmedEmail,
-          experienceYears: input.experienceYears,
-          languages: cleanedLanguages,
-          specialities: trimmedSpecialities,
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        const response = await fetch('/api/astrologers/apply', {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({
+            mobile: trimmedMobile,
+            name: trimmedName,
+            email: trimmedEmail,
+            experienceYears: input.experienceYears,
+            languages: cleanedLanguages,
+            specialities: trimmedSpecialities,
+          }),
         });
+        const result = await parseBackendResponse<{
+          astrologer: Record<string, unknown>;
+        }>(response);
         const backendId = String(result.astrologer.id ?? "");
         const nextId =
           astrologers.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
@@ -403,9 +439,9 @@ export function useAstrologers() {
         };
 
         setAstrologers((current) => [...current, newAstrologer]);
-        setActiveFilterState("Pending verification");
+        setActiveFilterState("Pending");
         setSearch("");
-        showNotification("success", `${trimmedName} added to Pending verification.`);
+        showNotification("success", `${trimmedName} added to Pending.`);
         return {
           astrologer: newAstrologer,
           applicantId: backendId,

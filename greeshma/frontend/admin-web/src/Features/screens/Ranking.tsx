@@ -5,7 +5,10 @@ import {
     useState,
     type FormEvent,
 } from "react";
-import { adminApi } from "../../api/adminApi";
+import {
+    getAdminAuthHeaders,
+    parseBackendResponse,
+} from "../../auth/adminAuth";
 import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -305,8 +308,16 @@ export default function Ranking({ onNavigate, onLogout, liveCount }: RankingProp
         const load = async () => {
             try {
                 const [ranking, alerts] = await Promise.all([
-                    adminApi.ranking(),
-                    adminApi.alerts(),
+                    fetch('/api/admin/ranking', {
+                        headers: getAdminAuthHeaders(),
+                        credentials: 'include',
+                    }).then(parseBackendResponse<{
+                        items: Array<Record<string, unknown>>;
+                    }>),
+                    fetch('/api/admin/astrologers/alerts', {
+                        headers: getAdminAuthHeaders(),
+                        credentials: 'include',
+                    }).then(parseBackendResponse<{ total: number }>),
                 ]);
                 if (cancelled) return;
                 setProviders(ranking.items.map(toProvider));

@@ -1,4 +1,7 @@
-import { adminApi } from "../../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../../auth/adminAuth";
 import type { Astrologer, AstrologerStatus } from "../types/astrologer";
 
 const VALID_STATUSES: ReadonlySet<AstrologerStatus> = new Set([
@@ -8,6 +11,8 @@ const VALID_STATUSES: ReadonlySet<AstrologerStatus> = new Set([
   "Rejected",
   "Inactive",
 ]);
+
+const SUSPENDED_MARKER = "SUSPENDED_BY_ADMIN";
 
 function normalizeAstrologers(items: Astrologer[]): Astrologer[] {
   const seenIds = new Set<number>();
@@ -28,10 +33,41 @@ function normalizeAstrologers(items: Astrologer[]): Astrologer[] {
   return normalized;
 }
 
-export async function getAstrologers(): Promise<Astrologer[]> {
-  const result = await adminApi.astrologers({ limit: 100 });
+export async function getAstrologers(status?: "PENDING"): Promise<Astrologer[]> {
+  let items: Array<Record<string, unknown>> = [];
+
+  if (status) {
+    let cursor: string | null = null;
+    do {
+      const query = new URLSearchParams({
+        status,
+        limit: "100",
+      });
+      if (cursor) query.set("cursor", cursor);
+      const response = await fetch(`/api/admin/astrologers?${query}`, {
+        headers: getAdminAuthHeaders(),
+        credentials: 'include',
+      });
+      const page = await parseBackendResponse<{
+        items: Array<Record<string, unknown>>;
+        nextCursor: string | null;
+      }>(response);
+      items = [...items, ...page.items];
+      cursor = page.nextCursor;
+    } while (cursor);
+  } else {
+    const response = await fetch('/api/admin/astrologers?limit=100', {
+      headers: getAdminAuthHeaders(),
+      credentials: 'include',
+    });
+    const result = await parseBackendResponse<{
+      items: Array<Record<string, unknown>>;
+    }>(response);
+    items = result.items;
+  }
+
   return normalizeAstrologers(
-    result.items.map((item, index) => {
+    items.map((item, index) => {
       const status = String(item.status ?? "PENDING").toUpperCase();
       const specialities = Array.isArray(item.specialities)
         ? item.specialities.map(String)
@@ -53,7 +89,10 @@ export async function getAstrologers(): Promise<Astrologer[]> {
         rating:
           typeof item.rating === "number" ? item.rating : null,
         status:
-          status === "ACTIVE"
+          status === "INACTIVE" &&
+          String(item.verificationNote ?? "") === SUSPENDED_MARKER
+            ? "Suspended"
+            : status === "ACTIVE"
             ? "Active"
             : status === "PENDING"
               ? "Pending verification"

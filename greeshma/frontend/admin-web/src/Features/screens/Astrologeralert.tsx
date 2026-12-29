@@ -1,6 +1,9 @@
 
 import React, { useEffect, useState } from "react";
-import { adminApi } from "../../api/adminApi";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
 import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
@@ -35,7 +38,13 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
     let cancelled = false;
     const load = async () => {
       try {
-        const result = await adminApi.alerts();
+        const response = await fetch('/api/admin/astrologers/alerts', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        });
+        const result = await parseBackendResponse<{
+          items: Array<Record<string, unknown>>;
+        }>(response);
         if (!cancelled) setAlerts(result.items.map(toAlert));
       } catch (err) {
         if (!cancelled) {
@@ -57,7 +66,17 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
 
   const clearAlert = async (id: string) => {
     try {
-      await adminApi.resolveAlert(id);
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch(
+        `/api/admin/astrologers/alerts/${id}/resolve`,
+        {
+          method: 'PATCH',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({}),
+        },
+      ));
       setAlerts((previous) =>
         previous.filter((alert) => alert.id !== id)
       );
