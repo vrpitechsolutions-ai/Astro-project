@@ -29,7 +29,9 @@ router.post('/users/:id/request-info', async (req: Request, res: Response, next:
     if (astros.length > 0) {
       try { await prisma.$executeRaw`UPDATE "Astrologer" SET "verificationNote" = ${message}, "updatedAt" = NOW() WHERE "id"::text = ${id}`; } catch {}
       if (adminId) {
-        try { await prisma.$executeRaw`INSERT INTO "AdminAuditLog" ("id", "adminId", "action", "targetType", "targetId", "metadata", "createdAt") VALUES (${crypto.randomUUID()}, ${adminId}, 'REQUEST_MORE_INFO', 'Astrologer', ${id}, ${JSON.stringify({ message, missingFields: missingFields ?? [] })}::jsonb, NOW())`; } catch {}
+        try {
+          await prisma.$executeRaw`INSERT INTO "AdminAuditLog" ("id", "adminId", "action", "targetType", "targetId", "metadata", "createdAt") VALUES (${crypto.randomUUID()}, ${adminId}, 'REQUEST_MORE_INFO', 'Astrologer', ${id}, ${JSON.stringify({ message, missingFields: missingFields ?? [] })}::jsonb, NOW())`;
+        } catch {}
       }
       return res.status(200).json({
         message: 'Information request sent to applicant',
@@ -119,7 +121,7 @@ router.patch('/astrologers/alerts/:id/resolve', async (req: Request, res: Respon
 
     if (adminId) {
       try {
-        try { await prisma.$executeRaw`INSERT INTO "AdminAuditLog" ("id", "adminId", "action", "targetType", "targetId", "metadata", "createdAt") VALUES (${crypto.randomUUID()}, ${adminId}, 'REQUEST_MORE_INFO', 'Astrologer', ${id}, ${JSON.stringify({ message, missingFields: missingFields ?? [] })}::jsonb, NOW())`; } catch {}
+        try { await prisma.$executeRaw`INSERT INTO "AdminAuditLog" ("id", "adminId", "action", "targetType", "targetId", "metadata", "createdAt") VALUES (${crypto.randomUUID()}, ${adminId}, 'REQUEST_MORE_INFO', 'Astrologer', ${alertId}, ${JSON.stringify({ message: parsed.data.note ?? 'Resolved by admin', missingFields: [] })}::jsonb, NOW())`; } catch {}
       } catch {}
     }
 

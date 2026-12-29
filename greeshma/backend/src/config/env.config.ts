@@ -29,6 +29,15 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().default(''),
   RAZORPAY_KEY_SECRET: z.string().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
+  CALL_PROVIDER: z.enum(['mock', 'agora']).default('mock'),
+  AGORA_APP_ID: z.string().default(''),
+  AGORA_APP_CERTIFICATE: z.string().default(''),
+  ASTROLOGY_PROVIDER: z.enum(['mock', 'astrologyapi']).default('mock'),
+  ASTROLOGY_API_USER_ID: z.string().default(''),
+  ASTROLOGY_API_KEY: z.string().default(''),
+  ASTROLOGY_API_URL: z.string().default('https://json.astrologyapi.com/v1'),
+  LOCATION_PROVIDER: z.enum(['mock', 'google']).default('mock'),
+  GOOGLE_MAPS_API_KEY: z.string().default(''),
   WHATSAPP_PROVIDER: z.enum(['mock', 'cloud']).default('mock'),
   WHATSAPP_TOKEN: z.string().default(''),
   WHATSAPP_PHONE_ID: z.string().default(''),
@@ -65,6 +74,15 @@ if (e.NODE_ENV === 'production') {
     if (!e.RAZORPAY_KEY_ID) missing.push('RAZORPAY_KEY_ID');
     if (!e.RAZORPAY_KEY_SECRET) missing.push('RAZORPAY_KEY_SECRET');
     if (!e.RAZORPAY_WEBHOOK_SECRET) missing.push('RAZORPAY_WEBHOOK_SECRET');
+  }
+  if (e.CALL_PROVIDER === 'agora' && (!e.AGORA_APP_ID || !e.AGORA_APP_CERTIFICATE)) {
+    missing.push('AGORA_APP_ID', 'AGORA_APP_CERTIFICATE');
+  }
+  if (e.ASTROLOGY_PROVIDER === 'astrologyapi' && (!e.ASTROLOGY_API_USER_ID || !e.ASTROLOGY_API_KEY)) {
+    missing.push('ASTROLOGY_API_USER_ID', 'ASTROLOGY_API_KEY');
+  }
+  if (e.LOCATION_PROVIDER === 'google' && !e.GOOGLE_MAPS_API_KEY) {
+    missing.push('GOOGLE_MAPS_API_KEY');
   }
   if (e.WHATSAPP_PROVIDER !== 'mock') {
     if (!e.WHATSAPP_TOKEN) missing.push('WHATSAPP_TOKEN');
@@ -104,6 +122,15 @@ export const envConfig = {
   razorpayKeyId: e.RAZORPAY_KEY_ID,
   razorpayKeySecret: e.RAZORPAY_KEY_SECRET,
   razorpayWebhookSecret: e.RAZORPAY_WEBHOOK_SECRET,
+  callProvider: e.CALL_PROVIDER,
+  agoraAppId: e.AGORA_APP_ID,
+  agoraAppCertificate: e.AGORA_APP_CERTIFICATE,
+  astrologyProvider: e.ASTROLOGY_PROVIDER,
+  astrologyApiUserId: e.ASTROLOGY_API_USER_ID,
+  astrologyApiKey: e.ASTROLOGY_API_KEY,
+  astrologyApiUrl: e.ASTROLOGY_API_URL,
+  locationProvider: e.LOCATION_PROVIDER,
+  googleMapsApiKey: e.GOOGLE_MAPS_API_KEY,
   whatsappProvider: e.WHATSAPP_PROVIDER,
   whatsappToken: e.WHATSAPP_TOKEN,
   whatsappPhoneId: e.WHATSAPP_PHONE_ID,

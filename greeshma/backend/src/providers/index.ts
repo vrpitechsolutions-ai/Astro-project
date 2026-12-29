@@ -6,3 +6,7 @@ export { whatsappProvider } from './whatsapp';
 export type { WhatsAppProviderAdapter, WhatsAppMessageInput } from './whatsapp';
 export { callProvider } from './call';
 export type { CallProviderAdapter, CreateCallInput, CreateCallResult } from './call';
+export { astrologyProvider } from './astrology';
+export type { AstrologyProviderAdapter, KundaliInput, DailyHoroscopeInput } from './astrology';
+export { locationProvider } from './location';
+export type { LocationProviderAdapter, ResolvedLocation } from './location';

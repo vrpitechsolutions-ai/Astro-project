@@ -14,6 +14,7 @@ import contentRoutes, {
 } from './content.routes';
 import notificationRoutes from './notification.routes';
 import supportRoutes from './support.routes';
+import paymentRoutes from './payment.routes';
 import { authenticate } from '../middlewares/auth.middleware';
 
 import liveCallDetailRouter from '../modules/LiveCallDetails/liveCallDetail.router';
@@ -33,6 +34,7 @@ router.use('/offers', offersRouter);
 router.use('/config', configRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/support', supportRoutes);
+router.use('/payments', paymentRoutes);
 router.use('/realtime', authenticate, realtimeRouter);
 
 // LIVE CALL DETAILS

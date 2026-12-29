@@ -26,6 +26,7 @@ import {
   emitToRole,
 } from '../sockets/realtime';
 import { getLevels } from '../services/platform-settings.service';
+import { callProvider } from '../providers';
 
 const router = Router();
 
@@ -628,6 +629,40 @@ router.get(
     });
 
     res.json(paginated(items.map(presentation), limit));
+  }),
+);
+
+router.post(
+  '/:id/call-token',
+  authenticate,
+  asyncRoute(async (req, res) => {
+    const c = await prisma.consultation.findUnique({
+      where: { id: req.params.id },
+      include: { astrologer: { select: { id: true } }, user: { select: { id: true } } },
+    });
+    if (!c) return res.status(404).json({ error: 'Consultation not found' });
+    assertConsultationAccess(c, req.principal!);
+    if (c.status !== 'ACTIVE') return res.status(400).json({ error: 'Consultation is not active' });
+    const result = await callProvider.createCall({
+      consultationId: c.id,
+      mode: c.mode === 'VIDEO' ? 'VIDEO' : 'AUDIO',
+      userId: c.userId,
+      astrologerId: c.astrologerId,
+    });
+    const existing = await prisma.callSession.findFirst({
+      where: { consultationId: c.id, endedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!existing) {
+      await prisma.callSession.create({
+        data: {
+          consultationId: c.id,
+          provider: result.provider,
+          providerCallId: result.providerCallId,
+        },
+      });
+    }
+    res.json(result);
   }),
 );
 

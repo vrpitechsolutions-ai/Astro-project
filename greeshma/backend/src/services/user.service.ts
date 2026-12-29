@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/database.config';
 import { envConfig } from '../config/env.config';
+import { astrologyProvider, locationProvider } from '../providers';
 import { HttpError } from '../lib/http';
 import { sha256 } from '../lib/security';
 
@@ -30,6 +31,47 @@ function deriveShani(dob: string) {
   return { status: `Sade Sati - ${phase === 1 ? '1st' : phase === 2 ? '2nd' : '3rd'} phase`, phase, note: 'Calculated deterministically in dev; Swiss Ephemeris can replace this adapter.' };
 }
 
+async function resolveLocation(place: string) {
+  if (envConfig.locationProvider !== 'google') {
+    if (envConfig.isDev) return { latitude: 0, longitude: 0, timezone: 5.5, formattedAddress: place };
+    throw new Error('Location provider is not configured');
+  }
+  return locationProvider.resolve(place);
+}
+
+async function providerKundali(input: { dob: string; birthTime: string; birthPlace: string; timeUnknown: boolean }) {
+  if (envConfig.astrologyProvider !== 'astrologyapi') {
+    if (envConfig.isDev) return deriveKundali(input.dob, input.birthTime, input.birthPlace, input.timeUnknown);
+    throw new Error('Astrology provider is not configured');
+  }
+  const location = await resolveLocation(input.birthPlace);
+  const raw = await astrologyProvider.getKundali({
+    dob: input.dob,
+    birthTime: input.birthTime,
+    birthPlace: input.birthPlace,
+    latitude: location.latitude,
+    longitude: location.longitude,
+    timezone: location.timezone,
+    timeUnknown: input.timeUnknown,
+  });
+  const data = (raw as any)?.data || raw;
+  return {
+    provider: 'ASTROLOGY_API',
+    raw: data,
+    lagna: data?.lagna || data?.ascendant || data?.ascendant_report?.ascendant || 'Unknown',
+    moonSign: data?.moon_sign || data?.moonSign || data?.moon_sign_name || 'Unknown',
+    sunSign: data?.sun_sign || data?.sunSign || data?.sun_sign_name || 'Unknown',
+    nakshatra: data?.nakshatra || data?.nakshatra_name || 'Unknown',
+    ascendant: data?.ascendant || data?.lagna || 'Unknown',
+    houses: Array.isArray(data?.houses) ? data.houses : [],
+    planets: data?.planet_details || data?.planets || [],
+    dasha: data?.dasha || data?.dasha_periods || [],
+    panchang: data?.panchang || {},
+    timeUnknown: input.timeUnknown,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 function presentUser(user: any) {
   return {
     ...user,
@@ -55,7 +97,8 @@ export const userService = {
 
   async saveBirthDetails(userId: string, input: { name?: string; dob: string; birthTime: string; birthPlace: string; gender: string; timeUnknown?: boolean }) {
     const timeUnknown = input.timeUnknown === true || input.birthTime === 'UNKNOWN';
-    const kundali = deriveKundali(input.dob, input.birthTime, input.birthPlace, timeUnknown);
+    const location = await resolveLocation(input.birthPlace);
+    const kundali = await providerKundali({ dob: input.dob, birthTime: input.birthTime, birthPlace: input.birthPlace, timeUnknown });
     const shaniDetails = deriveShani(input.dob);
     const user = await prisma.user.update({
       where: { id: userId },
@@ -65,6 +108,9 @@ export const userService = {
         birthTime: input.birthTime,
         birthPlace: input.birthPlace,
         gender: input.gender,
+        birthLat: location.latitude,
+        birthLng: location.longitude,
+        timezone: String(location.timezone),
         kundaliJson: kundali as unknown as Prisma.InputJsonValue,
         shaniDetails: shaniDetails as unknown as Prisma.InputJsonValue,
         profileCompleted: true,
@@ -90,12 +136,27 @@ export const userService = {
     if (!user) throw new HttpError(404, 'User not found');
     if (user.kundaliJson) return user.kundaliJson;
     if (!user.dob || !user.birthPlace) throw new HttpError(404, 'Birth details not saved');
-    return deriveKundali(user.dob, user.birthTime || 'UNKNOWN', user.birthPlace, !user.birthTime);
+    const location = await resolveLocation(user.birthPlace);
+    return providerKundali({ dob: user.dob, birthTime: user.birthTime || 'UNKNOWN', birthPlace: user.birthPlace, timeUnknown: !user.birthTime });
   },
 
   async dailyContent(date?: string, rashi?: string) {
     const day = date || new Date().toISOString().slice(0, 10);
     const sign = rashi || 'Aries';
+    if (envConfig.astrologyProvider === 'astrologyapi') {
+      const raw = await astrologyProvider.getDailyHoroscope({ date: day, rashi: sign });
+      const data = (raw as any)?.data || raw;
+      return {
+        date: day,
+        rashi: sign,
+        horoscope: data?.prediction || data?.horoscope || data?.description || '',
+        luckyColor: data?.lucky_color || data?.luckyColor || '',
+        luckyNumber: data?.lucky_number || data?.luckyNumber || undefined,
+        compatibility: data?.compatibility || '',
+        tips: Array.isArray(data?.tips) ? data.tips : [],
+        raw: data,
+      };
+    }
     const seed = sha256(`${day}|${sign}`);
     const number = (parseInt(seed.slice(0, 2), 16) % 9) + 1;
     return {
