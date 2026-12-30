@@ -1,4 +1,5 @@
-﻿import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { authService } from '../services/authService';
 import { tokenStore } from '../lib/api/tokenStore';
 import type { Session } from '../lib/api/types';
@@ -95,7 +96,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       const stored = await getStoredRefreshToken();
       if (!mounted) return;
-      if (!stored) {
+      if (!stored && Platform.OS !== 'web') {
         setStatus('unauthenticated');
         return;
       }
