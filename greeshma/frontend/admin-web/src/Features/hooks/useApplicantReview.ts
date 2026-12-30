@@ -15,6 +15,7 @@ export function useApplicantReview(applicantId: string) {
   const [applicant, setApplicant] = useState<Applicant | null>(null)
   const [tiers, setTiers] = useState<TierOption[]>([])
   const [selectedTierId, setSelectedTierId] = useState<string | null>(null)
+  const [ratePerMin, setRatePerMin] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -41,8 +42,18 @@ export function useApplicantReview(applicantId: string) {
         if (ignore) return
         setApplicant(loadedApplicant)
         setTiers(loadedTiers)
-        const defaultTier = loadedTiers.find((tier) => tier.isDefault) ?? loadedTiers[0]
-        setSelectedTierId(loadedApplicant.assignedTierId ?? defaultTier?.id ?? null)
+        const defaultTier =
+          loadedTiers.find((tier) => tier.isDefault || tier.id.toUpperCase() === 'ASSOCIATE') ??
+          loadedTiers[0]
+        const matchedAssigned = loadedApplicant.assignedTierId
+          ? loadedTiers.find(
+              (tier) => tier.id.toUpperCase() === loadedApplicant.assignedTierId?.toUpperCase(),
+            )?.id
+          : undefined
+        const resolvedTierId = matchedAssigned ?? defaultTier?.id ?? null
+        setSelectedTierId(resolvedTierId)
+        const resolvedTier = loadedTiers.find((tier) => tier.id === resolvedTierId) ?? null
+        setRatePerMin(resolvedTier ? resolvedTier.ratePerMin : null)
       })
       .catch((error: unknown) => {
         if (!ignore) setLoadError(errorMessage(error))
@@ -92,8 +103,10 @@ export function useApplicantReview(applicantId: string) {
       if (isDecided || isSubmitting) return
       setActionError(null)
       setSelectedTierId(tierId)
+      const nextTier = tiers.find((tier) => tier.id === tierId) ?? null
+      setRatePerMin(nextTier ? nextTier.ratePerMin : null)
     },
-    [isDecided, isSubmitting],
+    [isDecided, isSubmitting, tiers],
   )
 
   async function submitDecision(
@@ -138,9 +151,10 @@ export function useApplicantReview(applicantId: string) {
     const documentDecisions = Object.fromEntries(
       documents.map((document) => [document.id, document.decision as DocumentDecision]),
     )
+    const effectiveRate = ratePerMin ?? tier.ratePerMin
     void submitDecision(
-      () => approveApplicant(applicant.id, { tierId: tier.id, documentDecisions }),
-      (updated) => `${updated.name} is approved as ${tier.label} (${formatRatePerMin(tier.ratePerMin)}).`,
+      () => approveApplicant(applicant.id, { tierId: tier.id, ratePerMin: effectiveRate, documentDecisions }),
+      (updated) => `${updated.name} is approved as ${tier.label} (${formatRatePerMin(effectiveRate)}).`,
     )
   }
 
@@ -173,6 +187,8 @@ export function useApplicantReview(applicantId: string) {
     applicant,
     tiers,
     selectedTier,
+    ratePerMin,
+    setRatePerMin,
     steps,
     isLoading,
     loadError,

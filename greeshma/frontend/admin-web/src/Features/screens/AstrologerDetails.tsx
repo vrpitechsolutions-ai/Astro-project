@@ -6,7 +6,7 @@ import {
   parseBackendResponse,
 } from "../../auth/adminAuth";
 import type { NavTab } from "../../data/mockData";
-import type { Astrologer } from "../Astrologers-Page/types/astrologer";
+import type { Astrologer } from "../types/astrologer";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the app bundler

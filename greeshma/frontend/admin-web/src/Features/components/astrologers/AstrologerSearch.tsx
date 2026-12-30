@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
-import type { AstrologerSortOption } from "../types/astrologer";
+import type { AstrologerSortOption } from "../../types/astrologer";
 
 interface Props {
   search: string;

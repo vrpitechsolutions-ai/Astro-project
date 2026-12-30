@@ -48,5 +48,6 @@ export interface ReviewStep {
 
 export interface ApprovePayload {
   tierId: string
+  ratePerMin?: number
   documentDecisions: Record<string, DocumentDecision>
 }

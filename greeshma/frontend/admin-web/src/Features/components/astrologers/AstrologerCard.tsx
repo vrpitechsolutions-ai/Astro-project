@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import type { Astrologer } from "../types/astrologer";
+import type { Astrologer } from "../../types/astrologer";
 
 interface Props {
   astrologer: Astrologer;
@@ -7,6 +7,7 @@ interface Props {
   onSelect: (astrologer: Astrologer) => void;
   onViewApplicantReview?: (astrologer: Astrologer) => void;
   showOnlyViewDetails?: boolean;
+  showHeaderReviewButton?: boolean;
   isUpdating?: boolean;
 }
 
@@ -16,6 +17,7 @@ export default function AstrologerCard({
   onSelect,
   onViewApplicantReview,
   showOnlyViewDetails = false,
+  showHeaderReviewButton = false,
   isUpdating = false,
 }: Props) {
   const statusTitle =
@@ -27,7 +29,6 @@ export default function AstrologerCard({
 
   const showViewDetails =
     astrologer.status === "Active" ||
-    astrologer.status === "Pending verification" ||
     astrologer.status === "Suspended";
 
   function handleViewDetails() {
@@ -74,7 +75,16 @@ export default function AstrologerCard({
             {astrologer.status}
           </span>
 
-          {showViewDetails && (
+          {showHeaderReviewButton && astrologer.status === "Pending verification" ? (
+            <button
+              type="button"
+              className="review-button"
+              disabled={isUpdating}
+              onClick={() => onReview(astrologer)}
+            >
+              Review
+            </button>
+          ) : showViewDetails ? (
             <button
               type="button"
               className="view-details-button"
@@ -83,7 +93,7 @@ export default function AstrologerCard({
             >
               View details
             </button>
-          )}
+          ) : null}
 
         </div>
       </div>

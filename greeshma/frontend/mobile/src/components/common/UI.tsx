@@ -147,10 +147,12 @@ export function IconBadge({
 
 export function BottomNav<T extends string>({
   tabs,
+  labels,
   active,
   onSelect,
 }: {
   tabs: T[];
+  labels?: Partial<Record<T, string>>;
   active: T;
   onSelect: (tab: T) => void;
 }) {
@@ -176,7 +178,7 @@ export function BottomNav<T extends string>({
               />
             </View>
             <Text style={[styles.navText, isActive && styles.navTextActive]} numberOfLines={1}>
-              {t}
+              {labels?.[t] ?? t}
             </Text>
           </TouchableOpacity>
         );

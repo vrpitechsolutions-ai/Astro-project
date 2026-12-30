@@ -92,7 +92,9 @@ export function ApplicantReviewPage({
                   <TierPayoutCard
                     tiers={review.tiers}
                     selectedTier={review.selectedTier}
+                    ratePerMin={review.ratePerMin}
                     onSelectTier={review.selectTier}
+                    onChangeRate={review.setRatePerMin}
                     disabled={isLocked}
                   />
                   <DecisionActions

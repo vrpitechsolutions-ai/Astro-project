@@ -12,8 +12,8 @@ import Ranking from './Features/screens/Ranking';
 import Quotations from './Features/screens/Quotations';
 import PlatformSettings from './Features/screens/PlatformSettings';
 import UserListScreen from './Features/screens/Userlist';
-import Astrologers from './Features/Astrologers-Page/Screens/Astrologers';
-import type { Astrologer } from './Features/Astrologers-Page/types/astrologer';
+import Astrologers from './Features/screens/Astrologers';
+import type { Astrologer } from './Features/types/astrologer';
 import { ApplicantReviewPage } from './Features/screens/ApplicantReviewPage';
 import ApplicantReviewList from './Features/screens/ApplicantReviewList';
 import { Sidebar } from './Features/components/Sidebar';
@@ -312,7 +312,14 @@ const screenContent = screen === 'finance'
   if (screen === 'alerts') {
     return (
       <Suspense fallback={null}>
-        <AstrologerAlert onNavigate={navigate} onLogout={onLogout} />
+        <AstrologerAlert
+          onNavigate={navigate}
+          onLogout={onLogout}
+          onOpenApplicantReview={(applicantId) => {
+            setSelectedApplicantId(applicantId);
+            setScreen('applicant-details');
+          }}
+        />
       </Suspense>
     );
   }

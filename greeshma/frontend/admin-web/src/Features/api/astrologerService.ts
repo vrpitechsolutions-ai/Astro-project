@@ -1,7 +1,7 @@
 import {
   getAdminAuthHeaders,
   parseBackendResponse,
-} from "../../../auth/adminAuth";
+} from "../../auth/adminAuth";
 import type { Astrologer, AstrologerStatus } from "../types/astrologer";
 
 const VALID_STATUSES: ReadonlySet<AstrologerStatus> = new Set([
