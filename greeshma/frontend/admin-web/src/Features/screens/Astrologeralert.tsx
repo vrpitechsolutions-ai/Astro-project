@@ -12,6 +12,7 @@ import "../../styles/astrologerAlertPortal.css";
 interface AstrologerAlertProps {
   onNavigate: (tab: NavTab) => void;
   onLogout: () => void;
+  onOpenApplicantReview?: (applicantId: string) => void;
 }
 
 type AlertType = "Amber" | "Red";
@@ -26,10 +27,11 @@ interface AlertItem {
   icon: string;
 }
 
-export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAlertProps) {
+export default function AstrologerAlert({ onNavigate, onLogout, onOpenApplicantReview }: AstrologerAlertProps) {
   const [activeTab, setActiveTab] = useState("Alerts");
   const [filter, setFilter] = useState("All");
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [dismissedAlerts, setDismissedAlerts] = useState<AlertItem[]>([]);
   const [selectedAlert, setSelectedAlert] =
     useState<AlertItem | null>(null);
   const [error, setError] = useState("");
@@ -56,10 +58,13 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
     return () => { cancelled = true; };
   }, []);
 
-  const filteredAlerts = alerts.filter((alert) => {
-    if (filter === "All") return true;
-    return alert.type === filter;
-  });
+  const filteredAlerts =
+    filter === "Dismissed"
+      ? dismissedAlerts
+      : alerts.filter((alert) => {
+          if (filter === "All") return true;
+          return alert.type === filter;
+        });
 
   const amberCount = alerts.filter((alert) => alert.type === "Amber").length;
   const redCount = alerts.filter((alert) => alert.type === "Red").length;
@@ -77,6 +82,10 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
           body: JSON.stringify({}),
         },
       ));
+      const resolved = alerts.find((alert) => alert.id === id);
+      if (resolved) {
+        setDismissedAlerts((previous) => [resolved, ...previous]);
+      }
       setAlerts((previous) =>
         previous.filter((alert) => alert.id !== id)
       );
@@ -203,6 +212,16 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
                     <span className="red-dot"></span>
                     Red ({redCount})
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={filter === "Dismissed"}
+                    className={
+                      filter === "Dismissed" ? "filter-active" : ""
+                    }
+                    onClick={() => setFilter("Dismissed")}
+                  >
+                    Dismissed Alerts ({dismissedAlerts.length})
+                  </button>
                 </div>
 
                 <section className="alerts-list" aria-label="Current alerts">
@@ -296,7 +315,46 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
               ×
             </button>
 
-            <h2>Alert Details</h2>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                paddingRight: 28,
+                marginBottom: 8,
+              }}
+            >
+              <h2 style={{ margin: 0 }}>Alert Details</h2>
+              <button
+                type="button"
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: 8,
+                  border: "1px solid #d4a017",
+                  background: "#fff8e6",
+                  color: "#8a6200",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+                onClick={() => {
+                  const id = selectedAlert.id;
+                  setSelectedAlert(null);
+                  if (id.startsWith("pending-kyc-")) {
+                    onOpenApplicantReview?.(id.replace("pending-kyc-", ""));
+                  } else if (id.startsWith("payout-") || id.startsWith("settlement-")) {
+                    onNavigate?.("finance");
+                  } else if (id.startsWith("live-") || id.startsWith("call-")) {
+                    onNavigate?.("monitor");
+                  } else {
+                    onNavigate?.("astrologers");
+                  }
+                }}
+              >
+                View
+              </button>
+            </div>
 
             <span
               className={`alert-badge ${selectedAlert.type.toLowerCase()}`}

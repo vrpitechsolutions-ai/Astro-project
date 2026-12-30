@@ -13,22 +13,22 @@ export function AdminProfileControl({ onLogout }: AdminProfileControlProps) {
       <button
         type="button"
         className="header-profile-chip"
-        aria-label="Open admin profile Kamal Patel"
+        aria-label="Open admin profile Admin"
         onClick={() => setIsOpen(true)}
       >
-        <span className="avatar-btn">KP</span>
-        <span className="header-profile-name">Kamal Patel</span>
+        <span className="avatar-btn">AD</span>
+        <span className="header-profile-name">Admin</span>
       </button>
 
       {isOpen && (
         <DetailModal title="Admin Profile" onClose={() => setIsOpen(false)}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             <span className="avatar-btn" style={{ width: 44, height: 44, fontSize: 15 }}>
-              KP
+              AD
             </span>
             <div>
               <div className="row-name" style={{ fontWeight: 700 }}>
-                Kamal Patel
+                Admin
               </div>
               <div className="subview-subtitle">AstroConnect Super Admin · Shift Active</div>
             </div>

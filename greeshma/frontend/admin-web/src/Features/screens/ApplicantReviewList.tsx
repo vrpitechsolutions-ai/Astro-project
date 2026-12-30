@@ -1,9 +1,9 @@
 import { AdminProfileControl } from "../components/AdminProfileControl";
-import AstrologerCard from "../Astrologers-Page/components/AstrologerCard";
-import AstrologerSearch from "../Astrologers-Page/components/AstrologerSearch";
-import { useAstrologers } from "../Astrologers-Page/hooks/useAstrologers";
-import type { Astrologer } from "../Astrologers-Page/types/astrologer";
-import "../Astrologers-Page/styles/Astrologers.css";
+import AstrologerCard from "../components/astrologers/AstrologerCard";
+import AstrologerSearch from "../components/astrologers/AstrologerSearch";
+import { useAstrologers } from "../hooks/useAstrologers";
+import type { Astrologer } from "../types/astrologer";
+import "../../styles/Astrologers.css";
 
 export default function ApplicantReviewList({
   onLogout,
@@ -54,10 +54,11 @@ export default function ApplicantReviewList({
               <AstrologerCard
                 key={astrologer.id}
                 astrologer={astrologer}
-                onReview={() => undefined}
+                onReview={openApplicant}
                 onSelect={openApplicant}
                 onViewApplicantReview={openApplicant}
                 showOnlyViewDetails
+                showHeaderReviewButton
               />
             ))}
           </section>
@@ -69,6 +70,7 @@ export default function ApplicantReviewList({
           </div>
         )}
       </main>
+
     </div>
   );
 }

@@ -1,21 +1,21 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Plus, X } from "lucide-react";
 
-import { AdminProfileControl } from "../../components/AdminProfileControl";
-import AstrologerCard from "../components/AstrologerCard";
-import AstrologerSearch from "../components/AstrologerSearch";
-import AstrologerFilters from "../components/AstrologerFilters";
-import AstrologersNavigation from "../components/AstrologersNavigation";
+import { AdminProfileControl } from "../components/AdminProfileControl";
+import AstrologerCard from "../components/astrologers/AstrologerCard";
+import AstrologerSearch from "../components/astrologers/AstrologerSearch";
+import AstrologerFilters from "../components/astrologers/AstrologerFilters";
+import AstrologersNavigation from "../components/astrologers/AstrologersNavigation";
 
 import { useAstrologers } from "../hooks/useAstrologers";
-import { ensureApplicantForAstrologer } from "../../api/applicantReview.api";
+import { ensureApplicantForAstrologer } from "../api/applicantReview.api";
 import {
   getAdminAuthHeaders,
   parseBackendResponse,
-} from "../../../auth/adminAuth";
+} from "../../auth/adminAuth";
 import type { Astrologer, AstrologerFilter } from "../types/astrologer";
 
-import "../styles/Astrologers.css";
+import "../../styles/Astrologers.css";
 
 interface AstrologersProps {
   onLogout: () => void;
@@ -360,10 +360,7 @@ export default function Astrologers({
             <AstrologerCard
               key={astrologer.id}
               astrologer={astrologer}
-              onReview={(target) => {
-                setActionError("");
-                setReviewApplicant(target);
-              }}
+              onReview={handleViewPendingDetails}
               onSelect={onSelectAstrologer}
               onViewApplicantReview={handleViewPendingDetails}
               isUpdating={isUpdating}

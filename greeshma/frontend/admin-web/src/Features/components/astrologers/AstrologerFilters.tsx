@@ -1,7 +1,7 @@
 import type {
   AstrologerFilter,
   AstrologerStatusCounts,
-} from "../types/astrologer";
+} from "../../types/astrologer";
 
 interface Props {
   activeFilter: AstrologerFilter;

@@ -1,18 +1,27 @@
 import { useId } from 'react'
 import type { TierOption } from '../../types/applicantReview.types'
-import { formatRatePerMin } from '../../utils/format'
 import { Card } from '../Card'
 import { Icon } from '../Icon'
 
 export interface TierPayoutCardProps {
   tiers: TierOption[]
   selectedTier: TierOption | null
+  ratePerMin: number | null
   onSelectTier: (tierId: string) => void
+  onChangeRate: (rate: number) => void
   disabled?: boolean
 }
 
-export function TierPayoutCard({ tiers, selectedTier, onSelectTier, disabled = false }: TierPayoutCardProps) {
+export function TierPayoutCard({
+  tiers,
+  selectedTier,
+  ratePerMin,
+  onSelectTier,
+  onChangeRate,
+  disabled = false,
+}: TierPayoutCardProps) {
   const selectId = useId()
+  const rateInputId = useId()
 
   return (
     <Card as="section" title="Tier & payout slab">
@@ -39,10 +48,24 @@ export function TierPayoutCard({ tiers, selectedTier, onSelectTier, disabled = f
       </div>
 
       <div className="ar-tier__preview">
-        <span className="ar-tier__preview-label">Payout slab preview</span>
-        <output className="ar-tier__preview-value" htmlFor={selectId} aria-live="polite">
-          {selectedTier ? formatRatePerMin(selectedTier.ratePerMin) : '—'}
-        </output>
+        <label className="ar-tier__preview-label" htmlFor={rateInputId}>
+          Payout slab (₹ / min)
+        </label>
+        <input
+          id={rateInputId}
+          type="number"
+          min={1}
+          step={1}
+          className="ar-tier__rate-input"
+          value={ratePerMin ?? ''}
+          disabled={disabled || !selectedTier}
+          onChange={(event) => {
+            const parsed = Number(event.target.value)
+            if (Number.isFinite(parsed) && parsed >= 0) {
+              onChangeRate(parsed)
+            }
+          }}
+        />
       </div>
     </Card>
   )

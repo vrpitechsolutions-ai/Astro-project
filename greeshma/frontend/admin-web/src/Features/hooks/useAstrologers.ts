@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getAstrologers,
   saveAstrologers,
-} from "../services/astrologerService";
+} from "../api/astrologerService";
 import {
   getAdminAuthHeaders,
   parseBackendResponse,
-} from "../../../auth/adminAuth";
+} from "../../auth/adminAuth";
 
 import type {
   Astrologer,
