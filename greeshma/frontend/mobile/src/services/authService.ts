@@ -1,4 +1,4 @@
-﻿import { apiClient } from '../lib/api/client';
+import { apiClient } from '../lib/api/client';
 import { tokenStore } from '../lib/api/tokenStore';
 import type { AuthMeResponse, LoginDto, OtpPurpose, OtpRequestResponse, OtpVerifyResponse, Role, SendOtpDto, Session, SignupDto, VerifyOtpDto } from '../lib/api/types';
 
@@ -17,8 +17,8 @@ export const authService = {
   login(payload: LoginDto) {
     return apiClient.post<Session>('/auth/login', payload, { auth: false });
   },
-  refresh(refreshToken: string) {
-    return apiClient.post<Session>('/auth/refresh', { refreshToken }, { auth: false, retryOn401: false });
+  refresh(refreshToken?: string) {
+    return apiClient.post<Session>('/auth/refresh', refreshToken ? { refreshToken } : {}, { auth: false, retryOn401: false });
   },
   async logout() {
     const refreshToken = tokenStore.getRefreshToken();
