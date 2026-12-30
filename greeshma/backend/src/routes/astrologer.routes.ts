@@ -1,6 +1,7 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
-import { AstrologerStatus, Prisma } from '@prisma/client';
+import { AstrologerStatus, DocumentType, Prisma } from '@prisma/client';
+import { createDocumentPresign, isAllowedCloudFileUrl } from '../services/storage.service';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
 import {
@@ -623,6 +624,88 @@ router.post('/apply', asyncRoute(async (req, res) => {
     message: 'Application submitted. Wait for admin approval.',
     astrologer: astro,
   });
+}));
+
+const VALID_DOCUMENT_TYPES = new Set<string>(Object.values(DocumentType));
+
+router.get('/me/documents', authenticate, requireRole('ASTROLOGER'), asyncRoute(async (req, res) => {
+  const astrologerId = req.user!.id;
+  const documents = await prisma.astrologerDocument.findMany({
+    where: { astrologerId },
+    orderBy: { createdAt: 'desc' },
+  });
+  return res.json({ documents });
+}));
+
+router.post('/me/documents/presign', authenticate, requireRole('ASTROLOGER'), asyncRoute(async (req, res) => {
+  const astrologerId = req.user!.id;
+  const { type, fileName, mimeType, fileSizeBytes } = req.body ?? {};
+
+  if (!type || typeof type !== 'string' || !VALID_DOCUMENT_TYPES.has(type)) {
+    return res.status(400).json({ error: 'Invalid document type.' });
+  }
+  if (!fileName || typeof fileName !== 'string') {
+    return res.status(400).json({ error: 'fileName is required.' });
+  }
+  if (!mimeType || typeof mimeType !== 'string') {
+    return res.status(400).json({ error: 'mimeType is required.' });
+  }
+
+  try {
+    const presign = createDocumentPresign({
+      astrologerId,
+      documentType: type,
+      fileName,
+      mimeType,
+      fileSizeBytes: Number(fileSizeBytes),
+    });
+    return res.json(presign);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unable to generate upload URL.';
+    const status = message.includes('not configured') ? 503 : 400;
+    return res.status(status).json({ error: message });
+  }
+}));
+
+router.post('/me/documents', authenticate, requireRole('ASTROLOGER'), asyncRoute(async (req, res) => {
+  const astrologerId = req.user!.id;
+  const { type, url } = req.body ?? {};
+
+  if (!type || typeof type !== 'string' || !VALID_DOCUMENT_TYPES.has(type)) {
+    return res.status(400).json({ error: 'Invalid document type.' });
+  }
+  if (!url || typeof url !== 'string' || !isAllowedCloudFileUrl(url)) {
+    return res.status(400).json({ error: 'Invalid or unauthorized cloud document URL.' });
+  }
+
+  const document = await prisma.$transaction(async (tx) => {
+    const existing = await tx.astrologerDocument.findFirst({
+      where: {
+        astrologerId,
+        type: type as DocumentType,
+        status: { in: ['PENDING', 'REJECTED'] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (existing) {
+      return tx.astrologerDocument.update({
+        where: { id: existing.id },
+        data: { url, status: 'PENDING', note: null },
+      });
+    }
+
+    return tx.astrologerDocument.create({
+      data: {
+        astrologerId,
+        type: type as DocumentType,
+        url,
+        status: 'PENDING',
+      },
+    });
+  });
+
+  return res.status(201).json({ document });
 }));
 
 export default router;

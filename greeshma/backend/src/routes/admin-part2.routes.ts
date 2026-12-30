@@ -69,6 +69,7 @@ router.get('/astrologers/alerts', async (_req: Request, res: Response, next: Nex
     } catch {}
 
     const alerts: Array<Record<string, unknown>> = [];
+    const dismissedAlerts: Array<Record<string, unknown>> = [];
     for (const a of astrologers) {
       const rating = Number(a.rating ?? 5);
       if (rating < 4.0 && !resolvedIds.has(`low-rating-${a.id}`)) {
@@ -85,8 +86,8 @@ router.get('/astrologers/alerts', async (_req: Request, res: Response, next: Nex
           createdAt: a.updatedAt,
         });
       }
-      if (a.status === 'PENDING' && !resolvedIds.has(`pending-kyc-${a.id}`)) {
-        alerts.push({
+      if (a.status === 'PENDING') {
+        const alertObj = {
           id: `pending-kyc-${a.id}`,
           astrologerId: a.id,
           astrologerName: a.name,
@@ -95,13 +96,18 @@ router.get('/astrologers/alerts', async (_req: Request, res: Response, next: Nex
           type: 'PENDING_VERIFICATION',
           severity: 'LOW',
           message: 'Onboarding verification pending review',
-          status: 'OPEN',
+          status: resolvedIds.has(`pending-kyc-${a.id}`) ? 'RESOLVED' : 'OPEN',
           createdAt: a.createdAt,
-        });
+        };
+        if (alertObj.status === 'RESOLVED') {
+          dismissedAlerts.push(alertObj);
+        } else {
+          alerts.push(alertObj);
+        }
       }
     }
 
-    return res.status(200).json({ total: alerts.length, items: alerts });
+    return res.status(200).json({ total: alerts.length, items: alerts, dismissedItems: dismissedAlerts });
   } catch (err) {
     next(err);
   }

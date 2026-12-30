@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet, ScrollView, BackHandler, Linking } from 'react-native';
+import { Alert, Modal, View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet, ScrollView, BackHandler, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../../theme/colors';
 import { TopBar, Card, BottomNav, IconBadge } from '../../components/common/UI';
+import { LANGUAGE_LABELS, useLanguage, type SupportedLanguage } from '../../languages';
 import { apiClient } from '../../lib/api/client';
 import { astrologerService } from '../../services/astrologerService';
 import { consultationService } from '../../services/consultationService';
@@ -33,6 +34,11 @@ function formatDate(value?: unknown) {
 }
 
 export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
+  const { language, setLanguage, t } = useLanguage();
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const [pendingLanguage, setPendingLanguage] = useState<SupportedLanguage>(language);
+  const [customKundaliForm, setCustomKundaliForm] = useState({ name: '', dob: '', tob: '', birthPlace: '' });
+  const [generatingKundali, setGeneratingKundali] = useState(false);
   const [tab, setTab] = useState<AstroTab>('Home');
   const [screen, setScreen] = useState<SubScreen>('main');
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('Kundali');
@@ -459,6 +465,65 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               </View>
               <Text style={[styles.cardTitle, { marginTop: 14 }]}>Shani Details</Text>
               <Text style={styles.bodyText}>{String((liveKundali?.shaniDetails as any)?.status || 'Calculated during birth details creation')}</Text>
+              <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EFE3C8' }}>
+                <Text style={[styles.cardTitle, { marginBottom: 6 }]}>Check another person’s Kundali</Text>
+                <Text style={styles.label}>Full Name</Text>
+                <TextInput
+                  value={customKundaliForm.name}
+                  onChangeText={(v) => setCustomKundaliForm((p) => ({ ...p, name: v }))}
+                  placeholder="Enter name"
+                  style={styles.input}
+                  placeholderTextColor={COLORS.muted}
+                />
+                <Text style={styles.label}>Date of Birth (DD/MM/YYYY)</Text>
+                <TextInput
+                  value={customKundaliForm.dob}
+                  onChangeText={(v) => setCustomKundaliForm((p) => ({ ...p, dob: v }))}
+                  placeholder="14/08/1996"
+                  style={styles.input}
+                  placeholderTextColor={COLORS.muted}
+                />
+                <Text style={styles.label}>Time of Birth (HH:MM AM/PM)</Text>
+                <TextInput
+                  value={customKundaliForm.tob}
+                  onChangeText={(v) => setCustomKundaliForm((p) => ({ ...p, tob: v }))}
+                  placeholder="06:42 AM"
+                  style={styles.input}
+                  placeholderTextColor={COLORS.muted}
+                />
+                <Text style={styles.label}>Place of Birth</Text>
+                <TextInput
+                  value={customKundaliForm.birthPlace}
+                  onChangeText={(v) => setCustomKundaliForm((p) => ({ ...p, birthPlace: v }))}
+                  placeholder="Hyderabad, India"
+                  style={styles.input}
+                  placeholderTextColor={COLORS.muted}
+                />
+                <TouchableOpacity
+                  onPress={async () => {
+                    if (!customKundaliForm.dob.trim() || !customKundaliForm.tob.trim() || !customKundaliForm.birthPlace.trim()) {
+                      Alert.alert('Missing details', 'Please enter DOB, TOB, and Place of Birth.');
+                      return;
+                    }
+                    setGeneratingKundali(true);
+                    try {
+                      const res = await apiClient.post<Kundali>('/api/kundali/preview', customKundaliForm);
+                      setLiveKundali(res);
+                    } catch (err) {
+                      showError(err);
+                    } finally {
+                      setGeneratingKundali(false);
+                    }
+                  }}
+                  disabled={generatingKundali}
+                  style={styles.primaryBtn}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {generatingKundali ? 'Generating...' : 'Generate Kundali'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
               <View style={styles.inlineNotice}>
                 <Ionicons name="eye-off-outline" size={14} color={COLORS.muted} />
                 <Text style={styles.mutedText}>Kundali and history auto-hide the moment the call ends.</Text>
@@ -562,7 +627,7 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
         <View style={styles.successCircle}>
           <Ionicons name="checkmark" size={30} color={COLORS.green} />
         </View>
-        <Text style={[styles.pageTitle, { textAlign: 'center' }]}>Call ended - {settlement?.minutes ?? 1}m</Text>
+        <Text style={[styles.pageTitle, { textAlign: 'center' }]}>{t.consultation.ended} - {settlement?.minutes ?? 1}m</Text>
         <Text style={[styles.mutedText, { textAlign: 'center' }]}>
           {String(activeConsultation?.userName || 'User')}  •  Consultation: {String(activeConsultation?.topic || 'General')}
         </Text>
@@ -1049,7 +1114,7 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'Calls' && (
           <>
-            <Text style={styles.pageTitle}>Calls</Text>
+            <Text style={styles.pageTitle}>{t.consultation.call}</Text>
             <View style={styles.chipRow}>
               {(['All', 'Audio', 'Chat', 'Video'] as const).map((c) => (
                 <TouchableOpacity key={c} onPress={() => setCallFilter(c)} style={[styles.chip, callFilter === c && styles.chipActive]} activeOpacity={0.75}>
@@ -1144,7 +1209,7 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               {editingProfile ? (
                 <>
                   {([
-                    ['name', 'Name'], ['specialities', 'Specialities'], ['languages', 'Languages'], ['experienceYears', 'Experience (years)'], ['bio', 'Bio'], ['bankOrUpi', 'Bank / UPI'],
+                    ['name', 'Name'], ['specialities', 'Specialities'], ['languages', 'Languages'], ['experienceYears', 'Experience (years)'], ['bio', 'Bio'],
                   ] as const).map(([key, label]) => (
                     <View key={key}>
                       <Text style={styles.label}>{label}</Text>
@@ -1156,8 +1221,20 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
                       />
                     </View>
                   ))}
+                  <View>
+                    <Text style={styles.label}>Bank / UPI</Text>
+                    <TextInput
+                      value={profileForm.bankOrUpi}
+                      editable={false}
+                      style={[styles.input, { backgroundColor: '#F5EFE0', color: COLORS.muted }]}
+                      placeholderTextColor={COLORS.muted}
+                    />
+                    <Text style={{ fontSize: 11, color: COLORS.muted, marginTop: 4, marginBottom: 6 }}>
+                      To edit this field, please contact the AstroConnect team.
+                    </Text>
+                  </View>
                   <TouchableOpacity onPress={saveProfile} disabled={busy} style={styles.primaryBtn} activeOpacity={0.85}>
-                    <Text style={styles.primaryBtnText}>{busy ? 'Saving...' : 'Save profile'}</Text>
+                    <Text style={styles.primaryBtnText}>{busy ? t.common.loading : t.common.save}</Text>
                   </TouchableOpacity>
                 </>
               ) : (
@@ -1174,25 +1251,100 @@ export function AstrologerNavigator({ onLogout }: { onLogout: () => void }) {
               {[
                 { label: 'Availability / Schedule', icon: 'calendar-outline' as const, onPress: () => setScreen('availability') },
                 { label: 'Remedies & Quotations', icon: 'flame-outline' as const, onPress: () => setScreen('remedies') },
-                { label: 'Payouts', icon: 'wallet-outline' as const, onPress: () => setScreen('payouts') },
+                { label: t.tabs.wallet, icon: 'wallet-outline' as const, onPress: () => setScreen('payouts') },
                 { label: 'Performance / Reviews', icon: 'stats-chart-outline' as const, onPress: () => setScreen('performance') },
-                { label: 'Support - Help desk & FAQs', icon: 'help-circle-outline' as const, onPress: () => setScreen('support') },
+                { label: t.auth.selectLanguage, value: LANGUAGE_LABELS[language], icon: 'globe-outline' as const, onPress: () => { setPendingLanguage(language); setShowLanguageModal(true); } },
+                { label: t.profile.helpSupport, icon: 'help-circle-outline' as const, onPress: () => setScreen('support') },
               ].map((m, idx, arr) => (
                 <TouchableOpacity key={m.label} onPress={m.onPress} style={[styles.menuRow, idx === arr.length - 1 && { borderBottomWidth: 0 }]} activeOpacity={0.7}>
                   <IconBadge name={m.icon} size={34} iconSize={16} />
                   <Text style={[styles.menuLabel, { flex: 1 }]}>{m.label}</Text>
+                  {'value' in m && m.value ? <Text style={{ fontSize: 12, color: COLORS.muted, marginRight: 4 }}>{m.value}</Text> : null}
                   <Ionicons name="chevron-forward" size={16} color={COLORS.muted} />
                 </TouchableOpacity>
               ))}
             </Card>
             <TouchableOpacity onPress={onLogout} style={styles.logoutBtn} activeOpacity={0.85}>
               <Ionicons name="log-out-outline" size={18} color={COLORS.red} />
-              <Text style={styles.logoutBtnText}>Logout</Text>
+              <Text style={styles.logoutBtnText}>{t.auth.logout}</Text>
             </TouchableOpacity>
+            <Modal
+              visible={showLanguageModal}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setShowLanguageModal(false)}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }}>
+                <View style={{ backgroundColor: '#FFFDF7', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#EFE3C8' }}>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: COLORS.obsidian, marginBottom: 12 }}>
+                    {t.auth.selectLanguage}
+                  </Text>
+                  {(['en', 'te', 'hi'] as SupportedLanguage[]).map((lang) => {
+                    const selected = pendingLanguage === lang;
+                    return (
+                      <TouchableOpacity
+                        key={lang}
+                        onPress={() => setPendingLanguage(lang)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingVertical: 12,
+                          paddingHorizontal: 14,
+                          borderRadius: 10,
+                          marginBottom: 8,
+                          backgroundColor: selected ? '#FFF3D6' : '#FFFFFF',
+                          borderWidth: 1,
+                          borderColor: selected ? COLORS.primary : '#EFE3C8',
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={{ fontSize: 15, fontWeight: selected ? '700' : '500', color: COLORS.obsidian }}>
+                          {LANGUAGE_LABELS[lang]}
+                        </Text>
+                        {selected && <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+                    <TouchableOpacity
+                      onPress={() => setShowLanguageModal(false)}
+                      style={{ paddingVertical: 8, paddingHorizontal: 14 }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: COLORS.muted }}>{t.common.cancel}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setLanguage(pendingLanguage);
+                        setShowLanguageModal(false);
+                      }}
+                      style={{
+                        paddingVertical: 8,
+                        paddingHorizontal: 18,
+                        borderRadius: 8,
+                        backgroundColor: COLORS.primary,
+                      }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: COLORS.white }}>Apply</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </Modal>
           </>
         )}
       </ScrollView>
-      <BottomNav tabs={['Home', 'Calls', 'Earnings', 'Profile']} active={tab} onSelect={(t) => { setTab(t); setScreen('main'); }} />
+      <BottomNav
+        tabs={['Home', 'Calls', 'Earnings', 'Profile']}
+        labels={{
+          Home: t.tabs.home,
+          Calls: t.consultation.call,
+          Earnings: t.tabs.wallet,
+          Profile: t.tabs.profile,
+        }}
+        active={tab}
+        onSelect={(nextTab) => { setTab(nextTab); setScreen('main'); }}
+      />
     </View>
   );
 }
