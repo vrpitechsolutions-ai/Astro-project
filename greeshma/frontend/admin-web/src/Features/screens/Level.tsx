@@ -1,6 +1,10 @@
 
-import React, { useState } from "react";
-import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import React, { useEffect, useState } from "react";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
+import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 import "../../styles/levelPortal.css";
@@ -18,38 +22,44 @@ interface LevelProps {
   onLogout: () => void;
 }
 
-const initialLevels: Level[] = [
-  {
-    id: 1,
-    name: "Associate",
-    price: 4,
-    requirement: "Entry: new or <100 calls",
-    color: "associate",
-  },
-  {
-    id: 2,
-    name: "Senior",
-    price: 5,
-    requirement: "100+ calls, 4.3+",
-    color: "senior",
-  },
-  {
-    id: 3,
-    name: "Expert",
-    price: 6,
-    requirement: "500+ calls, 4.6+",
-    color: "expert",
-  },
-];
-
 export default function Level({ onNavigate, onLogout }: LevelProps) {
-  const [levels, setLevels] = useState(initialLevels);
+  const [levels, setLevels] = useState<Level[]>([]);
   const [autoPromotion, setAutoPromotion] = useState(false);
   const [editingLevel, setEditingLevel] = useState<Level | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [editRequirement, setEditRequirement] = useState("");
   const [toast, setToast] = useState("");
+  const [flaggedCount, setFlaggedCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [raw, alerts] = await Promise.all([
+          fetch('/api/admin/levels', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+          fetch('/api/admin/astrologers/alerts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number }>),
+        ]);
+        if (cancelled) return;
+        const levelItems = Array.isArray(raw.levels) ? raw.levels : [];
+        setLevels(levelItems.map(toLevel));
+        setAutoPromotion(!Boolean(raw.promotionRequiresApproval));
+        setFlaggedCount(alerts.total);
+      } catch (err) {
+        if (!cancelled) {
+          showToast(err instanceof Error ? err.message : "Unable to load levels.");
+        }
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -63,7 +73,7 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
     setEditRequirement(level.requirement);
   };
 
-  const saveLevel = () => {
+  const saveLevel = async () => {
     const price = Number(editPrice);
 
     if (!editName.trim() || !editRequirement.trim() ||
@@ -73,33 +83,59 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
     }
 
     if (editingLevel) {
-      setLevels((previous) =>
-        previous.map((level) =>
-          level.id === editingLevel.id
-            ? {
-                ...level,
-                name: editName.trim(),
-                price,
-                requirement: editRequirement.trim(),
-              }
-            : level
-        )
-      );
+      const field =
+        editingLevel.name.toLowerCase() === "associate"
+          ? "associatePayout"
+          : editingLevel.name.toLowerCase() === "senior"
+            ? "seniorPayout"
+            : "expertPayout";
+      try {
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch('/api/admin/levels', {
+          method: 'PUT',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({ [field]: price }),
+        }));
+        setLevels((previous) =>
+          previous.map((level) =>
+            level.id === editingLevel.id
+              ? { ...level, name: editName.trim(), price, requirement: editRequirement.trim() }
+              : level
+          )
+        );
+        setEditingLevel(null);
+        showToast("Level updated successfully!");
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Unable to update level.");
+      }
     }
-
-    setEditingLevel(null);
-    showToast("Level updated successfully!");
   };
 
-  const saveSettings = () => {
-    showToast("Payout settings saved successfully!");
+  const saveSettings = async () => {
+    try {
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch('/api/admin/levels', {
+        method: 'PUT',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          promotionRequiresApproval: !autoPromotion,
+        }),
+      }));
+      showToast("Payout settings saved successfully!");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Unable to save settings.");
+    }
   };
 
   return (
     <div className="web-shell levels-page">
       <Sidebar
-        liveCount={86}
-        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        liveCount={0}
+        flaggedCount={flaggedCount}
         activeTab="levels"
         onNavigate={onNavigate}
       />
@@ -117,7 +153,7 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
           <div className="header-actions">
             <div className="live-pill-btn tabular-nums">
               <span className="live-dot live-dot--pulse" aria-hidden="true" />
-              <span>86 live calls</span>
+              <span>0 live calls</span>
             </div>
             <AdminProfileControl onLogout={onLogout} />
           </div>
@@ -270,4 +306,20 @@ export default function Level({ onNavigate, onLogout }: LevelProps) {
 
     </div>
   );
+}
+
+function toLevel(raw: Record<string, unknown>, index: number): Level {
+  const code = String(raw.code ?? 'ASSOCIATE');
+  const minCalls = Number(raw.minCalls ?? 0);
+  const minRating = Number(raw.minRating ?? 0);
+  return {
+    id: index + 1,
+    name: code.charAt(0) + code.slice(1).toLowerCase(),
+    price: Number(raw.payoutPerMin ?? 0),
+    requirement:
+      minCalls > 0
+        ? `${minCalls}+ calls, ${minRating}+ rating`
+        : 'Entry level',
+    color: code.toLowerCase(),
+  };
 }

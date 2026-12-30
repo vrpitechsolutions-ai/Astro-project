@@ -4,7 +4,10 @@ import {
   getAstrologers,
   saveAstrologers,
 } from "../services/astrologerService";
-import { registerApplicant } from "../../api/applicantReview.api";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../../auth/adminAuth";
 
 import type {
   Astrologer,
@@ -29,6 +32,8 @@ const ALLOWED_TRANSITIONS: Record<AstrologerStatus, ReadonlySet<AstrologerStatus
   Rejected: new Set(),
   Suspended: new Set(["Active"]),
 };
+
+const SUSPENDED_MARKER = "SUSPENDED_BY_ADMIN";
 
 export function compareByRating(
   a: Astrologer,
@@ -63,8 +68,12 @@ export function filterAndSortAstrologers(
       const matchesSearch =
         normalizedQuery === "" ||
         astrologer.name.toLowerCase().includes(normalizedQuery);
+      const expectedStatus =
+        activeFilter === "Pending"
+          ? "Pending verification"
+          : activeFilter;
       const matchesStatus =
-        activeFilter === "All" || astrologer.status === activeFilter;
+        activeFilter === "All" || astrologer.status === expectedStatus;
       return matchesSearch && matchesStatus;
     })
     .sort((a, b) => {
@@ -81,15 +90,19 @@ export function computeStatusCounts(
   const counts: AstrologerStatusCounts = {
     All: astrologers.length,
     Active: 0,
-    "Pending verification": 0,
+    Pending: 0,
     Suspended: 0,
     Rejected: 0,
     Inactive: 0,
   };
 
   for (const astrologer of astrologers) {
-    if (astrologer.status in counts) {
-      counts[astrologer.status] += 1;
+    const countKey =
+      astrologer.status === "Pending verification"
+        ? "Pending"
+        : astrologer.status;
+    if (countKey in counts) {
+      counts[countKey as AstrologerFilter] += 1;
     }
   }
 
@@ -142,7 +155,7 @@ export function transitionAstrologerStatus(
   return { astrologers: nextList, updated: updatedRecord };
 }
 
-export function useAstrologers() {
+export function useAstrologers(status?: "PENDING") {
   const [astrologers, setAstrologers] = useState<Astrologer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -193,7 +206,7 @@ export function useAstrologers() {
 
     async function loadAstrologers() {
       try {
-        const data = await getAstrologers();
+        const data = await getAstrologers(status);
         if (!cancelled) {
           setAstrologers(data);
           setHasLoaded(true);
@@ -215,7 +228,7 @@ export function useAstrologers() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     if (!loading && hasLoaded) {
@@ -250,12 +263,12 @@ export function useAstrologers() {
   );
 
   const runTransition = useCallback(
-    (
+    async (
       astrologerId: number,
       targetStatus: AstrologerStatus,
       successMessage: (updated: Astrologer) => string,
       rejectionReason?: string,
-    ): boolean => {
+    ): Promise<boolean> => {
       if (isUpdatingRef.current) return false;
       isUpdatingRef.current = true;
       setIsUpdating(true);
@@ -274,9 +287,48 @@ export function useAstrologers() {
           return false;
         }
 
+        if (result.updated.backendId) {
+          const backendStatus =
+            targetStatus === "Active"
+              ? "ACTIVE"
+              : targetStatus === "Pending verification"
+                ? "PENDING"
+                : targetStatus === "Rejected"
+                  ? "REJECTED"
+                  : targetStatus === "Inactive"
+                    ? "INACTIVE"
+                    : targetStatus === "Suspended"
+                      ? "INACTIVE"
+                    : "PENDING";
+          const headers = getAdminAuthHeaders();
+          headers.set('Content-Type', 'application/json');
+          const response = await fetch(
+            `/api/admin/astrologers/${result.updated.backendId}/status`,
+            {
+              method: 'PATCH',
+              headers,
+              credentials: 'include',
+              body: JSON.stringify({
+                status: backendStatus,
+                note:
+                  targetStatus === "Suspended"
+                    ? SUSPENDED_MARKER
+                    : rejectionReason,
+              }),
+            },
+          );
+          await parseBackendResponse(response);
+        }
         setAstrologers(result.astrologers);
         showNotification("success", successMessage(result.updated));
         return true;
+      } catch (err) {
+        setActionError(
+          err instanceof Error
+            ? err.message
+            : "The backend could not save this update.",
+        );
+        return false;
       } finally {
         isUpdatingRef.current = false;
         setIsUpdating(false);
@@ -318,74 +370,91 @@ export function useAstrologers() {
   );
 
   const addAstrologer = useCallback(
-    (input: NewAstrologerInput): CreatedAstrologerResult | null => {
+    async (input: NewAstrologerInput): Promise<CreatedAstrologerResult | null> => {
       if (isUpdatingRef.current) return null;
+      isUpdatingRef.current = true;
+      setIsUpdating(true);
+      setActionError("");
 
       const trimmedName = input.name.trim();
-      const trimmedRole = input.role.trim() || "Associate";
-      const trimmedSpecialty = input.specialty.trim();
-      const trimmedCity = input.city.trim();
-      const trimmedIdDoc = input.idDocumentName.trim();
-      const trimmedCertDoc = input.certificateDocumentName.trim();
+      const trimmedMobile = input.mobile.trim();
+      const trimmedEmail = input.email?.trim();
+      const trimmedSpecialities = input.specialities
+        .map((speciality) => speciality.trim())
+        .filter(Boolean);
       const cleanedLanguages = input.languages
         .map((lang) => lang.trim().toUpperCase())
         .filter(Boolean);
 
       if (
         !trimmedName ||
-        !trimmedSpecialty ||
-        !trimmedCity ||
-        !trimmedIdDoc ||
-        !trimmedCertDoc ||
+        !trimmedMobile ||
+        !trimmedSpecialities.length ||
         cleanedLanguages.length === 0 ||
         !Number.isFinite(input.experienceYears) ||
         input.experienceYears < 0
       ) {
+        isUpdatingRef.current = false;
+        setIsUpdating(false);
         return null;
       }
 
-      const nextId =
-        astrologers.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
+      try {
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        const response = await fetch('/api/astrologers/apply', {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({
+            mobile: trimmedMobile,
+            name: trimmedName,
+            email: trimmedEmail,
+            experienceYears: input.experienceYears,
+            languages: cleanedLanguages,
+            specialities: trimmedSpecialities,
+          }),
+        });
+        const result = await parseBackendResponse<{
+          astrologer: Record<string, unknown>;
+        }>(response);
+        const backendId = String(result.astrologer.id ?? "");
+        const nextId =
+          astrologers.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
+        const newAstrologer: Astrologer = {
+          id: nextId,
+          backendId,
+          name: trimmedName,
+          role: "ASSOCIATE",
+          priority: null,
+          calls: 0,
+          averageDuration: null,
+          rating: null,
+          status: "Pending verification",
+          specialty: trimmedSpecialities.join(", "),
+          experienceYears: input.experienceYears,
+          languages: cleanedLanguages,
+          rejectionReason: null,
+          applicantId: backendId,
+        };
 
-      const registeredApplicant = registerApplicant({
-        astrologerId: nextId,
-        name: trimmedName,
-        role: trimmedRole,
-        speciality: trimmedSpecialty,
-        experienceYears: input.experienceYears,
-        city: trimmedCity,
-        languages: cleanedLanguages,
-        idDocumentName: trimmedIdDoc,
-        certificateDocumentName: trimmedCertDoc,
-      });
-
-      const newAstrologer: Astrologer = {
-        id: nextId,
-        name: trimmedName,
-        role: trimmedRole,
-        priority: null,
-        calls: 0,
-        averageDuration: null,
-        rating: null,
-        status: "Pending verification",
-        specialty: trimmedSpecialty,
-        experienceYears: input.experienceYears,
-        city: trimmedCity,
-        languages: cleanedLanguages,
-        rejectionReason: null,
-        applicantId: registeredApplicant.id,
-      };
-
-      const nextList = [...astrologers, newAstrologer];
-      saveAstrologers(nextList);
-      setAstrologers(nextList);
-      setActiveFilterState("Pending verification");
-      setSearch("");
-      showNotification("success", `${trimmedName} added to Pending verification.`);
-      return {
-        astrologer: newAstrologer,
-        applicantId: registeredApplicant.id,
-      };
+        setAstrologers((current) => [...current, newAstrologer]);
+        setActiveFilterState("Pending");
+        setSearch("");
+        showNotification("success", `${trimmedName} added to Pending.`);
+        return {
+          astrologer: newAstrologer,
+          applicantId: backendId,
+        };
+      } catch (err) {
+        setActionError(
+          err instanceof Error ? err.message : "Failed to add astrologer.",
+        );
+        return null;
+      } finally {
+        isUpdatingRef.current = false;
+        setIsUpdating(false);
+      }
     },
     [astrologers, showNotification],
   );

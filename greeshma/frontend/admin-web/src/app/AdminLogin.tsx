@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import {
+  parseBackendResponse,
+  setAdminToken,
+} from '../auth/adminAuth';
 import './AdminLogin.css';
 
 type AdminLoginProps = {
@@ -10,11 +14,33 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    alert('Login UI is ready. Backend authentication is not connected yet.');
-    onLogin();
+    setError('');
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email,
+          password,
+          ...(twoFactorCode ? { twoFactorCode } : {}),
+        }),
+      });
+      const result = await parseBackendResponse<{ accessToken: string }>(response);
+      setAdminToken(result.accessToken);
+      onLogin();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -30,6 +56,7 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
             </span>
             <span>Astro connect</span>
           </div>
+
           <span className="admin-badge">ADMIN</span>
         </header>
 
@@ -83,6 +110,22 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
                 </svg>
               </button>
             </div>
+
+            <div className="form-field">
+            <label htmlFor="two-factor-code">Authenticator code (if enabled)</label>
+            <div className="input-wrap">
+              <input
+                id="two-factor-code"
+                name="twoFactorCode"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6-digit code"
+                value={twoFactorCode}
+                onChange={(event) => setTwoFactorCode(event.target.value)}
+              />
+            </div>
+          </div>
+
             <button
               className="forgot-password"
               type="button"
@@ -92,8 +135,9 @@ export default function AdminLogin({ onLogin, onSignUp }: AdminLoginProps) {
             </button>
           </div>
 
-          <button type="submit" className="login-button">
-            Login
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" className="login-button" disabled={submitting}>
+            {submitting ? 'Signing in...' : 'Login'}
           </button>
           <p className="signup-prompt">
             New to Astro connect?{' '}

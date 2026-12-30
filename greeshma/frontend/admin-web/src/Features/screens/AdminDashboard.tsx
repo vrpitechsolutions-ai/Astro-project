@@ -10,16 +10,13 @@ import { RatingDropAlert } from '../components/RatingDropAlert';
 import { RevenueChartCard } from '../components/RevenueChartCard';
 import { Sidebar } from '../components/Sidebar';
 import {
-  AstrologerEntry,
-  INITIAL_NOTIFICATIONS,
-  KPI_METRICS,
-  LIVE_CALLS,
-  LiveCallEntry,
-  MOST_ANALYSED_ASTROLOGERS,
-  NotificationItem,
-  RATING_DROP_ASTROLOGERS,
-  REVENUE_7_DAYS,
-  TOP_RATED_ASTROLOGERS,
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth';
+import {
+  type AstrologerEntry,
+  type LiveCallEntry,
+  type NotificationItem,
 } from '../../data/mockData';
 import type { NavTab } from '../../data/mockData';
 
@@ -40,7 +37,68 @@ type ModalState =
 export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: AdminDashboardProps) {
   const [elapsedDelta, setElapsedDelta] = useState(0);
   const [modal, setModal] = useState<ModalState>(null);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [metrics, setMetrics] = useState<
+    Array<{ id: string; label: string; value: string; sublabel?: string; hasLiveDot?: boolean }>
+  >([]);
+  const [ratingDrops, setRatingDrops] = useState<AstrologerEntry[]>([]);
+  const [topRated, setTopRated] = useState<AstrologerEntry[]>([]);
+  const [liveCalls, setLiveCalls] = useState<LiveCallEntry[]>([]);
+  const [liveCount, setLiveCount] = useState(0);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [stats, astrologers, alerts, monitor, overview] =
+          await Promise.all([
+            fetch('/api/admin/stats', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<Record<string, number>>),
+            fetch('/api/admin/astrologers?limit=100', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ items: Array<Record<string, unknown>> }>),
+            fetch('/api/admin/astrologers/alerts', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ total: number; items: Array<Record<string, unknown>> }>),
+            fetch('/api/admin/live-monitor?filter=ALL', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ totalLiveCalls: number; calls: Array<Record<string, unknown>> }>),
+            fetch('/api/admin/finance/overview', {
+              headers: getAdminAuthHeaders(),
+              credentials: 'include',
+            }).then(parseBackendResponse<{ total: number }>),
+          ]);
+        if (cancelled) return;
+        setMetrics([
+          { id: 'active-users', label: 'Active users', value: Number(stats.users ?? 0).toLocaleString('en-IN') },
+          { id: 'live-calls', label: 'Live calls now', value: String(monitor.totalLiveCalls), hasLiveDot: true },
+          { id: 'revenue-today', label: 'Revenue today', value: `₹${overview.total.toLocaleString('en-IN')}` },
+          { id: 'astrologers', label: 'Astrologers', value: Number(stats.astrologers ?? 0).toLocaleString('en-IN') },
+        ]);
+        setLiveCount(monitor.totalLiveCalls);
+        setRatingDrops(alerts.items.map(toRatingDrop));
+        const mappedAstrologers = astrologers.items.map(toAstrologerEntry);
+        setTopRated(mappedAstrologers.slice(0, 4));
+        setLiveCalls(monitor.calls.map(toLiveCall));
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load dashboard data.');
+          setMetrics([]);
+          setRatingDrops([]);
+          setTopRated([]);
+          setLiveCalls([]);
+        }
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -58,8 +116,8 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
   return (
     <div className="web-shell">
       <Sidebar
-        liveCount={86}
-        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        liveCount={liveCount}
+        flaggedCount={ratingDrops.length}
         activeTab={activeNav}
         onNavigate={onNavigate}
       />
@@ -68,27 +126,29 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
         {!children && (
           <Header
             unreadCount={unreadCount}
+            liveCount={liveCount}
             onOpenNotifications={() => setModal({ kind: 'notifications' })}
             onLogout={onLogout}
           />
         )}
 
         <main className={`web-main${children ? ' finance-route-main' : ''}`}>
+          {error && <p role="alert">{error}</p>}
           {children ?? (
             <>
-              <KpiStrip metrics={KPI_METRICS} />
+              <KpiStrip metrics={metrics} />
 
               <RatingDropAlert
-                count={RATING_DROP_ASTROLOGERS.length}
+                count={ratingDrops.length}
                 onClick={() => setModal({ kind: 'rating-drops' })}
               />
 
               <div className="dashboard-grid">
                 <div className="dashboard-col">
-                  <RevenueChartCard data={REVENUE_7_DAYS} totalLabel="₹11.4L total" />
+                  <RevenueChartCard data={[]} totalLabel="Backend revenue" />
 
                   <LiveCallsCard
-                    calls={LIVE_CALLS}
+                    calls={liveCalls}
                     elapsedDelta={elapsedDelta}
                     onSelectCall={(call) => setModal({ kind: 'call', data: call })}
                   />
@@ -96,8 +156,8 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
 
                 <div className="dashboard-col">
                   <AstrologersCard
-                    topRated={TOP_RATED_ASTROLOGERS}
-                    mostAnalysed={MOST_ANALYSED_ASTROLOGERS}
+                    topRated={topRated}
+                    mostAnalysed={[...topRated].sort((a, b) => b.analysedCount - a.analysedCount)}
                     onSelectAstrologer={(astro) => setModal({ kind: 'astrologer', data: astro })}
                   />
 
@@ -110,7 +170,7 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
                     </div>
 
                     <div className="list-rows">
-                      {RATING_DROP_ASTROLOGERS.map((astro) => (
+                      {ratingDrops.map((astro) => (
                         <button
                           key={astro.id}
                           type="button"
@@ -141,7 +201,7 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
       {modal?.kind === 'rating-drops' && (
         <DetailModal title="Rating Drop Alerts" onClose={() => setModal(null)}>
           <div className="list-rows">
-            {RATING_DROP_ASTROLOGERS.map((astro) => (
+            {ratingDrops.map((astro) => (
               <div key={astro.id} className="list-row" style={{ display: 'block' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                   <span className="row-name">{astro.name}</span>
@@ -254,6 +314,49 @@ export function AdminDashboard({ activeNav, onNavigate, onLogout, children }: Ad
       )}
     </div>
   );
+}
+
+function toRatingDrop(raw: Record<string, unknown>): AstrologerEntry {
+  return {
+    id: String(raw.astrologerId ?? raw.id ?? ''),
+    name: `Astrologer ${String(raw.astrologerId ?? raw.id ?? '')}`,
+    specialty: String(raw.level ?? 'Astrologer'),
+    rating: Number(raw.current ?? raw.rating ?? 0),
+    previousRating:
+      raw.previous !== undefined ? Number(raw.previous) : undefined,
+    analysedCount: Number(raw.totalCalls ?? 0),
+    ratingDropReason:
+      raw.previous !== undefined && raw.current !== undefined
+        ? `Rating dropped from ${raw.previous} to ${raw.current}`
+        : String(raw.message ?? ''),
+    status: 'Review',
+  };
+}
+
+function toAstrologerEntry(raw: Record<string, unknown>): AstrologerEntry {
+  return {
+    id: String(raw.id ?? ''),
+    name: String(raw.name ?? 'Unknown astrologer'),
+    specialty: Array.isArray(raw.specialities)
+      ? raw.specialities.map(String).join(', ')
+      : String(raw.level ?? 'Astrologer'),
+    rating: Number(raw.rating ?? 0),
+    analysedCount: Number(raw.analysedCount ?? raw.totalCalls ?? 0),
+    status: raw.isOnline === true ? 'Online' : 'In call',
+  };
+}
+
+function toLiveCall(raw: Record<string, unknown>): LiveCallEntry {
+  const mode = String(raw.mode ?? 'AUDIO').toUpperCase();
+  return {
+    id: String(raw.id ?? ''),
+    clientName: String(raw.user ?? raw.userName ?? 'Unknown user'),
+    astrologerName: String(raw.astrologer ?? raw.astrologerName ?? 'Unknown astrologer'),
+    initialSeconds: Number(raw.elapsedSeconds ?? raw.durationSeconds ?? 0),
+    channel: mode === 'CHAT' ? 'Chat' : mode === 'VIDEO' ? 'Video (special)' : 'Audio',
+    topic: String(raw.topic ?? 'Consultation'),
+    quality: 'Stable',
+  };
 }
 
 export default AdminDashboard;

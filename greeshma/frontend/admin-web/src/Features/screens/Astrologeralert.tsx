@@ -1,6 +1,10 @@
 
-import React, { useState } from "react";
-import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import React, { useEffect, useState } from "react";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
+import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 import "../../styles/astrologerAlertPortal.css";
@@ -13,7 +17,7 @@ interface AstrologerAlertProps {
 type AlertType = "Amber" | "Red";
 
 interface AlertItem {
-  id: number;
+  id: string;
   title: string;
   description: string;
   category: string;
@@ -22,55 +26,35 @@ interface AlertItem {
   icon: string;
 }
 
-const initialAlerts: AlertItem[] = [
-  {
-    id: 1,
-    title: "Rating drop",
-    description:
-      "Guru Sai dropped from 4.9 to 4.6 across last 15 consultations.",
-    category: "System monitor",
-    time: "12m ago",
-    type: "Amber",
-    icon: "⌁",
-  },
-  {
-    id: 2,
-    title: "Short calls",
-    description:
-      "Sri Kiran average duration is 4.2 min vs 8.0 min target.",
-    category: "Quality guard",
-    time: "38m ago",
-    type: "Amber",
-    icon: "◴",
-  },
-  {
-    id: 3,
-    title: "Low-balance abuse",
-    description:
-      "USR-3910 triggered 6 consecutive 1-min reconnects on promotional ₹5 offer.",
-    category: "Admin RS",
-    time: "1h ago",
-    type: "Red",
-    icon: "ⓘ",
-  },
-  {
-    id: 4,
-    title: "Payout changes",
-    description:
-      "Manual slab override applied for Pt. Meena Devi (₹5.00 → ₹6.00/min).",
-    category: "Admin KP",
-    time: "2h ago",
-    type: "Red",
-    icon: "▣",
-  },
-];
-
 export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAlertProps) {
   const [activeTab, setActiveTab] = useState("Alerts");
   const [filter, setFilter] = useState("All");
-  const [alerts, setAlerts] = useState(initialAlerts);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [selectedAlert, setSelectedAlert] =
     useState<AlertItem | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetch('/api/admin/astrologers/alerts', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        });
+        const result = await parseBackendResponse<{
+          items: Array<Record<string, unknown>>;
+        }>(response);
+        if (!cancelled) setAlerts(result.items.map(toAlert));
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Unable to load alerts.");
+        }
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
 
   const filteredAlerts = alerts.filter((alert) => {
     if (filter === "All") return true;
@@ -80,18 +64,33 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
   const amberCount = alerts.filter((alert) => alert.type === "Amber").length;
   const redCount = alerts.filter((alert) => alert.type === "Red").length;
 
-  const clearAlert = (id: number) => {
-    setAlerts((previous) =>
-      previous.filter((alert) => alert.id !== id)
-    );
-    setSelectedAlert(null);
+  const clearAlert = async (id: string) => {
+    try {
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch(
+        `/api/admin/astrologers/alerts/${id}/resolve`,
+        {
+          method: 'PATCH',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({}),
+        },
+      ));
+      setAlerts((previous) =>
+        previous.filter((alert) => alert.id !== id)
+      );
+      setSelectedAlert(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to resolve alert.");
+    }
   };
 
   return (
     <div className="web-shell alerts-page">
       <Sidebar
-        liveCount={86}
-        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        liveCount={0}
+        flaggedCount={alerts.length}
         activeTab="alerts"
         onNavigate={onNavigate}
       />
@@ -109,13 +108,14 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
           <div className="header-actions">
             <div className="live-pill-btn tabular-nums">
               <span className="live-dot live-dot--pulse" aria-hidden="true" />
-              <span>86 live calls</span>
+              <span>0 live calls</span>
             </div>
             <AdminProfileControl onLogout={onLogout} />
           </div>
         </header>
 
         <main className="web-main alerts-main">
+          {error && <p role="alert">{error}</p>}
           <div className="alerts-content">
             <div className="alerts-overview-header">
               <div className="alerts-section-copy">
@@ -130,6 +130,7 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
                 className={
                   activeTab === "Alerts" ? "tab-active" : ""
                 }
+
                 onClick={() => setActiveTab("Alerts")}
               >
                 Alerts
@@ -141,6 +142,7 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
                 className={
                   activeTab === "Audit log" ? "tab-active" : ""
                 }
+
                 onClick={() => setActiveTab("Audit log")}
               >
                 Audit log
@@ -321,4 +323,19 @@ export default function AstrologerAlert({ onNavigate, onLogout }: AstrologerAler
       )}
     </div>
   );
+}
+
+function toAlert(raw: Record<string, unknown>): AlertItem {
+  const severity = String(raw.severity ?? 'MEDIUM').toUpperCase();
+  const type = severity === 'HIGH' ? 'Red' : 'Amber';
+  const createdAt = String(raw.createdAt ?? '');
+  return {
+    id: String(raw.id ?? ''),
+    title: String(raw.type ?? 'Alert').replace(/_/g, ' '),
+    description: String(raw.message ?? ''),
+    category: String(raw.astrologerName ?? 'Astrologer'),
+    time: createdAt ? new Date(createdAt).toLocaleString() : 'Recently',
+    type,
+    icon: type === 'Red' ? 'ⓘ' : '⌁',
+  };
 }

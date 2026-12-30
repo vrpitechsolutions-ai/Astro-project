@@ -3,12 +3,14 @@ import { AdminProfileControl } from './AdminProfileControl';
 
 interface HeaderProps {
   unreadCount: number;
+  liveCount: number;
   onOpenNotifications: () => void;
   onLogout: () => void;
 }
 
 export function Header({
   unreadCount,
+  liveCount,
   onOpenNotifications,
   onLogout,
 }: HeaderProps) {
@@ -26,7 +28,7 @@ export function Header({
       <div className="header-actions">
         <div className="live-pill-btn tabular-nums">
           <span className="live-dot live-dot--pulse" aria-hidden="true" />
-          <span>86 live calls</span>
+          <span>{liveCount} live calls</span>
         </div>
 
         <button

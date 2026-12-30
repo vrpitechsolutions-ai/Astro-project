@@ -1,13 +1,15 @@
 
 import {
+    useEffect,
     useMemo,
     useState,
     type FormEvent,
 } from "react";
 import {
-    RATING_DROP_ASTROLOGERS,
-    type NavTab,
-} from "../../data/mockData";
+    getAdminAuthHeaders,
+    parseBackendResponse,
+} from "../../auth/adminAuth";
+import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 // @ts-ignore - CSS imports are handled by the Vite bundler.
@@ -49,97 +51,6 @@ type RankingWeightDraft = Record<
 
 
 
-const sampleProviders: Provider[] = [
-    {
-        id: 1,
-        name: "Acharya Ravi",
-        category: "Provider",
-        priorityScore: 96,
-        rating: 4.8,
-        avgMinutes: 7.9,
-        calls: 1420,
-        repeatRate: 68,
-        performanceScore: 93,
-    },
-    {
-        id: 2,
-        name: "Guru Sai",
-        category: "Provider",
-        priorityScore: 91,
-        rating: 4.9,
-        avgMinutes: 8.2,
-        calls: 1210,
-        repeatRate: 61,
-        performanceScore: 91,
-    },
-    {
-        id: 3,
-        name: "Pt. Meena Devi",
-        category: "Provider",
-        priorityScore: 88,
-        rating: 4.7,
-        avgMinutes: 8.0,
-        calls: 860,
-        repeatRate: 64,
-        performanceScore: 87,
-    },
-    {
-        id: 4,
-        name: "Ananya Rao",
-        category: "Provider",
-        priorityScore: 84,
-        rating: 4.6,
-        avgMinutes: 7.2,
-        calls: 980,
-        repeatRate: 72,
-        performanceScore: 95,
-    },
-    {
-        id: 5,
-        name: "Vikram Sharma",
-        category: "Provider",
-        priorityScore: 81,
-        rating: 4.5,
-        avgMinutes: 9.1,
-        calls: 930,
-        repeatRate: 55,
-        performanceScore: 78,
-    },
-    {
-        id: 6,
-        name: "Lakshmi Devi",
-        category: "Provider",
-        priorityScore: 78,
-        rating: 4.8,
-        avgMinutes: 8.5,
-        calls: 640,
-        repeatRate: 70,
-        performanceScore: 86,
-    },
-    {
-        id: 7,
-        name: "Arjun Kumar",
-        category: "Provider",
-        priorityScore: 76,
-        rating: 4.4,
-        avgMinutes: 6.9,
-        calls: 520,
-        repeatRate: 48,
-        performanceScore: 82,
-    },
-    {
-        id: 8,
-        name: "Sri Kiran",
-        category: "Provider",
-        priorityScore: 74,
-        rating: 4.5,
-        avgMinutes: 6.4,
-        calls: 240,
-        repeatRate: 42,
-        performanceScore: 75,
-    },
-];
-
 
 const rankingViews: {
     id: RankingView;
@@ -167,24 +78,19 @@ const weightFields: {
     { key: "repeatRate", label: "Repeat rate" },
 ];
 
-const maxCalls = Math.max(
-    ...sampleProviders.map((provider) => provider.calls)
-);
-
-const maxAverageMinutes = Math.max(
-    ...sampleProviders.map(
-        (provider) => provider.avgMinutes
-    )
-);
-
 function calculatePriorityScore(
     provider: Provider,
-    weights: RankingWeights
+    weights: RankingWeights,
+    maxCalls: number,
+    maxAverageMinutes: number,
 ) {
     const ratingScore = (provider.rating / 5) * 100;
     const averageTimeScore =
-        (provider.avgMinutes / maxAverageMinutes) * 100;
-    const callsScore = (provider.calls / maxCalls) * 100;
+        maxAverageMinutes > 0
+            ? (provider.avgMinutes / maxAverageMinutes) * 100
+            : 0;
+    const callsScore =
+        maxCalls > 0 ? (provider.calls / maxCalls) * 100 : 0;
 
     return Math.round(
         ratingScore * (weights.rating / 100) +
@@ -192,6 +98,24 @@ function calculatePriorityScore(
             callsScore * (weights.calls / 100) +
             provider.repeatRate * (weights.repeatRate / 100)
     );
+}
+
+function toProvider(
+    raw: Record<string, unknown>,
+    index: number
+): Provider {
+    const priorityScore = Number(raw.priorityScore ?? 0);
+    return {
+        id: index + 1,
+        name: String(raw.name ?? "Unknown astrologer"),
+        category: String(raw.level ?? "Provider"),
+        priorityScore,
+        rating: Number(raw.rating ?? 0),
+        avgMinutes: Number(raw.avgCallMinutes ?? 0),
+        calls: Number(raw.totalCalls ?? 0),
+        repeatRate: 0,
+        performanceScore: priorityScore,
+    };
 }
 
 
@@ -351,9 +275,14 @@ function RankingCard({
 interface RankingProps {
     onNavigate: (tab: NavTab) => void;
     onLogout: () => void;
+    liveCount: number;
 }
 
-export default function Ranking({ onNavigate, onLogout }: RankingProps) {
+export default function Ranking({ onNavigate, onLogout, liveCount }: RankingProps) {
+
+    const [providers, setProviders] = useState<Provider[]>([]);
+    const [flaggedCount, setFlaggedCount] = useState(0);
+    const [error, setError] = useState("");
 
     const [activeView, setActiveView] =
         useState<RankingView>("priority");
@@ -374,6 +303,48 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
     const [weightError, setWeightError] = useState("");
 
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const [ranking, alerts] = await Promise.all([
+                    fetch('/api/admin/ranking', {
+                        headers: getAdminAuthHeaders(),
+                        credentials: 'include',
+                    }).then(parseBackendResponse<{
+                        items: Array<Record<string, unknown>>;
+                    }>),
+                    fetch('/api/admin/astrologers/alerts', {
+                        headers: getAdminAuthHeaders(),
+                        credentials: 'include',
+                    }).then(parseBackendResponse<{ total: number }>),
+                ]);
+                if (cancelled) return;
+                setProviders(ranking.items.map(toProvider));
+                setFlaggedCount(alerts.total);
+            } catch (err) {
+                if (!cancelled) {
+                    setError(
+                        err instanceof Error
+                            ? err.message
+                            : "Failed to load rankings."
+                    );
+                }
+            }
+        };
+        void load();
+        return () => { cancelled = true; };
+    }, []);
+
+    const maxCalls = Math.max(
+        0,
+        ...providers.map((provider) => provider.calls)
+    );
+    const maxAverageMinutes = Math.max(
+        0,
+        ...providers.map((provider) => provider.avgMinutes)
+    );
+
     // --------------------------------------
     // SORTING
     // --------------------------------------
@@ -382,14 +353,16 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
         const sorted =
             activeView === "priority"
-                ? sampleProviders.map((provider) => ({
+                ? providers.map((provider) => ({
                       ...provider,
                       priorityScore: calculatePriorityScore(
                           provider,
-                          weights
+                          weights,
+                          maxCalls,
+                          maxAverageMinutes
                       ),
                   }))
-                : [...sampleProviders];
+                : [...providers];
 
         switch (activeView) {
 
@@ -418,7 +391,7 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
         return sorted;
 
-    }, [activeView, weights]);
+    }, [activeView, weights, providers, maxCalls, maxAverageMinutes]);
 
 
     const applyWeights = (
@@ -472,18 +445,18 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
     // DYNAMIC ALERT CALCULATIONS
     // --------------------------------------
 
-    const lowRatingProviders = sampleProviders.filter(
+    const lowRatingProviders = providers.filter(
         (provider) => provider.rating < 4.6
     );
 
-    const lowRepeatProviders = sampleProviders.filter(
+    const lowRepeatProviders = providers.filter(
         (provider) => provider.repeatRate < 50
     );
 
     const alertFlags =
         lowRatingProviders.length + lowRepeatProviders.length;
 
-    const affectedProviders = sampleProviders.filter(
+    const affectedProviders = providers.filter(
         (provider) =>
             provider.rating < 4.6 ||
             provider.repeatRate < 50
@@ -525,8 +498,8 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
         <div className="web-shell">
 
             <Sidebar
-                liveCount={86}
-                flaggedCount={RATING_DROP_ASTROLOGERS.length}
+                liveCount={liveCount}
+                flaggedCount={flaggedCount}
                 activeTab="rankings"
                 onNavigate={onNavigate}
             />
@@ -573,6 +546,8 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
 
             <main className="rankingMain">
 
+                {error && <p role="alert">{error}</p>}
+
                 {/* Weight formula summary */}
                 <section className="weightSummary">
 
@@ -617,9 +592,11 @@ export default function Ranking({ onNavigate, onLogout }: RankingProps) {
                             aria-pressed={
                                 activeView === view.id
                             }
+
                             onClick={() =>
                                 setActiveView(view.id)
                             }
+
                         >
                             {view.label}
                         </button>

@@ -6,7 +6,7 @@ interface Props {
   onReview: (astrologer: Astrologer) => void;
   onSelect: (astrologer: Astrologer) => void;
   onViewApplicantReview?: (astrologer: Astrologer) => void;
-  onReinstate?: (astrologer: Astrologer) => void;
+  showOnlyViewDetails?: boolean;
   isUpdating?: boolean;
 }
 
@@ -15,7 +15,7 @@ export default function AstrologerCard({
   onReview,
   onSelect,
   onViewApplicantReview,
-  onReinstate,
+  showOnlyViewDetails = false,
   isUpdating = false,
 }: Props) {
   const statusTitle =
@@ -85,16 +85,6 @@ export default function AstrologerCard({
             </button>
           )}
 
-          {astrologer.status === "Suspended" && onReinstate && (
-            <button
-              type="button"
-              className="return-service-button"
-              disabled={isUpdating}
-              onClick={() => onReinstate(astrologer)}
-            >
-              Return to service
-            </button>
-          )}
         </div>
       </div>
 
@@ -121,7 +111,7 @@ export default function AstrologerCard({
           </strong>
         </div>
 
-        {astrologer.status === "Pending verification" ? (
+        {astrologer.status === "Pending verification" && !showOnlyViewDetails ? (
           <button
             type="button"
             className="review-button"
@@ -130,7 +120,7 @@ export default function AstrologerCard({
           >
             Review
           </button>
-        ) : (
+        ) : astrologer.status !== "Pending verification" ? (
           <div className="stat">
             <span>Rating</span>
             <strong className="rating">
@@ -142,7 +132,7 @@ export default function AstrologerCard({
               {astrologer.rating !== null ? astrologer.rating.toFixed(1) : "–"}
             </strong>
           </div>
-        )}
+        ) : null}
       </div>
     </article>
   );

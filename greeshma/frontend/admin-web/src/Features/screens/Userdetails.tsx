@@ -1,7 +1,11 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { RATING_DROP_ASTROLOGERS, type NavTab, type UserProfile } from "../../data/mockData";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
+import type { NavTab, UserProfile } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 import "../../styles/userDetails.css";
@@ -30,6 +34,55 @@ export default function UserDetailScreen({
   const [auditOnly, setAuditOnly] = useState(true);
 
   const [toast, setToast] = useState("");
+  const [flaggedCount, setFlaggedCount] = useState(0);
+  const [consultations, setConsultations] = useState<Array<Record<string, unknown>>>([]);
+  const [transactions, setTransactions] = useState<Array<Record<string, unknown>>>([]);
+  const [totalSpend, setTotalSpend] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [detail, alerts, consultationResult, transactionResult] = await Promise.all([
+          fetch(`/api/admin/users/${user.id}`, {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+          fetch('/api/admin/astrologers/alerts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ total: number }>),
+          fetch(`/api/admin/users/${user.id}/consultations?page=1&limit=20`, {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ data: Array<Record<string, unknown>> }>),
+          fetch(`/api/admin/users/${user.id}/transactions?page=1&limit=20`, {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ data: Array<Record<string, unknown>> }>),
+        ]);
+        if (cancelled) return;
+        setVideoAccess(Boolean(detail.isSpecialVideo));
+        setFlaggedCount(alerts.total);
+        setConsultations(consultationResult.data);
+        setTransactions(transactionResult.data);
+        const detailConsultations = Array.isArray(detail.consultations)
+          ? detail.consultations
+          : [];
+        setTotalSpend(
+          detailConsultations.reduce(
+            (sum, item) =>
+              sum + Number((item as Record<string, unknown>).baseCharge ?? 0),
+            0,
+          ),
+        );
+      } catch {
+        if (!cancelled) setFlaggedCount(0);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [user.id]);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -39,8 +92,8 @@ export default function UserDetailScreen({
   return (
     <div className="user-portal web-shell">
       <Sidebar
-        liveCount={86}
-        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        liveCount={0}
+        flaggedCount={flaggedCount}
         activeTab="users"
         onNavigate={onNavigate}
       />
@@ -68,7 +121,7 @@ export default function UserDetailScreen({
           <div className="header-actions">
             <div className="live-pill-btn tabular-nums">
               <span className="live-dot live-dot--pulse" aria-hidden="true" />
-              <span>86 live calls</span>
+              <span>0 live calls</span>
             </div>
             <AdminProfileControl onLogout={onLogout} />
           </div>
@@ -100,7 +153,7 @@ export default function UserDetailScreen({
 
               <div className="wallet-box">
                 <p>Total spend</p>
-                <h2>—</h2>
+                <h2>₹{totalSpend.toLocaleString("en-IN")}</h2>
               </div>
             </div>
           </section>
@@ -143,13 +196,26 @@ export default function UserDetailScreen({
                   className={`toggle-switch ${
                     videoAccess ? "toggle-on" : ""
                   }`}
-                  onClick={() => {
-                    setVideoAccess(!videoAccess);
-                    showToast(
-                      !videoAccess
-                        ? "Video access enabled"
-                        : "Video access disabled"
-                    );
+                  onClick={async () => {
+                    const next = !videoAccess;
+                    try {
+                      const headers = getAdminAuthHeaders();
+                      headers.set('Content-Type', 'application/json');
+                      const response = await fetch(
+                        `/api/admin/users/${user.id}/video-access`,
+                        {
+                          method: 'PATCH',
+                          headers,
+                          credentials: 'include',
+                          body: JSON.stringify({ enabled: next }),
+                        },
+                      );
+                      await parseBackendResponse(response);
+                      setVideoAccess(next);
+                      showToast(next ? "Video access enabled" : "Video access disabled");
+                    } catch (err) {
+                      showToast(err instanceof Error ? err.message : "Unable to update video access");
+                    }
                   }}
                   aria-label="Toggle video access"
                   aria-pressed={videoAccess}
@@ -224,11 +290,29 @@ export default function UserDetailScreen({
             <section className="user-section-card tab-content-card">
               <h3>Consultation history</h3>
 
-              <div className="empty-content">
-                <span>▤</span>
-                <h4>No consultations found</h4>
-                <p>Consultation records will appear here.</p>
-              </div>
+              {consultations.length === 0 ? (
+                <div className="empty-content">
+                  <span>▤</span>
+                  <h4>No consultations found</h4>
+                  <p>Consultation records will appear here.</p>
+                </div>
+              ) : (
+                <div className="user-history-list">
+                  {consultations.map((consultation) => {
+                    const astrologer = consultation.astrologer as
+                      | { name?: string }
+                      | undefined;
+                    return (
+                      <article key={String(consultation.id)} className="user-history-row">
+                        <strong>{String(consultation.topic ?? consultation.mode ?? 'Consultation')}</strong>
+                        <span>{String(astrologer?.name ?? 'Unknown astrologer')}</span>
+                        <span>{String(consultation.status ?? '—')}</span>
+                        <span>{String(consultation.createdAt ?? '').slice(0, 10)}</span>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           )}
 
@@ -237,11 +321,24 @@ export default function UserDetailScreen({
             <section className="user-section-card tab-content-card">
               <h3>Transaction history</h3>
 
-              <div className="empty-content">
-                <span>₹</span>
-                <h4>No transactions found</h4>
-                <p>User payment and wallet transactions will appear here.</p>
-              </div>
+              {transactions.length === 0 ? (
+                <div className="empty-content">
+                  <span>₹</span>
+                  <h4>No transactions found</h4>
+                  <p>User payment and wallet transactions will appear here.</p>
+                </div>
+              ) : (
+                <div className="user-history-list">
+                  {transactions.map((transaction) => (
+                    <article key={String(transaction.id)} className="user-history-row">
+                      <strong>{String(transaction.description ?? transaction.type ?? 'Transaction')}</strong>
+                      <span>{String(transaction.direction ?? '—')}</span>
+                      <span>₹{Number(transaction.totalPaid ?? transaction.baseAmount ?? 0).toLocaleString("en-IN")}</span>
+                      <span>{String(transaction.createdAt ?? '').slice(0, 10)}</span>
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 

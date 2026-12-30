@@ -1,4 +1,8 @@
-import React, { useMemo, useState, type FormEvent } from 'react';
+import React, { useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from '../../auth/adminAuth';
 import { AdminProfileControl } from '../components/AdminProfileControl';
 import { downloadCsv } from '../../utils/csv.js';
 import { downloadPdf } from '../../utils/pdf';
@@ -29,18 +33,13 @@ type Payout = {
 };
  
 const tabs: FinanceTab[] = ['Overview', 'Payouts', 'GST'];
-const initialRules: FinanceRules = {
-  baseRatePerMin: 10,
-  gstPercent: 18,
-  platformSplitPercent: 50,
-  newUserOfferPrice: 5,
+const EMPTY_SUMMARY = {
+  base: 0,
+  gst: 0,
+  platform: 0,
+  astrologers: 0,
+  total: 0,
 };
- 
-const initialPayouts: Payout[] = [
-  { id: 'ravi', name: 'Acharya Ravi', minutes: 11640, rate: 6, amount: 69840, status: 'Pending' },
-  { id: 'meena', name: 'Pt. Meena Devi', minutes: 6880, rate: 5, amount: 34400, status: 'Pending' },
-  { id: 'kiran', name: 'Sri Kiran', minutes: 1536, rate: 4, amount: 6144, status: 'Pending' },
-];
  
 function dateOffset(days: number) {
   const date = new Date();
@@ -50,14 +49,6 @@ function dateOffset(days: number) {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
- 
-const ledger: LedgerEntry[] = [
-  { id: 'TXN-1001', date: dateOffset(0), user: 'Demo customer 1', baseAmount: 70000 },
-  { id: 'TXN-1002', date: dateOffset(0), user: 'Demo customer 2', baseAmount: 60000 },
-  { id: 'TXN-1003', date: dateOffset(0), user: 'Demo customer 3', baseAmount: 60000 },
-  { id: 'TXN-1004', date: dateOffset(3), user: 'Demo customer 4', baseAmount: 50000 },
-  { id: 'TXN-1005', date: dateOffset(12), user: 'Demo customer 5', baseAmount: 40000 },
-];
  
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const formatRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', {
@@ -97,16 +88,101 @@ export default function Finance({
   onTabChange: (tab: FinanceTab) => void;
   onLogout: () => void;
 }) {
-  const [rules, setRules] = useState(initialRules);
-  const [draftRules, setDraftRules] = useState<DraftFinanceRules>(initialRules);
+  const [rules, setRules] = useState<FinanceRules | null>(null);
+  const [draftRules, setDraftRules] = useState<DraftFinanceRules | null>(null);
   const [editingRules, setEditingRules] = useState(false);
   const [period, setPeriod] = useState('Today');
-  const [payouts, setPayouts] = useState<Payout[]>(initialPayouts);
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => initialPayouts.map(({ id }) => id));
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [ledger, setLedger] = useState<LedgerEntry[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
-  const reportRows = useMemo(() => getPeriodRows(ledger, period), [period]);
-  const todayTotals = useMemo(() => summarize(getPeriodRows(ledger, 'Today'), rules), [rules]);
-  const reportTotals = useMemo(() => summarize(reportRows, rules), [reportRows, rules]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [finance, payoutResult, settings] = await Promise.all([
+          fetch('/api/admin/finance', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+          fetch('/api/admin/payouts', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<{ items: Array<Record<string, unknown>> }>),
+          fetch('/api/admin/settings', {
+            headers: getAdminAuthHeaders(),
+            credentials: 'include',
+          }).then(parseBackendResponse<Record<string, unknown>>),
+        ]);
+        if (cancelled) return;
+
+        const recentLedger = Array.isArray(finance.recentLedger)
+          ? finance.recentLedger
+          : [];
+        setLedger(recentLedger.map(toLedgerEntry));
+        const nextPayouts = payoutResult.items.map(toPayout);
+        setPayouts(nextPayouts);
+        setSelectedIds(nextPayouts.filter((p) => p.status === 'Pending').map((p) => p.id));
+
+        const nextRules: FinanceRules = {
+          baseRatePerMin: Number(settings.baseRatePerMin),
+          gstPercent: Number(settings.gstPercent),
+          platformSplitPercent: Number(settings.platformSplitPercent),
+          newUserOfferPrice: Number(settings.newUserOfferPrice),
+        };
+        if (Object.values(nextRules).some((value) => !Number.isFinite(value))) {
+          throw new Error('Backend settings response is missing finance values.');
+        }
+        setRules(nextRules);
+        setDraftRules(nextRules);
+      } catch (err) {
+        if (!cancelled) {
+          setNotice(err instanceof Error ? err.message : 'Unable to load finance data.');
+        }
+
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+
+      function toLedgerEntry(raw: Record<string, unknown>): LedgerEntry {
+        const user = raw.user as { name?: string } | undefined;
+        const createdAt = String(raw.createdAt ?? '');
+        return {
+          id: String(raw.id ?? ''),
+          date: createdAt ? createdAt.slice(0, 10) : dateOffset(0),
+          user: String(user?.name ?? raw.userName ?? 'Unknown user'),
+          baseAmount: Number(raw.baseAmount ?? 0),
+        };
+      }
+
+      function toPayout(raw: Record<string, unknown>): Payout {
+        const astrologer = raw.astrologer as { name?: string } | undefined;
+        const status = String(raw.status ?? 'PENDING').toUpperCase();
+        return {
+          id: String(raw.id ?? ''),
+          name: String(astrologer?.name ?? raw.name ?? 'Unknown astrologer'),
+          minutes: 0,
+          rate: 0,
+          amount: Number(raw.amount ?? 0),
+          status: status === 'PAID' ? 'Paid' : 'Pending',
+        };
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
+
+  const reportRows = useMemo(() => getPeriodRows(ledger, period), [period, ledger]);
+  const todayTotals = useMemo(
+    () => rules ? summarize(getPeriodRows(ledger, 'Today'), rules) : EMPTY_SUMMARY,
+    [rules, ledger],
+  );
+  const reportTotals = useMemo(
+    () => rules ? summarize(reportRows, rules) : EMPTY_SUMMARY,
+    [reportRows, rules],
+  );
   const sharesTotal = todayTotals.total || 1;
   const chartStops = [
     todayTotals.astrologers / sharesTotal * 100,
@@ -120,8 +196,9 @@ export default function Finance({
   const selectedTotal = selectedPayouts.reduce((total, payout) => total + payout.amount, 0);
   const pendingTotal = pendingPayouts.reduce((total, payout) => total + payout.amount, 0);
  
-  const saveRules = (event: FormEvent<HTMLFormElement>) => {
+  const saveRules = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!draftRules) return;
     const nextRules: FinanceRules = {
       baseRatePerMin: Number(draftRules.baseRatePerMin),
       gstPercent: Number(draftRules.gstPercent),
@@ -134,9 +211,26 @@ export default function Finance({
       setNotice('Enter valid non-negative rates. GST and platform split cannot exceed 100%.');
       return;
     }
-    setRules(nextRules);
-    setEditingRules(false);
-    setNotice('Rate rules updated. Finance totals have been recalculated.');
+    try {
+      const headers = getAdminAuthHeaders();
+      headers.set('Content-Type', 'application/json');
+      await parseBackendResponse(await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          baseRatePerMin: nextRules.baseRatePerMin,
+          gstPercent: nextRules.gstPercent,
+          platformSplitPercent: nextRules.platformSplitPercent,
+          newUserOfferPrice: nextRules.newUserOfferPrice,
+        }),
+      }));
+      setRules(nextRules);
+      setEditingRules(false);
+      setNotice('Rate rules updated in the backend.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to save rate rules.');
+    }
   };
  
   const formatPdfRupees = (value: number) => `INR ${Number(value).toLocaleString('en-IN', {
@@ -145,6 +239,7 @@ export default function Finance({
   })}`;
 
   const exportReport = (targetPeriod = period) => {
+    if (!rules) return;
     const targetRows = getPeriodRows(ledger, targetPeriod);
     if (!targetRows.length) {
       setNotice(`No GST records are available to export for ${targetPeriod}.`);
@@ -163,6 +258,7 @@ export default function Finance({
   };
 
   const exportReportPdf = (targetPeriod = period) => {
+    if (!rules) return;
     const targetRows = getPeriodRows(ledger, targetPeriod);
     if (!targetRows.length) {
       setNotice(`No GST records are available to export for ${targetPeriod}.`);
@@ -204,7 +300,7 @@ export default function Finance({
         formatPdfRupees(summaryTotals.gst),
         formatPdfRupees(summaryTotals.total),
       ],
-      note: 'Sample ledger data only; this report matches the previewed sample records.',
+      note: 'Generated from backend ledger records.',
     });
     setNotice(`GST report PDF downloaded for ${targetPeriod}.`);
   };
@@ -219,7 +315,7 @@ export default function Finance({
     setSelectedIds(allSelected ? [] : pendingPayouts.map((payout) => payout.id));
   };
  
-  const processSelected = () => {
+  const processSelected = async () => {
     if (!selectedPayouts.length) return;
  
     const confirmed = window.confirm(
@@ -227,12 +323,26 @@ export default function Finance({
     );
     if (!confirmed) return;
  
-    setPayouts((current) => current.map((payout) =>
-      selectedIds.includes(payout.id) && payout.status === 'Pending'
-        ? { ...payout, status: 'Paid' }
-        : payout));
-    setSelectedIds([]);
-    setNotice(`${selectedPayouts.length} payout${selectedPayouts.length === 1 ? '' : 's'} marked as paid. No money was transferred.`);
+    try {
+      await Promise.all(selectedPayouts.map(async (payout) => {
+        const headers = getAdminAuthHeaders();
+        headers.set('Content-Type', 'application/json');
+        await parseBackendResponse(await fetch(`/api/admin/payouts/${payout.id}`, {
+          method: 'PATCH',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({ status: 'PAID' }),
+        }));
+      }));
+      setPayouts((current) => current.map((payout) =>
+        selectedIds.includes(payout.id) && payout.status === 'Pending'
+          ? { ...payout, status: 'Paid' }
+          : payout));
+      setSelectedIds([]);
+      setNotice(`${selectedPayouts.length} payout${selectedPayouts.length === 1 ? '' : 's'} marked as paid.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to update payouts.');
+    }
   };
  
   const downloadPayoutSheet = () => {
@@ -286,11 +396,19 @@ export default function Finance({
         '',
         formatPdfRupees(exportTotal),
       ],
-      note: 'Sample payouts only. Downloading or marking paid does not initiate a bank transfer.',
+      note: 'Generated from backend payout records.',
     });
     setNotice(`Downloaded ${rowsToExport.length} payout${rowsToExport.length === 1 ? '' : 's'} as PDF.`);
   };
  
+  if (loading || !rules || !draftRules) {
+    return (
+      <div className="finance-screen">
+        <p role="status">{loading ? 'Loading finance data...' : notice}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="finance-screen">
       <header className="finance-header">
@@ -312,6 +430,8 @@ export default function Finance({
           </button>
         ))}
       </div>
+
+      {loading && <p role="status">Loading finance data...</p>}
  
       <main className="finance-content">
         {activeTab === 'Overview' ? (
@@ -397,7 +517,7 @@ export default function Finance({
                   Export CSV
                 </button>
               </div>
-              <p className="sample-data-note">Sample ledger data only; exports match these sample records.</p>
+              <p className="sample-data-note">Exports use backend ledger records.</p>
             </section>
           </>
         ) : activeTab === 'Payouts' ? (
@@ -454,7 +574,7 @@ export default function Finance({
                 <span>Total <strong>{formatRupees(selectedTotal)}</strong></span>
               </div>
               <p className="sample-data-note">
-                Sample payouts only. Marking paid here does not initiate a bank transfer.
+                Payout status updates are saved to the backend.
               </p>
               <button
                 className="button button-gold process-button"
@@ -532,7 +652,7 @@ export default function Finance({
                 Export CSV
               </button>
             </div>
-            <p className="sample-data-note">Sample ledger data only. This preview is not connected to a live account ledger.</p>
+            <p className="sample-data-note">This report uses backend ledger records.</p>
           </section>
         )}
         {notice && <p className="finance-notice" role="status">{notice}</p>}
