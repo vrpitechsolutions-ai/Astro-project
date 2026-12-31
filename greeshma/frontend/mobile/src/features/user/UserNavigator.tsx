@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, ScrollView, BackHandler, Animated, Easing, Platform, Linking } from 'react-native';
+import { TermsPrivacyScreen } from './TermsPrivacyScreen';
+import { Alert, Modal, View, Text, Image, TextInput, TouchableOpacity, StyleSheet, ScrollView, BackHandler, Animated, Easing, Platform, Linking } from 'react-native';
+import { LANGUAGE_LABELS, useLanguage, type SupportedLanguage } from '../../languages';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../../theme/colors';
 import { TopBar, Card, BottomNav, IconBadge } from '../../components/common/UI';
@@ -140,6 +142,12 @@ function PulseHalo({ children, size = 122 }: { children: React.ReactNode; size?:
 export function UserNavigator({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<UserTab>('Home');
   const [screen, setScreen] = useState<UserScreen>('birth');
+  const { language, setLanguage, t } = useLanguage();
+  const [pendingLanguage, setPendingLanguage] = useState<SupportedLanguage>(language);
+  const [followedIds, setFollowedIds] = useState<string[]>([]);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const consultFilterScrollRef = useRef<ScrollView>(null);
+  const consultFilterScrollX = useRef(0);
   const [balance, setBalance] = useState(0);
   const [rechargeAmt, setRechargeAmt] = useState(100);
   const [fullName, setFullName] = useState('');
@@ -675,10 +683,27 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.heroAstroName}>{astro.name}</Text>
                 <Text style={styles.heroAstroMeta}>{astro.lang}  •  {astro.exp} exp</Text>
-                <View style={styles.levelBadgeDark}>
-                  <Ionicons name="shield-checkmark" size={12} color={COLORS.goldBright} />
-                  <Text style={styles.levelBadgeDarkText}>{astro.level}</Text>
-                </View>
+                <TouchableOpacity
+                  onPress={() =>
+                    setFollowedIds((prev) =>
+                      prev.includes(astro.id) ? prev.filter((id) => id !== astro.id) : [...prev, astro.id],
+                    )
+                  }
+                  style={[
+                    styles.levelBadgeDark,
+                    followedIds.includes(astro.id) && { borderColor: COLORS.goldBright, backgroundColor: 'rgba(212,160,23,0.22)' },
+                  ]}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons
+                    name={followedIds.includes(astro.id) ? 'heart' : 'heart-outline'}
+                    size={12}
+                    color={COLORS.goldBright}
+                  />
+                  <Text style={styles.levelBadgeDarkText}>
+                    {followedIds.includes(astro.id) ? t.astrologer.following : t.astrologer.follow}
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
           </Card>
@@ -741,11 +766,34 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
           <View style={styles.btnRow}>
             <TouchableOpacity onPress={() => startConsultation('CHAT', astro.id)} disabled={busy || !astro.id} style={[styles.halfBtn, styles.chatActionBtn]} activeOpacity={0.8}>
               <Ionicons name="chatbubble-ellipses-outline" size={17} color={COLORS.obsidian} />
-              <Text style={styles.chatActionText}>Chat  Rs {astro.rate}/min</Text>
+              <Text style={styles.chatActionText}>{t.consultation.chat}  Rs {astro.rate}{t.consultation.perMin}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => startConsultation('AUDIO', astro.id)} disabled={busy || !astro.id} style={[styles.halfBtn, styles.callActionBtn]} activeOpacity={0.85}>
               <Ionicons name="call" size={17} color={COLORS.white} />
-              <Text style={styles.callActionText}>Call  Rs {astro.rate}/min</Text>
+              <Text style={styles.callActionText}>{t.consultation.call}  Rs {astro.rate}{t.consultation.perMin}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                setFollowedIds((prev) =>
+                  prev.includes(astro.id) ? prev.filter((id) => id !== astro.id) : [...prev, astro.id],
+                )
+              }
+              disabled={!astro.id}
+              style={[
+                styles.halfBtn,
+                styles.chatMiniBtn,
+                followedIds.includes(astro.id) && { borderColor: COLORS.primary, backgroundColor: '#FFF3D6' },
+              ]}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={followedIds.includes(astro.id) ? 'heart' : 'heart-outline'}
+                size={17}
+                color={followedIds.includes(astro.id) ? COLORS.primary : COLORS.obsidian}
+              />
+              <Text style={styles.chatActionText}>
+                {followedIds.includes(astro.id) ? 'Following' : 'Follow'}
+              </Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -954,15 +1002,12 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
           </TouchableOpacity>
         </Card>
 
-        <Card style={{ backgroundColor: COLORS.goldSoft, borderColor: COLORS.goldBorder, padding: 10, marginBottom: 0 }}>
-          <View style={[styles.cardHeaderInline, { marginBottom: 2 }]}>
-            <Ionicons name="sparkles" size={14} color={COLORS.primary} />
-            <Text style={[styles.cardTitle, { fontSize: 13 }]}>AI summary is being prepared</Text>
-          </View>
-          <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>Key takeaways and remedies will appear in your history shortly.</Text>
-        </Card>
       </ScrollView>
     );
+  }
+
+  if ((screen as string) === 'terms') {
+    return <TermsPrivacyScreen onBack={() => setScreen('main' as any)} />;
   }
 
   if (screen === 'wallet') {
@@ -1031,7 +1076,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
             <Text style={[styles.primaryBtnText, { fontSize: 14 }]}>{busy ? 'Processing...' : `Pay & recharge  ₹${total}`}</Text>
           </TouchableOpacity>
 
-          <Text style={[styles.sectionTitle, { fontSize: 13, marginTop: 10, marginBottom: 4 }]}>Recent Transactions</Text>
+          <Text style={[styles.sectionTitle, { fontSize: 13, marginTop: 10, marginBottom: 4 }]}>{t.wallet.transactions}</Text>
           <Card style={{ paddingVertical: 2, paddingHorizontal: 10, marginBottom: 8 }}>
             {transactions.length === 0 ? (
               <Text style={[styles.mutedText, { paddingVertical: 10 }]}>No transactions yet.</Text>
@@ -1155,7 +1200,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
         {tab === 'Home' && (
           <>
             <View style={styles.greetingBlock}>
-              <Text style={styles.pageTitle}>Namaste, {fullName.split(' ')[0]}</Text>
+              <Text style={styles.pageTitle}>{t.home.greeting}, {fullName.split(' ')[0]}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Ionicons name="sunny-outline" size={14} color={COLORS.primary} />
               <Text style={styles.mutedText}>{daily?.date || new Date().toISOString().slice(0, 10)}  •  Shukla Dashami, Margashirsha</Text>
@@ -1182,7 +1227,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
               {[
                 { label: 'Call', action: 'Consult', icon: 'call' as const, color: COLORS.green, bg: COLORS.greenSoft },
                 { label: 'Chat', action: 'Consult', icon: 'chatbubbles' as const, color: COLORS.primary, bg: COLORS.primarySoft },
-                { label: 'Kundali', action: 'Kundali', icon: 'planet' as const, color: '#7C3AED', bg: '#F3E8FF' },
+                { label: t.home.kundali, action: 'Kundali', icon: 'planet' as const, color: '#7C3AED', bg: '#F3E8FF' },
                 { label: 'Remedies', action: 'Remedies', icon: 'flame' as const, color: '#C2410C', bg: '#FFEDD5' },
               ].map((q) => (
                 <TouchableOpacity
@@ -1200,9 +1245,9 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
             </View>
 
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionTitle}>Top Astrologers</Text>
+              <Text style={styles.sectionTitle}>{t.home.topAstrologers}</Text>
               <TouchableOpacity onPress={() => setTab('Consult')}>
-                <Text style={styles.seeAllText}>See all</Text>
+                <Text style={styles.seeAllText}>{t.home.viewAll}</Text>
               </TouchableOpacity>
             </View>
 
@@ -1226,11 +1271,11 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
                 <View style={styles.astroMiniActionRow}>
                   <TouchableOpacity onPress={() => startConsultation('AUDIO', a.id)} style={styles.astroPillCall} activeOpacity={0.85}>
                     <Ionicons name="call" size={12} color={COLORS.white} />
-                    <Text style={styles.astroPillCallText}>Call</Text>
+                    <Text style={styles.astroPillCallText}>{t.consultation.call}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => startConsultation('CHAT', a.id)} style={styles.astroPillChat} activeOpacity={0.8}>
                     <Ionicons name="chatbubble-ellipses-outline" size={12} color={COLORS.obsidian} />
-                    <Text style={styles.astroPillChatText}>Chat</Text>
+                    <Text style={styles.astroPillChatText}>{t.consultation.chat}</Text>
                   </TouchableOpacity>
                 </View>
               </Card>
@@ -1240,7 +1285,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'Consult' && (
           <>
-            <Text style={styles.pageTitle}>Consult</Text>
+            <Text style={styles.pageTitle}>{t.tabs.astrologers}</Text>
             <View style={[styles.inputWrap, { marginBottom: 6, backgroundColor: COLORS.card, minHeight: 38 }]}>
               <Ionicons name="search-outline" size={16} color={COLORS.muted} style={styles.inputIcon} />
               <TextInput
@@ -1251,21 +1296,53 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
                 placeholderTextColor={COLORS.muted}
               />
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>
-              {['All', 'Online now', 'Career', 'Marriage', 'Health', 'Finance', 'Shani'].map((f) => (
-                <TouchableOpacity
-                  key={f}
-                  onPress={() => setConsultFilter(f)}
-                  style={[
-                    styles.chip,
-                    { paddingHorizontal: 9, paddingVertical: 4 },
-                    consultFilter === f && styles.chipActive,
-                  ]}
-                  activeOpacity={0.75}
-                >
-                  <Text style={[styles.chipText, { fontSize: 11 }, consultFilter === f && styles.chipTextActive]}>{f}</Text>
-                </TouchableOpacity>
-              ))}
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 4 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  const nextX = Math.max(0, consultFilterScrollX.current - 140);
+                  consultFilterScrollRef.current?.scrollTo({ x: nextX, animated: true });
+                }}
+                style={{ padding: 4 }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="chevron-back" size={16} color={COLORS.obsidian} />
+              </TouchableOpacity>
+              <ScrollView
+                ref={consultFilterScrollRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                onScroll={(e) => {
+                  consultFilterScrollX.current = e.nativeEvent.contentOffset.x;
+                }}
+                scrollEventThrottle={16}
+                contentContainerStyle={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}
+                style={{ flex: 1 }}
+              >
+                {['All', 'Online now', 'Career', 'Marriage', 'Health', 'Finance', 'Shani'].map((f) => (
+                  <TouchableOpacity
+                    key={f}
+                    onPress={() => setConsultFilter(f)}
+                    style={[
+                      styles.chip,
+                      { paddingHorizontal: 9, paddingVertical: 4 },
+                      consultFilter === f && styles.chipActive,
+                    ]}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.chipText, { fontSize: 11 }, consultFilter === f && styles.chipTextActive]}>{f}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+              <TouchableOpacity
+                onPress={() => {
+                  const nextX = consultFilterScrollX.current + 140;
+                  consultFilterScrollRef.current?.scrollTo({ x: nextX, animated: true });
+                }}
+                style={{ padding: 4 }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="chevron-forward" size={16} color={COLORS.obsidian} />
+              </TouchableOpacity>
             </View>
             {astroList.filter((a) => {
               const q = consultSearch.trim().toLowerCase();
@@ -1289,9 +1366,34 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
                     <View style={{ flex: 1 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                         <Text style={[styles.cardTitle, { flex: 1, fontSize: 14 }]} numberOfLines={1}>#{idx + 1} {a.name}</Text>
-                        <View style={[styles.statusBadgeGold, { paddingHorizontal: 7, paddingVertical: 2 }]}>
-                          <Text style={[styles.statusBadgeGoldText, { fontSize: 10 }]}>{a.level}</Text>
-                        </View>
+                        <TouchableOpacity
+                          onPress={() =>
+                            setFollowedIds((prev) =>
+                              prev.includes(a.id) ? prev.filter((id) => id !== a.id) : [...prev, a.id],
+                            )
+                          }
+                          style={[
+                            styles.statusBadgeGold,
+                            { paddingHorizontal: 8, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 },
+                            followedIds.includes(a.id) && { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+                          ]}
+                          activeOpacity={0.75}
+                        >
+                          <Ionicons
+                            name={followedIds.includes(a.id) ? 'heart' : 'heart-outline'}
+                            size={11}
+                            color={followedIds.includes(a.id) ? COLORS.white : COLORS.primaryDark}
+                          />
+                          <Text
+                            style={[
+                              styles.statusBadgeGoldText,
+                              { fontSize: 10 },
+                              followedIds.includes(a.id) && { color: COLORS.white },
+                            ]}
+                          >
+                            {followedIds.includes(a.id) ? t.astrologer.following : t.astrologer.follow}
+                          </Text>
+                        </TouchableOpacity>
                       </View>
                       <Text style={[styles.mutedText, { fontSize: 11, marginTop: 1 }]} numberOfLines={1}>
                         {a.lang} • {a.exp} • ★ {a.rating} • {a.calls}
@@ -1304,11 +1406,11 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
                   <View style={{ flexDirection: 'row', gap: 6 }}>
                     <TouchableOpacity onPress={() => startConsultation('AUDIO', a.id)} style={styles.astroPillCall} activeOpacity={0.85}>
                       <Ionicons name="call" size={12} color={COLORS.white} />
-                      <Text style={styles.astroPillCallText}>Call</Text>
+                      <Text style={styles.astroPillCallText}>{t.consultation.call}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => startConsultation('CHAT', a.id)} style={styles.astroPillChat} activeOpacity={0.8}>
                       <Ionicons name="chatbubble-ellipses-outline" size={12} color={COLORS.obsidian} />
-                      <Text style={styles.astroPillChatText}>Chat</Text>
+                      <Text style={styles.astroPillChatText}>{t.consultation.chat}</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -1319,7 +1421,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'Kundali' && (
           <>
-            <Text style={[styles.pageTitle, { marginBottom: 6 }]}>My Kundali</Text>
+            <Text style={[styles.pageTitle, { marginBottom: 6 }]}>{t.home.kundali}</Text>
 
             {/* Compact Privacy Shield Banner */}
             <View style={styles.kundaliLockCard}>
@@ -1337,7 +1439,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
             {/* Structured Birth Details Card */}
             <Card style={{ padding: 11, marginBottom: 8 }}>
               <View style={[styles.sectionHeaderRow, { marginBottom: 6, marginTop: 0 }]}>
-                <Text style={styles.cardTitle}>Your birth details</Text>
+                <Text style={styles.cardTitle}>{t.kundali.birthDetails}</Text>
                 <TouchableOpacity onPress={() => setScreen('birth')} style={styles.editPill}>
                   <Ionicons name="create-outline" size={12} color={COLORS.primaryDark} />
                   <Text style={styles.editPillText}>Edit</Text>
@@ -1408,15 +1510,41 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'History' && (
           <>
-            <Text style={styles.pageTitle}>My Consultations</Text>
+            <Text style={styles.pageTitle}>{t.tabs.consultations}</Text>
             <View style={styles.chipRow}>
-              {(['All', 'Calls', 'Chat'] as const).map((f) => (
-                <TouchableOpacity key={f} onPress={() => setHistoryFilter(f)} style={[styles.chip, historyFilter === f && styles.chipActive]} activeOpacity={0.75}>
+              {(['All', 'Calls', 'Chat', 'Followed'] as const).map((f) => (
+                <TouchableOpacity key={f} onPress={() => setHistoryFilter(f as any)} style={[styles.chip, historyFilter === f && styles.chipActive]} activeOpacity={0.75}>
                   <Text style={[styles.chipText, historyFilter === f && styles.chipTextActive]}>{f}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            {visibleHistory.length === 0 ? (
+            {(historyFilter as string) === 'Followed' ? (
+              followedIds.length === 0 ? (
+                <Text style={[styles.mutedText, { marginTop: 16, textAlign: 'center' }]}>No followed astrologers yet.</Text>
+              ) : (
+                astroList
+                  .filter((a) => followedIds.includes(a.id))
+                  .map((a) => (
+                    <Card key={a.id} style={{ padding: 10, marginBottom: 8 }}>
+                      <View style={styles.quoteTopRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.cardTitle}>{a.name}</Text>
+                          <Text style={[styles.mutedText, { fontSize: 11, marginTop: 0 }]}>
+                            {(a as any).specialities?.[0] ?? (a as any).speciality ?? 'Astrology'} • Rs {a.rate}/min
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => setFollowedIds((prev) => prev.filter((id) => id !== a.id))}
+                          style={[styles.chip, { borderColor: COLORS.primary }]}
+                          activeOpacity={0.75}
+                        >
+                          <Text style={styles.chipText}>{t.astrologer.unfollow}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </Card>
+                  ))
+              )
+            ) : visibleHistory.length === 0 ? (
               <Text style={[styles.mutedText, { marginTop: 16, textAlign: 'center' }]}>No consultations yet.</Text>
             ) : visibleHistory.map((c) => (
               <Card key={c.id} style={{ padding: 10, marginBottom: 8 }}>
@@ -1433,15 +1561,6 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
                     </Text>
                   </View>
                 </View>
-                {c.aiSummary ? (
-                  <View style={styles.aiSummaryBox}>
-                    <View style={[styles.cardHeaderInline, { marginBottom: 2 }]}>
-                      <Ionicons name="sparkles" size={12} color={COLORS.primary} />
-                      <Text style={styles.aiSummaryLabel}>AI SUMMARY</Text>
-                    </View>
-                    <Text style={styles.aiSummaryText} numberOfLines={3}>{String(c.aiSummary)}</Text>
-                  </View>
-                ) : null}
                 {c.astrologerNotes ? <Text style={styles.historyMeta} numberOfLines={1}><Text style={styles.historyMetaBold}>Remedy: </Text>{String(c.astrologerNotes)}</Text> : null}
                 {c.totalPaid ? <Text style={styles.historyMeta} numberOfLines={1}><Text style={styles.historyMetaBold}>Charged: </Text>Rs {Number(c.totalPaid).toFixed(2)}</Text> : null}
                 <View style={[styles.btnRow, { marginTop: 6 }]}>
@@ -1461,7 +1580,7 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'Profile' && (
           <>
-            <Text style={[styles.pageTitle, { marginBottom: 6 }]}>Profile</Text>
+            <Text style={[styles.pageTitle, { marginBottom: 6 }]}>{t.tabs.profile}</Text>
             <Card style={[styles.heroAstroCard, { padding: 11, marginBottom: 8 }]}>
               <View style={styles.astroHeaderRow}>
                 <View style={[styles.astroAvatarLg, { width: 46, height: 46, borderRadius: 23 }]}>
@@ -1481,12 +1600,11 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
 
             <Card style={{ paddingVertical: 2, paddingHorizontal: 11, marginBottom: 8 }}>
               {[
-                { label: 'Wallet', value: `Rs ${balance}`, icon: 'wallet-outline' as const, onPress: () => setScreen('wallet') },
-                { label: 'Transactions', icon: 'receipt-outline' as const, onPress: () => setScreen('wallet') },
-                { label: 'Consultation History', icon: 'time-outline' as const, onPress: () => setTab('History') },
-                { label: 'Language', value: String(profile?.preferences?.language || 'en') === 'hi' ? 'Hindi' : 'English', icon: 'globe-outline' as const, onPress: () => userService.patchPreferences({ language: String(profile?.preferences?.language || 'en') === 'hi' ? 'en' : 'hi' }).then(() => loadAll()).catch((e) => showError(e)) },
-                { label: 'Help & Support', icon: 'help-circle-outline' as const, onPress: () => supportService.getConfig('USER').then((cfg) => Alert.alert('Help & Support', `Email: ${cfg.email}\nPhone: ${cfg.phone}\nResponse SLA: ${cfg.responseSla} hrs`)).catch((e) => showError(e)) },
-                { label: 'Terms & Privacy', icon: 'document-text-outline' as const },
+                { label: t.tabs.wallet, value: `Rs ${balance}`, icon: 'wallet-outline' as const, onPress: () => setScreen('wallet') },
+                { label: t.tabs.consultations, icon: 'time-outline' as const, onPress: () => setTab('History') },
+                { label: t.auth.selectLanguage, value: LANGUAGE_LABELS[language], icon: 'globe-outline' as const, onPress: () => { setPendingLanguage(language); setShowLanguageModal(true); } },
+                { label: t.profile.helpSupport, icon: 'help-circle-outline' as const, onPress: () => supportService.getConfig('USER').then((cfg) => Alert.alert(t.profile.helpSupport, `Email: ${cfg.email}\nPhone: ${cfg.phone}\nResponse SLA: ${cfg.responseSla} hrs`)).catch((e) => showError(e)) },
+                { label: t.profile.termsPrivacy, icon: 'document-text-outline' as const, onPress: () => setScreen('terms' as any) },
               ].map((m, idx, arr) => (
                 <TouchableOpacity
                   key={m.label}
@@ -1503,14 +1621,90 @@ export function UserNavigator({ onLogout }: { onLogout: () => void }) {
               ))}
             </Card>
 
+            <Modal
+              visible={showLanguageModal}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setShowLanguageModal(false)}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }}>
+                <View style={{ backgroundColor: '#FFFDF7', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#EFE3C8' }}>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: COLORS.obsidian, marginBottom: 12 }}>
+                    {t.auth.selectLanguage}
+                  </Text>
+                  {(['en', 'te', 'hi'] as SupportedLanguage[]).map((lang) => {
+                    const selected = pendingLanguage === lang;
+                    return (
+                      <TouchableOpacity
+                        key={lang}
+                        onPress={() => setPendingLanguage(lang)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          paddingVertical: 12,
+                          paddingHorizontal: 14,
+                          borderRadius: 10,
+                          marginBottom: 8,
+                          backgroundColor: selected ? '#FFF3D6' : '#FFFFFF',
+                          borderWidth: 1,
+                          borderColor: selected ? COLORS.primary : '#EFE3C8',
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={{ fontSize: 15, fontWeight: selected ? '700' : '500', color: COLORS.obsidian }}>
+                          {LANGUAGE_LABELS[lang]}
+                        </Text>
+                        {selected && <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+                    <TouchableOpacity
+                      onPress={() => setShowLanguageModal(false)}
+                      style={{ paddingVertical: 8, paddingHorizontal: 14 }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: COLORS.muted }}>{t.common.cancel}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setLanguage(pendingLanguage);
+                        setShowLanguageModal(false);
+                        userService.patchPreferences({ language: pendingLanguage }).catch(() => undefined);
+                      }}
+                      style={{
+                        paddingVertical: 8,
+                        paddingHorizontal: 18,
+                        borderRadius: 8,
+                        backgroundColor: COLORS.primary,
+                      }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: COLORS.white }}>Apply</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </Modal>
+
             <TouchableOpacity onPress={onLogout} style={styles.logoutBtn} activeOpacity={0.85}>
               <Ionicons name="log-out-outline" size={16} color={COLORS.red} />
-              <Text style={styles.logoutBtnText}>Logout</Text>
+              <Text style={styles.logoutBtnText}>{t.auth.logout}</Text>
             </TouchableOpacity>
           </>
         )}
       </ScrollView>
-      <BottomNav tabs={['Home', 'Consult', 'Kundali', 'History', 'Profile']} active={tab} onSelect={(t) => setTab(t)} />
+      <BottomNav
+        tabs={['Home', 'Consult', 'Kundali', 'History', 'Profile']}
+        labels={{
+          Home: t.tabs.home,
+          Consult: t.tabs.astrologers,
+          Kundali: t.home.kundali,
+          History: t.tabs.consultations,
+          Profile: t.tabs.profile,
+        }}
+        active={tab}
+        onSelect={(nextTab) => setTab(nextTab)}
+      />
     </View>
   );
 }

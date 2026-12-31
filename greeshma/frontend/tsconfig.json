@@ -1,4 +1,10 @@
 {
-  "compilerOptions": {},
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "ignoreDeprecations":"6.0"
+  
+}
+,
   "extends": "expo/tsconfig.base"
 }

@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -52,6 +52,17 @@ const envSchema = z.object({
   ADMIN_SEED_PASSWORD: z.string().default('ChangeMe123!'),
   ADMIN_2FA_CODE: z.string().default('123456'),
   GST_PERCENT: z.coerce.number().default(18),
+  STORAGE_PROVIDER: z.enum(['local', 's3', 'cloudinary']).default('local'),
+  AWS_ACCESS_KEY_ID: z.string().default(''),
+  AWS_SECRET_ACCESS_KEY: z.string().default(''),
+  AWS_REGION: z.string().default('ap-south-1'),
+  AWS_S3_BUCKET: z.string().default(''),
+  CLOUDINARY_URL: z.string().default(''),
+  PUSH_PROVIDER: z.enum(['mock', 'expo', 'fcm']).default('mock'),
+  EXPO_ACCESS_TOKEN: z.string().default(''),
+  FCM_SERVER_KEY: z.string().default(''),
+  DIVINE_API_KEY: z.string().default(''),
+  DIVINE_ACCESS_TOKEN: z.string().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -145,6 +156,17 @@ export const envConfig = {
   adminSeedPassword: e.ADMIN_SEED_PASSWORD,
   admin2faCode: e.ADMIN_2FA_CODE,
   gstPercent: e.GST_PERCENT,
+  storageProvider: e.STORAGE_PROVIDER,
+  awsAccessKeyId: e.AWS_ACCESS_KEY_ID,
+  awsSecretAccessKey: e.AWS_SECRET_ACCESS_KEY,
+  awsRegion: e.AWS_REGION,
+  awsS3Bucket: e.AWS_S3_BUCKET,
+  cloudinaryUrl: e.CLOUDINARY_URL,
+  pushProvider: e.PUSH_PROVIDER,
+  expoAccessToken: e.EXPO_ACCESS_TOKEN,
+  fcmServerKey: e.FCM_SERVER_KEY,
+  divineApiKey: e.DIVINE_API_KEY,
+  divineAccessToken: e.DIVINE_ACCESS_TOKEN,
   isDev: e.NODE_ENV !== 'production',
 };
 

@@ -102,6 +102,10 @@ body {
   background: #fff;
 }
 
+.login-form > .form-field:last-of-type {
+  margin-bottom: 0;
+}
+
 .form-field {
   display: grid;
   gap: 3px;

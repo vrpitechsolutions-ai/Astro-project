@@ -13,7 +13,21 @@ export const app = express();
 
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: envConfig.clientOrigin === '*' ? true : envConfig.clientOrigin.split(',').map(s=>s.trim()), credentials: true }));
+const allowedOrigins = envConfig.clientOrigin
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+app.use(
+  cors({
+    origin:
+      envConfig.nodeEnv === 'production'
+        ? allowedOrigins.filter((o) => o !== '*')
+        : envConfig.clientOrigin === '*'
+          ? true
+          : allowedOrigins,
+    credentials: true,
+  }),
+);
 app.use(express.json({
   limit: '1mb',
   verify: (req, _res, buf) => {

@@ -4,6 +4,7 @@ import { envConfig } from '../config/env.config';
 import { astrologyProvider, locationProvider } from '../providers';
 import { HttpError } from '../lib/http';
 import { sha256 } from '../lib/security';
+import { fetchDivineKundali } from '../providers/divine';
 
 const signs = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 const nakshatras = ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya'];
@@ -98,7 +99,16 @@ export const userService = {
   async saveBirthDetails(userId: string, input: { name?: string; dob: string; birthTime: string; birthPlace: string; gender: string; timeUnknown?: boolean }) {
     const timeUnknown = input.timeUnknown === true || input.birthTime === 'UNKNOWN';
     const location = await resolveLocation(input.birthPlace);
-    const kundali = await providerKundali({ dob: input.dob, birthTime: input.birthTime, birthPlace: input.birthPlace, timeUnknown });
+    const divineKundali = await fetchDivineKundali({
+      name: input.name,
+      dob: input.dob,
+      birthTime: input.birthTime,
+      birthPlace: input.birthPlace,
+      gender: input.gender,
+      timeUnknown,
+    });
+    const fallbackKundali = deriveKundali(input.dob, input.birthTime, input.birthPlace, timeUnknown);
+    const kundali = divineKundali ? { ...fallbackKundali, ...divineKundali } : fallbackKundali;
     const shaniDetails = deriveShani(input.dob);
     const user = await prisma.user.update({
       where: { id: userId },

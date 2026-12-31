@@ -1,6 +1,10 @@
 
-import React, { useState } from "react";
-import { RATING_DROP_ASTROLOGERS, type NavTab } from "../../data/mockData";
+import React, { useEffect, useState } from "react";
+import {
+  getAdminAuthHeaders,
+  parseBackendResponse,
+} from "../../auth/adminAuth";
+import type { NavTab } from "../../data/mockData";
 import { AdminProfileControl } from "../components/AdminProfileControl";
 import { Sidebar } from "../components/Sidebar";
 import "../../styles/liveCall.css";
@@ -13,7 +17,7 @@ interface LivecallsProps {
 type CallType = "Audio" | "Chat" | "Video";
 
 interface LiveCall {
-  id: number;
+  id: string;
   name: string;
   astrologer: string;
   duration: string;
@@ -21,21 +25,43 @@ interface LiveCall {
   status: string;
 }
 
-const initialCalls: LiveCall[] = [
-  { id: 1, name: "Priya S.", astrologer: "Acharya Ravi", duration: "04:32", type: "Audio", status: "Normal" },
-  { id: 2, name: "Anil R.", astrologer: "Pt. Meena", duration: "08:10", type: "Chat", status: "Low balance" },
-  { id: 3, name: "Kavya M.", astrologer: "Sri Kiran", duration: "02:45", type: "Video", status: "Normal" },
-  { id: 4, name: "Rohan V.", astrologer: "Guru Sai", duration: "00:48", type: "Audio", status: "Short call" },
-  { id: 5, name: "Meera N.", astrologer: "Acharya Ravi", duration: "11:20", type: "Chat", status: "Normal" },
-  { id: 6, name: "Vikram D.", astrologer: "Pt. Meena", duration: "05:15", type: "Video", status: "Low balance" },
-];
-
 export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
   const [filter, setFilter] = useState("All");
-  const [calls, setCalls] = useState(initialCalls);
+  const [calls, setCalls] = useState<LiveCall[]>([]);
   const [selectedCall, setSelectedCall] = useState<LiveCall | null>(null);
   const [updated, setUpdated] = useState("Updated just now");
   const [toast, setToast] = useState("");
+  const [flaggedCount, setFlaggedCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadCalls = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [monitor, alerts] = await Promise.all([
+        fetch('/api/admin/live-monitor?filter=ALL', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        }).then(parseBackendResponse<{ calls: Array<Record<string, unknown>> }>),
+        fetch('/api/admin/astrologers/alerts', {
+          headers: getAdminAuthHeaders(),
+          credentials: 'include',
+        }).then(parseBackendResponse<{ total: number }>),
+      ]);
+      setCalls(monitor.calls.map(toLiveCall));
+      setFlaggedCount(alerts.total);
+      setUpdated(`Updated ${new Date().toLocaleTimeString()}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load live calls.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadCalls();
+  }, []);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -56,16 +82,15 @@ export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
   ];
 
   const refreshCalls = () => {
-    setCalls([...initialCalls]);
-    setUpdated("Updated just now");
+    void loadCalls();
     showToast("Live calls refreshed!");
   };
 
   return (
     <div className="web-shell live-shell">
       <Sidebar
-        liveCount={86}
-        flaggedCount={RATING_DROP_ASTROLOGERS.length}
+        liveCount={calls.length}
+        flaggedCount={flaggedCount}
         activeTab="monitor"
         onNavigate={onNavigate}
       />
@@ -83,7 +108,7 @@ export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
         <div className="live-heading">
           <h1>
             <span className="live-dot"></span>
-            86 live calls
+            {calls.length} live calls
           </h1>
           <span className="live-updated">{updated}</span>
         </div>
@@ -97,6 +122,9 @@ export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
             </article>
           ))}
         </section>
+
+        {loading && <p role="status">Loading live calls...</p>}
+        {error && <p role="alert">{error}</p>}
 
         <div className="live-toolbar">
           <div className="filter-container" aria-label="Filter live sessions">
@@ -273,4 +301,16 @@ export default function Livecalls({ onNavigate, onLogout }: LivecallsProps) {
       </div>
     </div>
   );
+}
+
+function toLiveCall(raw: Record<string, unknown>): LiveCall {
+  const mode = String(raw.mode ?? 'AUDIO').toUpperCase();
+  return {
+    id: String(raw.id ?? ''),
+    name: String(raw.userName ?? raw.userId ?? 'Unknown user'),
+    astrologer: String(raw.astrologerName ?? 'Unknown astrologer'),
+    duration: String(raw.duration ?? '00:00'),
+    type: mode === 'CHAT' ? 'Chat' : mode === 'VIDEO' ? 'Video' : 'Audio',
+    status: String(raw.statusBadge ?? 'Normal'),
+  };
 }

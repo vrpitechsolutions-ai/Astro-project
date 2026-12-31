@@ -1,4 +1,4 @@
-﻿import { buildApiUrl } from './config';
+import { buildApiUrl } from './config';
 import { ApiClientError } from './errors';
 import { tokenStore } from './tokenStore';
 
@@ -26,6 +26,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const url = buildApiUrl(path, query);
   const token = tokenStore.getAccessToken();
   const res = await fetch(url, {
+    credentials: 'include',
     method,
     headers: {
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),

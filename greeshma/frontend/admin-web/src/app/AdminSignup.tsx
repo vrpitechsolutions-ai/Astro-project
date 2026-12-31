@@ -8,10 +8,10 @@ type AdminSignupProps = {
 
 export default function AdminSignup({ onLogin }: AdminSignupProps) {
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
-
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -20,8 +20,9 @@ export default function AdminSignup({ onLogin }: AdminSignupProps) {
       return;
     }
 
-    setError('');
-    alert('Sign up UI is ready. Backend account creation is not connected yet.');
+    setError(
+      'Account creation is unavailable in the existing backend authentication flow. Use an existing admin account.',
+    );
   };
 
   return (
@@ -46,13 +47,28 @@ export default function AdminSignup({ onLogin }: AdminSignupProps) {
         </p>
 
         <form className="login-form" onSubmit={handleSubmit}>
+          {/* <div className="form-field">
+            <label htmlFor="signup-name">Name</label>
+            <div className="input-wrap">
+              <input
+                id="signup-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="Admin name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+              />
+            </div>
+          </div> */}
           <div className="form-field">
             <label htmlFor="signup-email">Email</label>
             <div className="input-wrap">
-              <svg className="field-icon" viewBox="0 0 16 16" aria-hidden="true">
+              {/* <svg className="field-icon" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="2.25" y="3.5" width="11.5" height="9" rx="1.5" />
                 <path d="m3 4.5 5 4 5-4" />
-              </svg>
+              </svg> */}
               <input
                 id="signup-email"
                 className="email-input"
