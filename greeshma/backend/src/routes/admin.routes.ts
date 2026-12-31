@@ -7,6 +7,8 @@ import { adminSettingsController } from '../controllers/adminsettings.controller
 import { adminUserController } from '../controllers/adminUser.Controller';
 import { prisma } from '../config/database.config';
 import { authenticate, requireRole } from '../middlewares/auth.middleware';
+import { asyncRoute } from '../lib/http';
+import { payoutProvider } from '../providers';
 import { getLevels, getPlatformSettings } from '../services/platform-settings.service';
 import { adminQuotationController } from '../controllers/admin-quotation.controller';
 
@@ -117,6 +119,47 @@ router.get('/finance/gst-report', async (_req, res) => {
 
 router.get('/payouts', adminController.listPayouts);
 router.patch('/payouts/:id', adminController.updatePayoutStatus);
+router.post('/payouts/:id/disburse', asyncRoute(async (req, res) => {
+  const fundAccountId = String(req.body?.fundAccountId || '').trim();
+  if (!fundAccountId) return res.status(400).json({ error: 'fundAccountId is required' });
+  const payout = await prisma.payout.findUnique({
+    where: { id: req.params.id },
+  });
+  if (!payout) return res.status(404).json({ error: 'Payout not found' });
+  if (!['PENDING', 'FAILED'].includes(payout.status)) {
+    return res.status(400).json({ error: 'Payout is not eligible for disbursement' });
+  }
+  const result = await payoutProvider.disburse({
+    payoutId: payout.id,
+    amount: payout.amount,
+    currency: payout.currency,
+    fundAccountId,
+    referenceId: `payout-${payout.id}`,
+  });
+  const updated = await prisma.payout.update({
+    where: { id: payout.id },
+    data: {
+      status: 'PROCESSING',
+      reference: result.providerReference,
+      method: payoutProvider.name,
+    },
+  });
+  await prisma.auditLog.create({
+    data: {
+      actorId: req.user!.id,
+      actorRole: req.user!.role,
+      action: 'PAYOUT_DISBURSEMENT_REQUESTED',
+      targetType: 'Payout',
+      targetId: payout.id,
+      metadata: {
+        provider: payoutProvider.name,
+        providerReference: result.providerReference,
+        providerStatus: result.status,
+      },
+    },
+  });
+  res.json(updated);
+}));
 
 // ======================================
 // SETTINGS, LEVELS & RANKING

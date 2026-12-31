@@ -21,6 +21,10 @@ const envSchema = z.object({
   OTP_API_URL: z.string().default(''),
   OTP_SENDER_ID: z.string().default('ASTRO'),
   OTP_TEMPLATE_ID: z.string().default(''),
+  TWILIO_ACCOUNT_SID: z.string().default(''),
+  TWILIO_AUTH_TOKEN: z.string().default(''),
+  TWILIO_FROM_NUMBER: z.string().default(''),
+  TWILIO_API_URL: z.string().default('https://api.twilio.com/2010-04-01/Accounts'),
   OTP_EXPIRES_IN_SECONDS: z.coerce.number().default(300),
   OTP_RESEND_AFTER_SECONDS: z.coerce.number().default(30),
   OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
@@ -44,6 +48,14 @@ const envSchema = z.object({
   WHATSAPP_API_VERSION: z.string().default('v19.0'),
   WHATSAPP_TEMPLATE_NAME: z.string().optional(),
   WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('en'),
+  AI_PROVIDER: z.enum(['mock', 'openai']).default('mock'),
+  AI_API_KEY: z.string().default(''),
+  AI_API_URL: z.string().default('https://api.openai.com/v1'),
+  AI_MODEL: z.string().default('gpt-4o-mini'),
+  PAYOUT_PROVIDER: z.enum(['mock', 'razorpayx']).default('mock'),
+  RAZORPAYX_KEY_ID: z.string().default(''),
+  RAZORPAYX_KEY_SECRET: z.string().default(''),
+  RAZORPAYX_ACCOUNT_NUMBER: z.string().default(''),
   SUPPORT_EMAIL: z.string().default('support@astroconnect.in'),
   SUPPORT_PHONE: z.string().default('+91 80000 00000'),
   SUPPORT_RESPONSE_SLA_HOURS: z.coerce.number().default(24),
@@ -80,7 +92,12 @@ if (e.NODE_ENV === 'production') {
   if (e.JWT_REFRESH_SECRET.length < 32 || e.JWT_REFRESH_SECRET.startsWith('dev-')) missing.push('JWT_REFRESH_SECRET');
   if (e.REALTIME_TICKET_SECRET.length < 32 || e.REALTIME_TICKET_SECRET.startsWith('dev-')) missing.push('REALTIME_TICKET_SECRET');
   if (e.CLIENT_ORIGIN === '*') missing.push('CLIENT_ORIGIN');
-  if (e.OTP_PROVIDER !== 'mock' && !e.OTP_API_KEY) missing.push('OTP_API_KEY');
+  if (e.OTP_PROVIDER === 'msg91' && !e.OTP_API_KEY) missing.push('OTP_API_KEY');
+  if (e.OTP_PROVIDER === 'twilio') {
+    if (!e.TWILIO_ACCOUNT_SID) missing.push('TWILIO_ACCOUNT_SID');
+    if (!e.TWILIO_AUTH_TOKEN) missing.push('TWILIO_AUTH_TOKEN');
+    if (!e.TWILIO_FROM_NUMBER) missing.push('TWILIO_FROM_NUMBER');
+  }
   if (e.PAYMENT_PROVIDER !== 'mock') {
     if (!e.RAZORPAY_KEY_ID) missing.push('RAZORPAY_KEY_ID');
     if (!e.RAZORPAY_KEY_SECRET) missing.push('RAZORPAY_KEY_SECRET');
@@ -98,6 +115,12 @@ if (e.NODE_ENV === 'production') {
   if (e.WHATSAPP_PROVIDER !== 'mock') {
     if (!e.WHATSAPP_TOKEN) missing.push('WHATSAPP_TOKEN');
     if (!e.WHATSAPP_PHONE_ID) missing.push('WHATSAPP_PHONE_ID');
+  }
+  if (e.AI_PROVIDER === 'openai' && !e.AI_API_KEY) missing.push('AI_API_KEY');
+  if (e.PAYOUT_PROVIDER === 'razorpayx') {
+    if (!e.RAZORPAYX_KEY_ID) missing.push('RAZORPAYX_KEY_ID');
+    if (!e.RAZORPAYX_KEY_SECRET) missing.push('RAZORPAYX_KEY_SECRET');
+    if (!e.RAZORPAYX_ACCOUNT_NUMBER) missing.push('RAZORPAYX_ACCOUNT_NUMBER');
   }
   if (missing.length > 0) {
     console.error('Production configuration is incomplete:', missing.join(', '));
@@ -125,6 +148,10 @@ export const envConfig = {
   otpApiUrl: e.OTP_API_URL,
   otpSenderId: e.OTP_SENDER_ID,
   otpTemplateId: e.OTP_TEMPLATE_ID,
+  twilioAccountSid: e.TWILIO_ACCOUNT_SID,
+  twilioAuthToken: e.TWILIO_AUTH_TOKEN,
+  twilioFromNumber: e.TWILIO_FROM_NUMBER,
+  twilioApiUrl: e.TWILIO_API_URL,
   otpExpiresInSeconds: e.OTP_EXPIRES_IN_SECONDS,
   otpResendAfterSeconds: e.OTP_RESEND_AFTER_SECONDS,
   otpMaxAttempts: e.OTP_MAX_ATTEMPTS,
@@ -148,6 +175,14 @@ export const envConfig = {
   whatsappApiVersion: e.WHATSAPP_API_VERSION,
   whatsappTemplateName: e.WHATSAPP_TEMPLATE_NAME,
   whatsappTemplateLanguage: e.WHATSAPP_TEMPLATE_LANGUAGE,
+  aiProvider: e.AI_PROVIDER,
+  aiApiKey: e.AI_API_KEY,
+  aiApiUrl: e.AI_API_URL,
+  aiModel: e.AI_MODEL,
+  payoutProvider: e.PAYOUT_PROVIDER,
+  razorpayXKeyId: e.RAZORPAYX_KEY_ID,
+  razorpayXKeySecret: e.RAZORPAYX_KEY_SECRET,
+  razorpayXAccountNumber: e.RAZORPAYX_ACCOUNT_NUMBER,
   supportEmail: e.SUPPORT_EMAIL,
   supportPhone: e.SUPPORT_PHONE,
   supportResponseSlaHours: e.SUPPORT_RESPONSE_SLA_HOURS,

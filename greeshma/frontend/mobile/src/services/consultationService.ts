@@ -1,5 +1,13 @@
 ﻿import { apiClient } from '../lib/api/client';
-import type { AddNoteDto, Consultation, ConsultationHistory, ConsultationListParams, CreateConsultationDto, Kundali, Message, Paginated, RateConsultationDto, SaveSummaryDto, SendMessageDto } from '../lib/api/types';
+import type { AddNoteDto, Consultation, ConsultationHistory, ConsultationListParams, CreateConsultationDto, Kundali, Message, RateConsultationDto, SaveSummaryDto, SendMessageDto } from '../lib/api/types';
+
+type ConsultationListResponse = {
+  items: ConsultationHistory[];
+  pagination: {
+    nextCursor: string | null;
+    hasMore: boolean;
+  };
+};
 
 export const consultationService = {
   create(payload: CreateConsultationDto) {
@@ -49,6 +57,6 @@ export const consultationService = {
     return apiClient.post<unknown>(`/consultations/${id}/notes`, payload);
   },
   list(params: ConsultationListParams = {}) {
-    return apiClient.get<Paginated<ConsultationHistory>>('/consultations', params);
+    return apiClient.get<ConsultationListResponse>('/consultations', params);
   },
 };

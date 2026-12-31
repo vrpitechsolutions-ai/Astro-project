@@ -26,7 +26,7 @@ import {
   emitToRole,
 } from '../sockets/realtime';
 import { getLevels } from '../services/platform-settings.service';
-import { callProvider } from '../providers';
+import { aiProvider, callProvider } from '../providers';
 
 const router = Router();
 
@@ -63,6 +63,11 @@ const summarySchema = z.object({
   category: z.string().optional(),
   isSolved: z.boolean().optional(),
   astrologerNotes: z.string().optional(),
+});
+
+const generateSummarySchema = z.object({
+  text: z.string().min(1).optional(),
+  category: z.string().optional(),
 });
 
 const noteSchema = z.object({
@@ -607,13 +612,13 @@ router.get(
         : {}),
     };
 
-    const items = await prisma.consultation.findMany({
+    const pageItems = await prisma.consultation.findMany({
       where,
       orderBy: [
         { createdAt: 'desc' },
         { id: 'desc' },
       ],
-      take: limit,
+      take: limit + 1,
       include: {
         astrologer: {
           select: {
@@ -628,7 +633,19 @@ router.get(
       },
     });
 
-    res.json(paginated(items.map(presentation), limit));
+    const hasMore = pageItems.length > limit;
+    const items = pageItems.slice(0, limit);
+    const nextCursor = hasMore
+      ? paginated(items.map(presentation), limit).nextCursor
+      : null;
+
+    res.json({
+      items: items.map(presentation),
+      pagination: {
+        nextCursor,
+        hasMore,
+      },
+    });
   }),
 );
 
@@ -1182,6 +1199,46 @@ router.post(
     });
 
     res.json(presentation(updated));
+  }),
+);
+
+// GENERATE CONSULTATION SUMMARY
+router.post(
+  '/:id/summary/generate',
+  authenticate,
+  requireRole('ASTROLOGER'),
+  asyncRoute(async (req, res) => {
+    const input = parseBody(generateSummarySchema, req.body);
+    const c = await prisma.consultation.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!c) return res.status(404).json({ error: 'Consultation not found' });
+    if (c.astrologerId !== req.user!.id) return res.status(403).json({ error: 'Forbidden' });
+
+    let text = input.text?.trim();
+    if (!text) {
+      const messages = await prisma.chatMessage.findMany({
+        where: { consultationId: c.id },
+        orderBy: { createdAt: 'asc' },
+        select: { senderRole: true, body: true },
+      });
+      text = messages.map((message) => `${message.senderRole}: ${message.body}`).join('\n');
+    }
+    if (!text) return res.status(400).json({ error: 'No consultation text is available for summary generation' });
+
+    const result = await aiProvider.summarize({ text, purpose: 'consultation-summary' });
+    const updated = await prisma.consultation.update({
+      where: { id: c.id },
+      data: {
+        aiSummary: result.summary,
+        category: input.category,
+      },
+    });
+    res.json({
+      summary: result.summary,
+      providerReference: result.providerReference,
+      consultation: presentation(updated),
+    });
   }),
 );
 
